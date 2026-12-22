@@ -59,9 +59,9 @@ Type: files; Name: "{usersendto}\Unisci PDF.bat"
 Source: "{#Pacchetto}\*"; DestDir: "{app}"; Excludes: "prova_pacchetto.exe"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{userdesktop}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Comment: "Strumenti PDF che restano sul tuo computer"
-Name: "{userprograms}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Comment: "Strumenti PDF che restano sul tuo computer"
-Name: "{usersendto}\{#Nome}"; Filename: "{app}\{#Nome}.exe"
+Name: "{userdesktop}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Comment: "Strumenti PDF che restano sul tuo computer"; AppUserModelID: "PDFFacile.PDFFacile"
+Name: "{userprograms}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Comment: "Strumenti PDF che restano sul tuo computer"; AppUserModelID: "PDFFacile.PDFFacile"
+Name: "{usersendto}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; AppUserModelID: "PDFFacile.PDFFacile"
 
 [Run]
 Filename: "{app}\{#Nome}.exe"; Description: "{cm:LaunchProgram,{#Nome}}"; Flags: nowait postinstall skipifsilent

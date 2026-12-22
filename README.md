@@ -111,10 +111,10 @@ pyinstaller --noconfirm installatore/pdf_facile.spec
 iscc installatore/pdf_facile.iss
 ```
 
-Il risultato è `dist/Installa PDF Facile.exe`: contiene Python, i componenti e i
+Il risultato è `dist/Installa-PDF-Facile.exe`: contiene Python, i componenti e i
 dati OCR, e si installa senza internet e senza permessi di amministratore in
 `%LOCALAPPDATA%\Programs\PDF Facile`. GitHub lo crea e lo prova da solo a ogni
-modifica (flusso *Installatore Windows*). Per una nuova versione cambia
+modifica (flusso *Installatore Windows*) e, su `main`, lo mette in una bozza nella pagina Releases. Per una nuova versione cambia
 `Versione` in `installatore/pdf_facile.iss`.
 
 **Prove automatiche:** `pip install pytest`, poi `python -m pytest tests`

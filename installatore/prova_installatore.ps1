@@ -2,7 +2,7 @@
 # Per le macchine di prova di GitHub: tocca il firewall e le cartelle dell'utente.
 $ErrorActionPreference = 'Stop'
 $radice = Split-Path $PSScriptRoot
-$setup = Join-Path $radice 'dist\Installa PDF Facile.exe'
+$setup = Join-Path $radice 'dist\Installa-PDF-Facile.exe'
 $immagini = Join-Path $radice 'dist\immagini'
 $dest = "$env:LOCALAPPDATA\Programs\PDF Facile"
 $desktop = [Environment]::GetFolderPath('Desktop')
@@ -48,7 +48,7 @@ Get-ChildItem env:PYTHON* | Remove-Item
 $p = Start-Process $setup -PassThru
 Start-Sleep 8
 Fotografa 'installatore'
-Get-Process | Where-Object { $_.Path -like '*Installa PDF Facile*' } | Stop-Process -Force
+Get-Process | Where-Object { $_.Path -like '*Installa-PDF-Facile*' } | Stop-Process -Force
 
 Esegui $setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$immagini\installazione.txt`""
 Verifica (Test-Path "$dest\PDF Facile.exe") 'programma installato'

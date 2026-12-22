@@ -30,7 +30,7 @@ UninstallDisplayIcon={app}\{#Nome}.exe
 SetupIconFile={#Icona}
 #endif
 OutputDir=..\dist
-OutputBaseFilename=Installa PDF Facile
+OutputBaseFilename=Installa-PDF-Facile
 Compression=lzma2/max
 SolidCompression=yes
 

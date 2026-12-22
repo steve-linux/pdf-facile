@@ -143,6 +143,12 @@ def test_ferma_e_comandi_spenti(finestra, crea_pdf):
     assert finestra.strumento is None
 
 
+def test_icona(finestra, capsys):
+    modulo.metti_icona(finestra.root)
+    finestra.root.update()
+    assert capsys.readouterr().err == ""
+
+
 def test_file_non_adatti(finestra, tmp_path):
     apri(finestra, "Ruota pagine")
     finestra.aggiungi([tmp_path])  # cartella vuota

@@ -10,7 +10,8 @@ sys.path.insert(0, str(APP))
 
 from comune import Annullato  # noqa: E402
 
-FONT = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+FONT = next((f for f in (Path("C:/Windows/Fonts/arial.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
+             if f.exists()), None)
 
 
 class CtxProva:
@@ -60,7 +61,7 @@ def crea_scansione(tmp_path):
     def crea(nome="scansione.png", righe=("Fattura numero 42", "Totale da pagare entro marzo")):
         im = Image.new("RGB", (1240, 1754), "white")
         d = ImageDraw.Draw(im)
-        font = ImageFont.truetype(str(FONT), 44) if FONT.exists() else ImageFont.load_default(44)
+        font = ImageFont.truetype(str(FONT), 44) if FONT else ImageFont.load_default(44)
         for i, r in enumerate(righe):
             d.text((120, 200 + i * 120), r, fill="black", font=font)
         out = tmp_path / nome

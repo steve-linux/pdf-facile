@@ -222,7 +222,7 @@ class App:
         destra.pack(side="right", fill="y", padx=(18, 0))
         destra.pack_propagate(False)
         self.valori = {}
-        opzioni = []
+        opzioni, segreti = [], []
         if s.opzioni:
             tk.Label(destra, text="Opzioni", font=(FONT, 10, "bold"), bg=SFONDO).pack(anchor="w")
         for o in s.opzioni:
@@ -233,6 +233,9 @@ class App:
             else:
                 campo = ttk.Entry(destra, textvariable=var)
                 campo.bind("<Return>", lambda e: self.avvia())
+                if o.segreto:
+                    campo.configure(show="•")
+                    segreti.append(campo)
             campo.pack(fill="x")
             opzioni.append(campo)
             var.trace_add("write", lambda *_: self.torna_pronto())
@@ -240,6 +243,15 @@ class App:
                 tk.Label(destra, text=o.aiuto, font=(FONT, 8), bg=SFONDO, fg=GRIGIO,
                          wraplength=280, justify="left").pack(anchor="w")
             self.valori[o.chiave] = var
+        if segreti:
+            self.mostra_segreti = tk.BooleanVar(value=False)
+
+            def scopri():
+                for campo in segreti:
+                    campo.configure(show="" if self.mostra_segreti.get() else "•")
+
+            ttk.Checkbutton(destra, text="Mostra password", variable=self.mostra_segreti,
+                            command=scopri).pack(anchor="w", pady=(6, 0))
         if s.ordinabile:
             nota = "L'ordine dell'elenco è l'ordine nel risultato: trascina le righe o usa ▲ ▼."
             tk.Label(destra, text=nota, font=(FONT, 9), bg=SFONDO, fg=GRIGIO, wraplength=280,

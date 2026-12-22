@@ -83,14 +83,17 @@ def cartella_risultati(cartella: Path, base: str):
         raise
 
 
-def apri_pdf(file: Path):
-    """Apre un PDF; errore chiaro se protetto o danneggiato."""
+def apri_pdf(file: Path, protetto=False):
+    """Apre un PDF; errore chiaro se protetto o danneggiato.
+
+    protetto=True: accetta anche i file con password, ancora da sbloccare.
+    """
     try:
         doc = pymupdf.open(file)
     except Exception:
         raise ValueError("file danneggiato o non è un PDF valido")
-    if doc.needs_pass and not doc.authenticate(""):
-        raise ValueError("il file è protetto da password")
+    if not protetto and doc.needs_pass and not doc.authenticate(""):
+        raise ValueError("il file è protetto da password: usa prima lo strumento \"Togli password\"")
     return doc
 
 

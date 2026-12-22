@@ -36,11 +36,17 @@ for pacchetto in ("pymupdf", "docx", "tkinterdnd2", "pillow_heif"):
     binaries += b
     hiddenimports += h
 
+if sys.platform.startswith("linux"):  # PyInstaller la lascia fuori, ma non tutti i sistemi ce l'hanno
+    binaries.append((str(Path(sys.prefix) / "lib" / "libxcb.so.1"), "."))
+    hiddenimports.append("PIL._tkinter_finder")  # l'icona della finestra
+
 a = Analysis([str(APP / "app.py"), str(RADICE / "installatore" / "prova_pacchetto.py")],
              pathex=[str(APP)], datas=datas, binaries=binaries, hiddenimports=hiddenimports,
              excludes=["pytest"])
 # OpenCV porta con sé un lettore video (circa 30 MB) che qui non serve
 a.binaries = [b for b in a.binaries if "opencv_videoio_ffmpeg" not in b[0]]
+# Fa parte della libreria di base di Linux: va usata quella del sistema
+a.binaries = [b for b in a.binaries if not b[0].startswith("libmvec.so")]
 pyz = PYZ(a.pure)
 
 

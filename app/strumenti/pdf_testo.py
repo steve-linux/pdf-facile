@@ -1,4 +1,6 @@
 """Salva in un file .txt il testo di PDF, scansioni e foto."""
+import sys
+
 import pymupdf
 
 from comune import IMMAGINI, PDF, apri_come_pdf, nome_libero
@@ -110,6 +112,7 @@ STRUMENTO = Strumento(
     descrizione="Ricava il testo da foto, scansioni e PDF e lo salva in un file .txt",
     estensioni=PDF | IMMAGINI,
     esegui=esegui,
-    nota="Ottieni solo il testo, da aprire con Blocco note e copiare dove vuoi. "
+    nota="Ottieni solo il testo, da aprire con "
+         + ("Blocco note" if sys.platform == "win32" else "un editor di testo") + " e copiare dove vuoi. "
          "Foto e scansioni vengono lette con l'OCR: rileggi sempre il risultato.",
 )

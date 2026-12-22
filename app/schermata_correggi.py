@@ -3,7 +3,7 @@ import sys
 import tkinter as tk
 import traceback
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import messagebox, ttk
 
 import pymupdf
 
@@ -55,9 +55,9 @@ class SchermataCorreggi:
                                   "mai modificato.", font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(anchor="w")
 
     def scegli(self):
-        scelto = filedialog.askopenfilename(title="Scegli il PDF", filetypes=[("PDF", "*.pdf"), ("Tutti i file", "*.*")])
-        if scelto:
-            self.apri([scelto])
+        scelti = self.app.chiedi_file("Scegli il PDF", [("PDF", "*.pdf"), ("Tutti i file", "*.*")])
+        if scelti:
+            self.apri(scelti)
 
     def apri(self, percorsi):
         nome = self.app.strumento.nome

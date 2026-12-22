@@ -33,20 +33,31 @@ e in inglese, sempre in locale.
 
 ![Lo strumento Unisci PDF](docs/unisci-pdf.png)
 
-## Installazione (Windows 10 e 11)
+## Installazione (Windows 10 e 11, a 64 bit)
 
-1. In alto in questa pagina clicca **Code → Download ZIP** ed estrai lo zip.
-2. Fai doppio clic su **`Installa PDF Facile.bat`**.
+1. Scarica **`Installa-PDF-Facile.exe`** dalla [pagina delle versioni](https://github.com/steve-linux/pdf-facile/releases/latest).
+2. Aprilo e premi **Installa**.
    Se Windows mostra "PC protetto da Windows", clicca *Ulteriori informazioni → Esegui comunque*.
 3. Fatto: trovi **PDF Facile** sul Desktop, nel menu Start e nel clic destro → *Invia a*.
 
-L'installazione non chiede permessi di amministratore. Se manca, installa
-Python da sola (con `winget`), poi i componenti necessari e circa 7 MB di
-dati per l'OCR. Serve internet solo durante l'installazione: dopo, PDF Facile
-funziona anche offline.
+Contiene tutto, compreso l'OCR: non servono internet né permessi di amministratore.
+Per aggiornare, apri l'installatore della nuova versione. Per togliere il programma
+usa *Impostazioni → App* di Windows.
 
-Per aggiornare, scarica la nuova versione e rilancia l'installazione.
-Per togliere il programma usa **`Disinstalla PDF Facile.bat`**.
+## Installazione (Linux)
+
+Per i computer a 64 bit (x86_64) c'è un file solo, `PDF-Facile-x86_64.AppImage`: contiene tutto,
+compreso l'OCR, e non serve internet.
+
+1. Fai clic destro sul file → **Proprietà** e attiva **Eseguibile come programma**
+   (il nome cambia un po' da un sistema all'altro). Dal terminale: `chmod +x PDF-Facile-x86_64.AppImage`.
+2. Aprilo con un doppio clic.
+3. In alto a destra premi **Aggiungi al menu delle applicazioni**: da lì in poi lo apri come gli altri
+   programmi, e il file scaricato si può cancellare.
+
+Non chiede la password di amministratore. Per aggiornarlo apri il file della nuova versione e premi
+**Metti questa versione nel menu**; per toglierlo premi **Togli dal menu delle applicazioni**.
+Se non si apre, avvialo dal terminale con `--appimage-extract-and-run`: funziona anche dove manca FUSE.
 
 ## Come si usa
 
@@ -83,6 +94,14 @@ viene tolto davvero dal PDF, non solo coperto.
 - I PDF protetti da password vanno prima sbloccati con **Togli password**: serve
   la password giusta, il programma non può indovinarla né recuperarla.
 
+## Versione web
+
+Gli stessi 14 strumenti si usano anche dal browser, su computer e telefono, senza
+installare niente: [pdffacile.netlify.app/app](https://pdffacile.netlify.app/app/).
+I file non vengono caricati: il programma gira dentro il browser. La prima volta
+scarica circa 23 MB di componenti, che diventano fino a 60 con Word e OCR; poi il browser li tiene.
+I file molto grandi possono non entrare nella memoria di un telefono.
+
 ## Per sviluppatori
 
 Il programma è in Python, con interfaccia Tkinter.
@@ -93,6 +112,7 @@ app/
 ├── comune.py         file, nomi, immagini, intervalli di pagine
 ├── ocr.py            OCR locale (motore Tesseract incluso in PyMuPDF)
 ├── stile.py          colori della finestra
+├── linux.py          finestre di scelta dei file, voce nel menu e AppImage su Linux
 ├── caratteri.py      caratteri con cui riscrivere il testo dei PDF
 ├── schermata_correggi.py   schermata di "Correggi testo"
 └── strumenti/        uno strumento per file
@@ -142,8 +162,33 @@ iscc installatore/pdf_facile.iss
 Il risultato è `dist/Installa-PDF-Facile.exe`: contiene Python, i componenti e i
 dati OCR, e si installa senza internet e senza permessi di amministratore in
 `%LOCALAPPDATA%\Programs\PDF Facile`. GitHub lo crea e lo prova da solo a ogni
-modifica (flusso *Installatore Windows*) e, su `main`, lo mette in una bozza nella pagina Releases. Per una nuova versione cambia
+modifica (flusso *Installatori*) e, su `main`, lo mette in una bozza nella pagina Releases. Per una nuova versione cambia
 `Versione` in `installatore/pdf_facile.iss`.
+
+**Creare l'AppImage** (su Linux x86_64, non serve installare niente prima):
+
+```bash
+bash installatore/crea_appimage.sh    # crea dist/PDF-Facile-x86_64.AppImage
+bash installatore/prova_appimage.sh   # la prova su più distribuzioni con Docker
+```
+
+Python e Tk vengono da conda-forge, così il file funziona da glibc 2.28 in poi (Ubuntu 20.04, Debian 10,
+Fedora 29); lo script si ferma se un componente chiede un sistema più recente.
+
+**Versione web:** usa il codice di `app/` così com'è, con Python per il browser
+([Pyodide](https://pyodide.org/)). La pagina è in `site/app/`: `app.js` è l'interfaccia,
+`motore.js` il worker che fa il lavoro, `web/ponte.py` li collega agli strumenti.
+
+```bash
+python3 web/prepara.py                      # scarica i componenti in site/app/motore
+python3 -m http.server -d site              # poi apri http://localhost:8000/app/
+pip download --only-binary=:all: -d build/pytest pytest
+node web/prove.mjs build/pytest             # le prove, con i componenti della versione web
+```
+
+`web/prepara.py` va rilanciato dopo ogni modifica in `app/`; strumenti e opzioni nuovi compaiono
+da soli, ma quelli che usano l'OCR o altre librerie vanno aggiunti anche in `ponte.py` e `motore.js`.
+Pyodide contiene PyMuPDF 1.26.3: il codice deve funzionare anche con quella versione.
 
 **Prove automatiche:** `pip install pytest`, poi `python -m pytest tests`
 (su Linux senza schermo: `xvfb-run python -m pytest tests`).
@@ -161,6 +206,9 @@ se è stato installato con l'installatore `.exe`).
 - [Pillow](https://python-pillow.org/): immagini (MIT-CMU)
 - [OpenCV](https://opencv.org/): pulizia delle immagini prima dell'OCR (Apache-2.0)
 - [tkinterdnd2](https://github.com/Eliav2/tkinterdnd2): trascinare i file nella finestra (MIT)
+- [Pyodide](https://pyodide.org/): Python nel browser, per la versione web (MPL-2.0)
+- [tesseract.js-core](https://github.com/naptha/tesseract.js-core): Tesseract per il browser (Apache-2.0)
+- Caratteri Liberation, Carlito, Caladea e DejaVu, per la versione web (licenze in `web/caratteri.zip`)
 - [Tesseract](https://github.com/tesseract-ocr/tesseract): dati di lingua per l'OCR (Apache-2.0)
 
 ## Licenza

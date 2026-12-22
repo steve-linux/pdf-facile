@@ -12,3 +12,5 @@ Thumbs.db
 # pacchetto e installatore per Windows
 build/
 dist/
+# collegamento locale a Netlify
+.netlify/

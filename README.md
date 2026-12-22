@@ -102,12 +102,28 @@ Per l'OCR metti `ita.traineddata` ed `eng.traineddata` da
 [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) nella cartella
 `app/tessdata/`. Non serve installare Tesseract.
 
+**Creare l'installatore** (su Windows, con i dati OCR già in `app/tessdata/` e
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) installato):
+
+```bash
+pip install -r requirements.txt pyinstaller
+pyinstaller --noconfirm installatore/pdf_facile.spec
+iscc installatore/pdf_facile.iss
+```
+
+Il risultato è `dist/Installa PDF Facile.exe`: contiene Python, i componenti e i
+dati OCR, e si installa senza internet e senza permessi di amministratore in
+`%LOCALAPPDATA%\Programs\PDF Facile`. GitHub lo crea e lo prova da solo a ogni
+modifica (flusso *Installatore Windows*). Per una nuova versione cambia
+`Versione` in `installatore/pdf_facile.iss`.
+
 **Prove automatiche:** `pip install pytest`, poi `python -m pytest tests`
 (su Linux senza schermo: `xvfb-run python -m pytest tests`).
 
 Quando il programma è avviato senza console, i messaggi tecnici ed eventuali
 errori finiscono in `registro.txt` nella cartella del programma
-(`%LOCALAPPDATA%\PDFFacile`).
+(`%LOCALAPPDATA%\PDFFacile`, oppure `%LOCALAPPDATA%\Programs\PDF Facile\_internal`
+se è stato installato con l'installatore `.exe`).
 
 ## Componenti usati
 

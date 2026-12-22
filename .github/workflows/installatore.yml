@@ -1,0 +1,50 @@
+# Crea "Installa PDF Facile.exe" e lo prova su Windows, senza rete
+name: Installatore Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installatore:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Dati OCR
+        shell: bash
+        run: |
+          mkdir -p app/tessdata
+          for l in ita eng; do
+            curl -fsSL -o app/tessdata/$l.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/$l.traineddata
+          done
+      - name: Pacchetto con Python e componenti
+        run: pyinstaller --noconfirm installatore/pdf_facile.spec
+      - name: Installatore
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Qp installatore\pdf_facile.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Item "dist\Installa PDF Facile.exe"
+      - name: Installa, usa e disinstalla
+        shell: pwsh
+        run: ./installatore/prova_installatore.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: immagini-delle-prove
+          path: dist/immagini
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Installa PDF Facile
+          path: dist/Installa PDF Facile.exe
+          if-no-files-found: error
+          compression-level: 0

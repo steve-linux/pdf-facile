@@ -9,3 +9,6 @@ app/registro.txt
 .DS_Store
 Thumbs.db
 .pytest_cache/
+# pacchetto e installatore per Windows
+build/
+dist/

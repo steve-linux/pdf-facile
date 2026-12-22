@@ -28,10 +28,12 @@ class Strumento:
     minimo_file: int = 1
     opzioni: list = field(default_factory=list)
     nota: str = ""               # suggerimento mostrato sotto le opzioni
+    schermata: Callable = None   # per chi non usa elenco + Avvia: schermata(app, padre, file)
 
 
 ORDINE = [
     "unisci",
+    "correggi_testo",
     "pdf_word",
     "pdf_excel",
     "pdf_testo",

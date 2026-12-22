@@ -21,6 +21,7 @@ from tkinter import filedialog, messagebox, ttk
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from comune import Annullato, chiave_naturale, raccogli  # noqa: E402
+from stile import BLU, BLU_SCURO, FONT, GRIGIO, RIQUADRO, RIQUADRO_SOPRA, SFONDO, SPENTO  # noqa: E402
 import strumenti  # noqa: E402
 
 try:  # trascinare i file da Esplora risorse dentro la finestra
@@ -28,15 +29,7 @@ try:  # trascinare i file da Esplora risorse dentro la finestra
 except Exception:
     TkinterDnD = None
 
-BLU = "#2b6cb0"
-BLU_SCURO = "#1f4f85"
-SFONDO = "#f4f6f9"
-RIQUADRO = "#ffffff"
-RIQUADRO_SOPRA = "#e8f0fb"
-GRIGIO = "#5f6b7a"
 ICONA = Path(__file__).resolve().parent / "icona.ico"
-SPENTO = "#cbd2db"
-FONT = "Segoe UI"
 
 # esito: (sfondo, testo, simbolo)
 ESITI = {
@@ -108,6 +101,7 @@ class App:
         self.strumenti = strumenti.tutti()
         self.iniziali = [Path(p) for p in iniziali]
         self.strumento = None
+        self.schermata = None  # per gli strumenti che ne hanno una propria
         self.file = []
         self.coda = queue.Queue()
         self.stop = threading.Event()
@@ -143,7 +137,16 @@ class App:
         if self.occupato() and not messagebox.askyesno(
                 "PDF Facile", "Il lavoro non è ancora finito. Vuoi chiudere lo stesso?"):
             return
-        self.root.destroy()
+        if self.lascia_schermata():
+            self.root.destroy()
+
+    def lascia_schermata(self):
+        """Chiude la schermata propria di uno strumento. False se l'utente vuole restare."""
+        if self.schermata is not None:
+            if not self.schermata.chiudi():
+                return False
+            self.schermata = None
+        return True
 
     # ------------------------------------------------------------------ home
     def svuota(self):
@@ -151,7 +154,7 @@ class App:
             w.destroy()
 
     def mostra_home(self):
-        if self.occupato():
+        if self.occupato() or not self.lascia_schermata():
             return
         self.strumento = None
         self.svuota()
@@ -210,6 +213,11 @@ class App:
         indietro.pack(side="left")
         tk.Label(c, text=s.nome, font=(FONT, 18, "bold"), bg=SFONDO, fg="#1a202c").pack(anchor="w", padx=24)
         tk.Label(c, text=s.descrizione, font=(FONT, 10), bg=SFONDO, fg=GRIGIO).pack(anchor="w", padx=24, pady=(0, 8))
+        if s.schermata:
+            iniziali, self.iniziali = self.iniziali, []
+            self.comandi = []
+            self.schermata = s.schermata(self, c, iniziali)
+            return
 
         # prima il fondo: se la finestra è piccola si accorcia l'elenco, non i pulsanti
         fondo = tk.Frame(c, bg=SFONDO)
@@ -404,6 +412,8 @@ class App:
         if self.strumento is None:
             self.iniziali = [Path(p) for p in percorsi]
             self.mostra_home()
+        elif self.schermata is not None:
+            self.schermata.apri(percorsi)
         elif not self.occupato():
             self.aggiungi(percorsi)
 
@@ -476,7 +486,7 @@ class App:
         for w, _ in self.comandi:
             w.configure(state="disabled")
 
-    def mostra_finito(self, esito, titolo, dettaglio, riprova=False):
+    def mostra_finito(self, esito, titolo, dettaglio, riprova=False, altri=None):
         """A lavoro finito: niente Avvia, solo com'è andata e cosa si può fare adesso."""
         self.stato = "finito"
         self.nuova_zona()
@@ -505,7 +515,7 @@ class App:
             voci.append(("Apri la cartella", self.apri_cartella))
         if riprova:
             voci.append(("Riprova", self.avvia))
-        voci.append(("Lavora su altri file", self.svuota_lista))
+        voci.append(altri or ("Lavora su altri file", self.svuota_lista))
         for testo, comando in voci:
             ttk.Button(riga, text=testo, command=comando).pack(side="left", padx=(0, 6))
 
@@ -605,6 +615,8 @@ class App:
             self.mostra_finito("neutro", "Finito: non c'era niente da cambiare",
                                "I file vanno già bene così, non ne ho creati di nuovi.")
             self.da_sostituire = not self.strumento.ordinabile
+
+    spiega = staticmethod(spiega)
 
     @staticmethod
     def descrivi(creati):

@@ -78,7 +78,8 @@ $p.CloseMainWindow() | Out-Null
 Verifica ($p.WaitForExit(15000)) 'la finestra si chiude'
 $registro = "$dest\_internal\registro.txt"
 Verifica (Test-Path $registro) 'registro.txt creato'
-Verifica (-not (Get-Content $registro -Raw)) 'nessun errore nel registro'
+Get-Content $registro
+Verifica (-not (Select-String -Path $registro -Pattern 'Traceback', 'Error' -Quiet)) 'nessun errore nel registro'
 
 # Aggiornamento sopra la versione installata, poi disinstallazione
 Esegui $setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'

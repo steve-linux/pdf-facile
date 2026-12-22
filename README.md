@@ -16,6 +16,7 @@ un pulsante **Avvia**.
 | **Unisci PDF** | Unisce più PDF (e immagini) in uno solo, nell'ordine che scegli |
 | **PDF in Word** | Trasforma PDF, scansioni e foto in documenti Word modificabili |
 | **PDF in Excel** | Porta le tabelle in Excel; numeri, percentuali e date diventano valori veri |
+| **Foto e PDF in testo** | Ricava il testo da foto, scansioni e PDF e lo salva in un file `.txt` |
 | **Immagini in PDF** | Mette foto e immagini in un PDF, una per pagina A4 |
 | **Comprimi PDF** | Rende i PDF più leggeri, per esempio da mandare via email |
 | **Dividi / estrai pagine** | Tiene solo alcune pagine (`1-3, 7`) o crea un PDF per pagina |

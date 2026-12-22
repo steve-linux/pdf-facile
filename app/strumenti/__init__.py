@@ -33,6 +33,7 @@ ORDINE = [
     "unisci",
     "pdf_word",
     "pdf_excel",
+    "pdf_testo",
     "immagini_pdf",
     "comprimi",
     "dividi",

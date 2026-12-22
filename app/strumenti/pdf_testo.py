@@ -52,8 +52,10 @@ def _testo(pagina, da_ocr=False):
             righe.append([direzione, riga, testo, altezza])
         prec = pezzo
     if da_ocr and righe:  # toglie macchie e bordi della foto letti come segni o lettere enormi
+        for r in righe:  # e i bordi letti come "|" accanto al testo
+            r[2] = "\t".join(c for c in r[2].split("\t") if any(x.isalnum() or x in "€$£%+-–" for x in c))
         tipica = sorted(r[3] for r in righe)[len(righe) // 2]
-        righe = [r for r in righe if sembra_testo(r[2]) and r[3] <= tipica * 3]
+        righe = [r for r in righe if r[2] and sembra_testo(r[2]) and r[3] <= tipica * 3]
     salti = [b[1] - a[1] if a[0] == b[0] else -1 for a, b in zip(righe, righe[1:])]
     normali = sorted(s for s in salti if s > 0)
     interlinea = normali[len(normali) // 2] if normali else 0

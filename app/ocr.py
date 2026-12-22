@@ -28,6 +28,31 @@ def e_scansione(pagina):
     return len(pagina.get_text().strip()) < 20 and bool(pagina.get_images())
 
 
+def _sfondo(img, pagina):
+    """Colore dello sfondo in ogni punto. Le immagini grandi sono stimate da
+    sole: il bianco del foglio attorno non deve falsare i bordi di quelle scure.
+    Quelle piccole no: certe scansioni sono salvate a strisce."""
+    sfondo = cv2.medianBlur(img, 31)
+    scala = img.shape[1] / pagina.rect.width
+    for info in pagina.get_image_info():
+        r = pymupdf.Rect(info["bbox"]) * pagina.rotation_matrix
+        x0, y0 = max(0, round(r.x0 * scala)), max(0, round(r.y0 * scala))
+        zona = img[y0:max(0, round(r.y1 * scala)), x0:max(0, round(r.x1 * scala))]
+        if min(zona.shape) > 31 and zona.size > img.size * 0.1:
+            sfondo[y0:y0 + zona.shape[0], x0:x0 + zona.shape[1]] = cv2.medianBlur(zona.copy(), 31)
+    return sfondo
+
+
+def _chiaro_su_scuro(img, sfondo, misura):
+    """Zone con scritte chiare su fondo scuro (schermate, titoli su fascia
+    colorata): lì l'immagine va invertita. Una carta in ombra ha invece
+    scritte più scure dello sfondo e resta com'è."""
+    piu_chiaro = cv2.blur(cv2.subtract(img, sfondo).astype(np.float32), (61, 61))
+    piu_scuro = cv2.blur(cv2.subtract(sfondo, img).astype(np.float32), (61, 61))
+    zone = ((sfondo < 128) & (piu_chiaro >= piu_scuro)).astype(np.uint8)
+    return cv2.resize(zone, (misura[1], misura[0]), interpolation=cv2.INTER_NEAREST) > 0
+
+
 def ocr(pagina):
     """OCR di una pagina (anche foto fatte col telefono).
 
@@ -42,8 +67,11 @@ def ocr(pagina):
         # Uniforma la luce (foto col telefono, ombre, fogli ingialliti):
         # divide l'immagine per il suo sfondo stimato, così la carta diventa bianca
         piccola = cv2.resize(img, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
-        sfondo = cv2.resize(cv2.medianBlur(piccola, 31), (img.shape[1], img.shape[0]))
-        img = cv2.divide(img, sfondo, scale=255)
+        piccolo_sfondo = _sfondo(piccola, pagina)
+        sfondo = cv2.resize(piccolo_sfondo, (img.shape[1], img.shape[0]))
+        chiaro_su_scuro = _chiaro_su_scuro(piccola, piccolo_sfondo, img.shape)
+        negativo = cv2.divide(255 - img, 255 - sfondo, scale=255)
+        img = np.where(chiaro_su_scuro, negativo, cv2.divide(img, sfondo, scale=255))
         bn = cv2.adaptiveThreshold(img, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 25, 15)
         k = DPI_OCR // 2  # solo righe lunghe almeno ~1,3 cm: non tocca le lettere grandi
         orizz = cv2.morphologyEx(bn, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (k, 1)))

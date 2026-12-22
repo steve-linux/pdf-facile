@@ -31,7 +31,7 @@ nav a:hover{color:var(--rosso)}
 .testo p{font-size:19px;max-width:34em}
 .finestra{border-radius:10px;box-shadow:0 24px 60px #4a000599}
 .pulsante{display:inline-flex;align-items:center;min-height:56px;padding:12px 28px;border-radius:10px;background:#fff;color:var(--rosso-scuro);font-size:19px;font-weight:800;text-decoration:none}
-.testo .scelte{display:flex;flex-wrap:wrap;gap:12px}
+.scelte{display:flex;flex-wrap:wrap;gap:12px}
 .secondo{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
 .pulsante:hover{background:var(--inchiostro);color:#fff}
 .apertura :focus-visible,.scarica :focus-visible{outline-color:#fff}

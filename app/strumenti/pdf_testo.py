@@ -41,10 +41,10 @@ def _testo(pagina, da_ocr=False):
         direzione, riga, inizio, fine, altezza, testo = pezzo
         if (prec and direzione == prec[0] and abs(riga - prec[1]) < altezza * 0.5
                 and inizio > prec[3] - altezza * 0.5):
-            spazio = inizio - prec[3]
+            spazio = inizio - prec[3]  # con l'OCR ogni pezzo è una parola intera
             if spazio > altezza * 1.2:
                 righe[-1][2] = righe[-1][2].rstrip() + "\t" + testo.lstrip()
-            elif spazio > altezza * 0.15 and not righe[-1][2].endswith(" ") and not testo.startswith(" "):
+            elif (da_ocr or spazio > altezza * 0.15) and not righe[-1][2].endswith(" ") and not testo.startswith(" "):
                 righe[-1][2] += " " + testo
             else:
                 righe[-1][2] += testo

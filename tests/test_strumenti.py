@@ -258,6 +258,15 @@ def test_testo_da_foto_e_pdf_misto(crea_pdf, crea_scansione, ctx):
     assert testo.index("testo della pagina 1") < testo.index("Fattura numero 42")
 
 
+def test_testo_parole_ocr_sempre_separate():
+    """L'OCR può dare parole che quasi si toccano: lo spazio va messo comunque."""
+    pagina = pymupdf.open().new_page()
+    pagina.insert_text((72, 100), "numero")
+    pagina.insert_text((72 + pymupdf.get_text_length("numero"), 100), "42", fontname="tibo")
+    assert pdf_testo._testo(pagina, da_ocr=True) == "numero 42"
+    assert pdf_testo._testo(pagina) == "numero42"
+
+
 @serve_ocr
 @pytest.mark.parametrize("sfondo, colore", [("#2b2b2b", "#d0d0d0"), ("black", "white"), ("#14326e", "white")])
 def test_testo_da_schermata_scura(crea_scansione, ctx, sfondo, colore):

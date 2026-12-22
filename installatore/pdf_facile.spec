@@ -1,5 +1,6 @@
 # Ricetta di PyInstaller: mette in una cartella il programma, Python e i componenti.
 # Uso (dalla cartella principale): pyinstaller --noconfirm installatore/pdf_facile.spec
+import re
 import sys
 from pathlib import Path
 
@@ -23,8 +24,10 @@ datas = [(str(f), str(f.relative_to(APP).parent)) for f in APP.rglob("*")
 datas.append((str(RADICE / "LICENSE"), "licenze"))
 if (Path(sys.base_prefix) / "LICENSE.txt").exists():
     datas.append((str(Path(sys.base_prefix) / "LICENSE.txt"), "licenze/python"))
-for riga in (RADICE / "requirements.txt").read_text(encoding="utf-8").split():
-    datas += copy_metadata(riga, recursive=True)
+for riga in (RADICE / "requirements.txt").read_text(encoding="utf-8").splitlines():
+    nome = re.match(r"[\w.-]*", riga.strip())[0]  # senza la versione: "pymupdf>=1.26" -> "pymupdf"
+    if nome:
+        datas += copy_metadata(nome, recursive=True)
 
 binaries = []
 for pacchetto in ("pymupdf", "docx", "tkinterdnd2", "pillow_heif"):

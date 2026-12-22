@@ -15,6 +15,7 @@ class Opzione:
     scelte: list = None          # elenco = menu a tendina; None = campo di testo
     predefinito: str = ""
     aiuto: str = ""
+    segreto: bool = False        # password: a schermo si vedono solo pallini
 
 
 @dataclass
@@ -40,6 +41,8 @@ ORDINE = [
     "pdf_immagini",
     "ricercabile",
     "numeri_pagina",
+    "proteggi",
+    "sblocca",
 ]
 
 

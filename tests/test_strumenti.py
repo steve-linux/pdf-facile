@@ -12,7 +12,7 @@ import strumenti
 from comune import Annullato, leggi_pagine
 from ocr import ocr_disponibile
 from strumenti import (comprimi, dividi, immagini_pdf, numeri_pagina, pdf_excel, pdf_immagini, pdf_word,
-                       ricercabile, ruota, unisci)
+                       proteggi, ricercabile, ruota, sblocca, unisci)
 
 serve_ocr = pytest.mark.skipif(not ocr_disponibile(), reason="dati OCR non installati")
 
@@ -248,3 +248,72 @@ def test_ricercabile(crea_scansione, tmp_path, ctx, rotazione):
     trovato = leggi_testo(out)[0]
     assert "Fattura numero 42" in trovato and "Perché la città è bella" in trovato
     assert out.stat().st_size < f.stat().st_size + 150_000  # il font non va incluso tutto
+
+
+# ---------------------------------------------------------------- password
+AES = pymupdf.PDF_ENCRYPT_AES_256
+
+
+@pytest.mark.parametrize("password", ["Segreta1", "perché è così €", " con spazi ", "x" * 40])
+def test_metti_e_togli_password(crea_pdf, ctx, password):
+    f = crea_pdf()
+    originale = f.read_bytes()
+    [protetto] = proteggi.esegui([f], {"password": password, "ripeti": password}, ctx)
+    with pymupdf.open(protetto) as d:
+        assert d.needs_pass and "256-bit AES" in (d.authenticate(password) and d.metadata["encryption"])
+    byte_protetti = protetto.read_bytes()
+    [libero] = sblocca.esegui([protetto], {"password": password}, ctx)
+    with pymupdf.open(libero) as d:
+        assert not d.needs_pass and not d.metadata["encryption"]
+    assert leggi_testo(libero) == leggi_testo(f)
+    assert f.read_bytes() == originale and protetto.read_bytes() == byte_protetti
+    assert not any(password in m for m in ctx.messaggi + ctx.avvisi)
+
+
+@pytest.mark.parametrize("password, ripeti, motivo", [
+    ("", "", "scrivi la password"),
+    ("Segreta1", "Segreta2", "non sono uguali"),
+    ("Segreta1" * 6, "Segreta1" * 6, "troppo lunga"),
+])
+def test_password_da_mettere_non_valida(crea_pdf, tmp_path, ctx, password, ripeti, motivo):
+    with pytest.raises(ValueError, match=motivo) as errore:
+        proteggi.esegui([crea_pdf()], {"password": password, "ripeti": ripeti}, ctx)
+    assert "Segreta" not in str(errore.value)
+    assert len(list(tmp_path.iterdir())) == 1
+
+
+def test_accenti_scritti_in_due_modi(crea_pdf, ctx):
+    """'è' può essere un carattere solo o 'e' più accento: la password è la stessa."""
+    composta, scomposta = "caff\u00e8", "caffe\u0300"
+    [out] = proteggi.esegui([crea_pdf()], {"password": scomposta, "ripeti": composta}, ctx)
+    assert sblocca.esegui([out], {"password": composta}, ctx)
+    assert sblocca.esegui([out], {"password": scomposta}, ctx)
+
+
+@pytest.mark.parametrize("password, motivo", [("", "scrivi la password"), ("Sbagliata9", "non è giusta")])
+def test_togli_password_senza_quella_giusta(crea_pdf, tmp_path, ctx, password, motivo):
+    f = crea_pdf(encryption=AES, user_pw="giusta", owner_pw="altra")
+    with pytest.raises(ValueError, match=motivo) as errore:
+        sblocca.esegui([f], {"password": password}, ctx)
+    assert "Sbagliata9" not in str(errore.value)
+    assert len(list(tmp_path.iterdir())) == 1
+
+
+def test_togli_password_a_file_che_non_ne_ha(crea_pdf, tmp_path, ctx):
+    assert sblocca.esegui([crea_pdf()], {"password": "x"}, ctx) == []
+    assert len(list(tmp_path.iterdir())) == 1
+
+
+def test_togli_limitazioni_solo_con_password_del_proprietario(crea_pdf, ctx):
+    f = crea_pdf(encryption=AES, owner_pw="capo")
+    with pytest.raises(ValueError):
+        sblocca.esegui([f], {"password": "altra"}, ctx)
+    [out] = sblocca.esegui([f], {"password": "capo"}, ctx)
+    with pymupdf.open(out) as d:
+        assert not d.metadata["encryption"]
+
+
+def test_file_gia_protetto_indica_lo_strumento_giusto(crea_pdf, ctx):
+    f = crea_pdf(encryption=AES, user_pw="y", owner_pw="x")
+    with pytest.raises(ValueError, match="Togli password"):
+        proteggi.esegui([f], {"password": "a", "ripeti": "a"}, ctx)

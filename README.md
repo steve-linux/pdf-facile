@@ -23,6 +23,8 @@ un pulsante **Avvia**.
 | **PDF in immagini** | Salva ogni pagina come JPG o PNG |
 | **Rendi PDF ricercabile** | Nelle scansioni si potrà cercare (Ctrl+F) e copiare il testo |
 | **Numeri di pagina** | Scrive "Pagina 1 di 10" in fondo a ogni pagina |
+| **Metti password** | Crea una copia del PDF che si apre solo con la password |
+| **Togli password** | Crea una copia senza password, se conosci quella giusta |
 
 **OCR incluso:** scansioni e foto fatte col telefono vengono lette in italiano
 e in inglese, sempre in locale.
@@ -64,7 +66,8 @@ modificati né sovrascritti.
 - Nel Word ottenuto da una scansione c'è il testo, ma non loghi, timbri e firme.
 - Le tabelle molto complesse (celle unite, intestazioni su più righe) possono
   uscire da sistemare a mano in Excel.
-- I PDF protetti da password vengono saltati.
+- I PDF protetti da password vanno prima sbloccati con **Togli password**: serve
+  la password giusta, il programma non può indovinarla né recuperarla.
 
 ## Per sviluppatori
 
@@ -89,7 +92,8 @@ scrive i messaggi con `ctx.log(...)`, aggiorna la barra con
 `ctx.avanzamento(fatto, totale)` e restituisce i file creati. I problemi che
 non fermano il lavoro si segnalano con `ctx.avviso(...)`: compaiono anche alla fine.
 Le opzioni (menu a tendina o campi di testo) si dichiarano con `Opzione(...)`
-e l'interfaccia le mostra da sola.
+e l'interfaccia le mostra da sola; con `segreto=True` il testo resta nascosto
+(per le password, da non scrivere mai nei messaggi o negli errori).
 
 **Avvio dai sorgenti** (funziona anche su Linux e macOS):
 

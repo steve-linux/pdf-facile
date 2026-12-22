@@ -34,7 +34,7 @@ if not defined PY (
 
 :pip
 echo [2/5] Installo i componenti necessari...
-"%PY%" -m pip install --upgrade pdf2docx pymupdf pillow openpyxl opencv-python-headless
+"%PY%" -m pip install --upgrade pdf2docx "pymupdf>=1.26,<1.28" pillow openpyxl opencv-python-headless
 if errorlevel 1 (
   echo ERRORE durante l'installazione dei componenti. Controlla la connessione a internet.
   pause

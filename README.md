@@ -14,6 +14,7 @@ un pulsante **Avvia**.
 | Strumento | A cosa serve |
 |---|---|
 | **Unisci PDF** | Unisce più PDF (e immagini) in uno solo, nell'ordine che scegli |
+| **Correggi testo** | Clicchi una parola nel PDF, la riscrivi e salvi una copia: una data, un nome, un importo |
 | **PDF in Word** | Trasforma PDF, scansioni e foto in documenti Word modificabili |
 | **PDF in Excel** | Porta le tabelle in Excel; numeri, percentuali e date diventano valori veri |
 | **Immagini in PDF** | Mette foto e immagini in un PDF, una per pagina A4 |
@@ -57,8 +58,20 @@ Per togliere il programma usa **`Disinstalla PDF Facile.bat`**.
 I risultati vengono salvati accanto ai file originali, che non vengono mai
 modificati né sovrascritti.
 
+**Correggi testo** ha una schermata sua: apri il PDF, clicca la parola sbagliata,
+riscrivila, premi **Correggi** e alla fine **Salva una copia**. Il testo vecchio
+viene tolto davvero dal PDF, non solo coperto.
+
+![Lo strumento Correggi testo](docs/correggi-testo.png)
+
 ## Limiti da conoscere
 
+- *Correggi testo* serve per piccole correzioni dentro una riga: il testo non va a capo da solo.
+  Se è un po' più lungo viene stretto, se è troppo lungo il programma lo dice.
+  Per riscrivere interi paragrafi usa *PDF in Word*.
+- *Correggi testo* non funziona su scansioni, moduli e scritte inclinate. Se il carattere
+  originale non è disponibile ne usa uno simile e avvisa; se il PDF è firmato
+  digitalmente, nella copia la firma non è più valida.
 - L'OCR può sbagliare qualche carattere: rileggi testi e importi.
   Con le foto funziona meglio se il foglio è dritto, ben illuminato e inquadrato da solo.
 - Nel Word ottenuto da una scansione c'è il testo, ma non loghi, timbri e firme.
@@ -75,6 +88,9 @@ app/
 ├── app.py            finestra principale
 ├── comune.py         file, nomi, immagini, intervalli di pagine
 ├── ocr.py            OCR locale (motore Tesseract incluso in PyMuPDF)
+├── stile.py          colori della finestra
+├── caratteri.py      caratteri con cui riscrivere il testo dei PDF
+├── schermata_correggi.py   schermata di "Correggi testo"
 └── strumenti/        uno strumento per file
     ├── __init__.py   elenco e ordine degli strumenti
     ├── unisci.py
@@ -89,7 +105,13 @@ scrive i messaggi con `ctx.log(...)`, aggiorna la barra con
 `ctx.avanzamento(fatto, totale)` e restituisce i file creati. I problemi che
 non fermano il lavoro si segnalano con `ctx.avviso(...)`: compaiono anche alla fine.
 Le opzioni (menu a tendina o campi di testo) si dichiarano con `Opzione(...)`
-e l'interfaccia le mostra da sola.
+e l'interfaccia le mostra da sola. Uno strumento che non segue lo schema
+"elenco di file + Avvia" può avere una schermata propria con `schermata=...`
+(vedi `correggi_testo.py`).
+
+PyMuPDF è fermo alla 1.27: dalla 1.28 alla 2.3, togliendo una parola, le altre
+lettere della riga si spostano. Prima di passare a una versione nuova controlla
+che `tests/test_correggi.py` riesca.
 
 **Avvio dai sorgenti** (funziona anche su Linux e macOS):
 

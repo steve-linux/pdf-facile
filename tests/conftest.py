@@ -58,12 +58,13 @@ def crea_pdf(tmp_path):
 
 @pytest.fixture
 def crea_scansione(tmp_path):
-    def crea(nome="scansione.png", righe=("Fattura numero 42", "Totale da pagare entro marzo")):
-        im = Image.new("RGB", (1240, 1754), "white")
+    def crea(nome="scansione.png", righe=("Fattura numero 42", "Totale da pagare entro marzo"),
+             sfondo="white", colore="black"):
+        im = Image.new("RGB", (1240, 1754), sfondo)
         d = ImageDraw.Draw(im)
         font = ImageFont.truetype(str(FONT), 44) if FONT else ImageFont.load_default(44)
         for i, r in enumerate(righe):
-            d.text((120, 200 + i * 120), r, fill="black", font=font)
+            d.text((120, 200 + i * 120), r, fill=colore, font=font)
         out = tmp_path / nome
         im.save(out)
         return out

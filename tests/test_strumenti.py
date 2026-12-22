@@ -258,6 +258,43 @@ def test_testo_da_foto_e_pdf_misto(crea_pdf, crea_scansione, ctx):
     assert testo.index("testo della pagina 1") < testo.index("Fattura numero 42")
 
 
+def test_testo_parole_ocr_sempre_separate():
+    """L'OCR può dare parole che quasi si toccano: lo spazio va messo comunque."""
+    pagina = pymupdf.open().new_page()
+    pagina.insert_text((72, 100), "numero")
+    pagina.insert_text((72 + pymupdf.get_text_length("numero"), 100), "42", fontname="tibo")
+    assert pdf_testo._testo(pagina, da_ocr=True) == "numero 42"
+    assert pdf_testo._testo(pagina) == "numero42"
+
+
+@serve_ocr
+@pytest.mark.parametrize("sfondo, colore", [("#2b2b2b", "#d0d0d0"), ("black", "white"), ("#14326e", "white")])
+def test_testo_da_schermata_scura(crea_scansione, ctx, sfondo, colore):
+    """Scritte chiare su fondo scuro, con un pulsante chiaro in mezzo."""
+    f = crea_scansione(sfondo=sfondo, colore=colore)
+    pulsante = Image.open(crea_scansione("pulsante.png", righe=("Conferma ordine",))).crop((60, 140, 1000, 320))
+    with Image.open(f) as im:
+        im.paste(pulsante, (60, 700))
+        im.save(f)
+    [out] = pdf_testo.esegui([f], {}, ctx)
+    testo = leggi_txt(out)
+    for frase in ("Fattura numero 42", "Totale da pagare entro marzo", "Conferma ordine"):
+        assert frase in testo
+
+
+@serve_ocr
+@pytest.mark.parametrize("rotazione", [0, 90, 270])
+def test_testo_schermata_scura_in_pagina_ruotata(crea_scansione, tmp_path, ctx, rotazione):
+    doc = pymupdf.open()
+    p = doc.new_page()
+    p.insert_image((150, 60, 450, 480), filename=crea_scansione(sfondo="black", colore="white"), rotate=rotazione)
+    p.set_rotation(rotazione)
+    f = tmp_path / "ruotata.pdf"
+    doc.save(f)
+    [out] = pdf_testo.esegui([f], {}, ctx)
+    assert "Fattura numero 42" in leggi_txt(out)
+
+
 # ---------------------------------------------------------------- excel
 @pytest.mark.parametrize("scritto, atteso", [
     ("1.234,56", 1234.56), ("-12", -12), ("15%", 0.15), ("10 EUR", 10), ("€ 1.500,00", 1500.0),

@@ -1,0 +1,25 @@
+# Le prove del programma con i componenti della versione web (Python nel browser)
+name: Prove versione web
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pdf-facile-web
+          key: componenti-web-${{ hashFiles('web/prepara.py') }}
+          restore-keys: componenti-web-
+      - run: python web/prepara.py
+      - run: 'pip download --only-binary=:all: -d build/pytest pytest'
+      - run: node web/prove.mjs build/pytest --tb=short

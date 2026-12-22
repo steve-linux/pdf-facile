@@ -53,6 +53,14 @@ def _chiaro_su_scuro(img, sfondo, misura):
     return cv2.resize(zone, (misura[1], misura[0]), interpolation=cv2.INTER_NEAREST) > 0
 
 
+def riconosci(pix):
+    """Dall'immagine di una pagina a un PDF (byte) con il solo testo, invisibile e al suo posto.
+
+    La versione web la sostituisce: lì Tesseract è un componente separato (vedi web/ponte.py).
+    """
+    return pix.pdfocr_tobytes(language=LINGUE, tessdata=str(TESSDATA))
+
+
 def ocr(pagina):
     """OCR di una pagina (anche foto fatte col telefono).
 
@@ -91,7 +99,7 @@ def ocr(pagina):
         pix = pymupdf.Pixmap(pymupdf.csGRAY, pix.w, pix.h, img.tobytes(), False)
     pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
     pix.set_dpi(DPI_OCR, DPI_OCR)
-    doc = pymupdf.open("pdf", pix.pdfocr_tobytes(language=LINGUE, tessdata=str(TESSDATA)))
+    doc = pymupdf.open("pdf", riconosci(pix))
     return doc, doc[0], segmenti
 
 

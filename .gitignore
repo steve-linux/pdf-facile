@@ -14,3 +14,6 @@ build/
 dist/
 # collegamento locale a Netlify
 .netlify/
+# componenti della versione web, creati da web/prepara.py
+site/app/motore/
+site/app/elenco.json

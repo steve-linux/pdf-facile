@@ -4,6 +4,7 @@ Usa il motore Tesseract incluso in PyMuPDF: servono solo i file della
 lingua nella cartella "tessdata" accanto agli script.
 """
 import os
+import sys
 from pathlib import Path
 
 import pymupdf
@@ -101,6 +102,12 @@ def _font_testo():
     for f in candidati:
         if f.exists():
             return str(f)
+    if sys.platform.startswith("linux"):  # ogni distribuzione li tiene in una cartella diversa
+        from caratteri import di_sistema
+
+        for nome in ("dejavusans", "liberationsans", "arial", "notosans"):
+            if nome in di_sistema():
+                return str(di_sistema()[nome])
     return None
 
 

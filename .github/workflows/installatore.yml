@@ -1,5 +1,5 @@
-# Crea "Installa-PDF-Facile.exe" e lo prova su Windows, senza rete
-name: Installatore Windows
+# Crea "Installa-PDF-Facile.exe" (Windows) e "PDF-Facile-x86_64.AppImage" (Linux) e li prova senza rete
+name: Installatori
 on:
   push:
     branches: [main]
@@ -49,10 +49,36 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  # Mette il file in una bozza di versione, che vede solo chi gestisce il progetto:
+  appimage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xdotool imagemagick fonts-dejavu-core
+      - name: AppImage con Python, componenti e dati OCR
+        run: bash installatore/crea_appimage.sh
+      - name: Prove automatiche
+        run: |
+          build/appimage/ambiente/bin/python -m pip install -q pytest
+          xvfb-run -a build/appimage/ambiente/bin/python -m pytest tests -q -rs
+      - name: Prova su più distribuzioni
+        run: bash installatore/prova_appimage.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: immagini-delle-prove-linux
+          path: dist/immagini
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PDF-Facile-AppImage
+          path: dist/PDF-Facile-x86_64.AppImage
+          if-no-files-found: error
+          compression-level: 0
+
+  # Mette i file in una bozza di versione, che vede solo chi gestisce il progetto:
   # per farla scaricare a tutti va pubblicata a mano dalla pagina "Releases".
   bozza:
-    needs: installatore
+    needs: [installatore, appimage]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -66,6 +92,10 @@ jobs:
         with:
           name: Installa-PDF-Facile
           path: file
+      - uses: actions/download-artifact@v4
+        with:
+          name: PDF-Facile-AppImage
+          path: file
       - run: |
           versione=v$(sed -n 's/^#define Versione "\(.*\)"/\1/p' installatore/pdf_facile.iss)
           if [ "$(gh release view "$versione" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then
@@ -73,5 +103,5 @@ jobs:
             exit 0
           fi
           gh release view "$versione" >/dev/null 2>&1 ||
-            gh release create "$versione" --draft --title "PDF Facile $versione" --notes "Scarica **Installa-PDF-Facile.exe** e aprilo: si installa e funziona anche senza internet." --target "$GITHUB_SHA"
-          gh release upload "$versione" file/Installa-PDF-Facile.exe --clobber
+            gh release create "$versione" --draft --title "PDF Facile $versione" --notes "**Windows:** scarica Installa-PDF-Facile.exe e aprilo. **Linux:** scarica PDF-Facile-x86_64.AppImage, rendilo eseguibile dalle Proprietà e aprilo. Funzionano anche senza internet." --target "$GITHUB_SHA"
+          gh release upload "$versione" file/Installa-PDF-Facile.exe file/PDF-Facile-x86_64.AppImage --clobber

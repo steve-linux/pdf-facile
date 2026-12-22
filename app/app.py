@@ -20,8 +20,9 @@ from tkinter import filedialog, messagebox, ttk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import linux  # noqa: E402
 from comune import Annullato, chiave_naturale, raccogli  # noqa: E402
-from stile import BLU, BLU_SCURO, FONT, GRIGIO, RIQUADRO, RIQUADRO_SOPRA, SFONDO, SPENTO  # noqa: E402
+from stile import BLU, BLU_SCURO, FONT, FONT_FISSO, GRIGIO, RIQUADRO, RIQUADRO_SOPRA, SFONDO, SPENTO  # noqa: E402
 import strumenti  # noqa: E402
 
 try:  # trascinare i file da Esplora risorse dentro la finestra
@@ -66,7 +67,7 @@ def apri(percorso):
         if not shutil.which(comando):
             return False
         subprocess.Popen([comando, str(percorso)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
+                         start_new_session=True, env=linux.ambiente())
         return True
     except OSError:
         return False
@@ -163,6 +164,7 @@ class App:
             anchor="w", padx=24, pady=(20, 0))
         tk.Label(c, text="Scegli cosa vuoi fare. Tutto resta sul tuo computer, niente viene caricato su internet.",
                  font=(FONT, 10), bg=SFONDO, fg=GRIGIO).pack(anchor="w", padx=24, pady=(2, 10))
+        self.mostra_menu(c)
         if self.iniziali:
             n = len(self.iniziali)
             tk.Label(c, text=f"Hai aperto {n} {'file' if n == 1 else 'file/cartelle'}: "
@@ -177,6 +179,33 @@ class App:
             griglia.columnconfigure(i, weight=1, uniform="col")
         for i, s in enumerate(self.strumenti):
             self.riquadro(griglia, s).grid(row=i // colonne, column=i % colonne, sticky="nsew", padx=6, pady=4)
+
+    def mostra_menu(self, padre):
+        """Solo nell'AppImage per Linux: in alto a destra, per avere il programma nel menu delle applicazioni."""
+        stato = linux.stato_menu()
+        if stato is None:
+            return
+        testo = {"assente": "Aggiungi al menu delle applicazioni", "presente": "Togli dal menu delle applicazioni",
+                 "altra": "Metti questa versione nel menu"}[stato]
+        ttk.Button(padre, text=testo, command=lambda: self.cambia_menu(stato)).place(relx=1, x=-24, y=26, anchor="ne")
+
+    def cambia_menu(self, stato):
+        if stato == "presente" and not messagebox.askyesno(
+                "PDF Facile", "Vuoi togliere PDF Facile dal menu delle applicazioni? I tuoi documenti non vengono toccati."):
+            return
+        try:
+            if stato == "presente":
+                linux.togli_dal_menu()
+                testo = "PDF Facile non è più nel menu delle applicazioni."
+            else:
+                linux.aggiungi_al_menu(ICONA)
+                testo = ("Fatto! Da adesso trovi PDF Facile nel menu delle applicazioni.\n\n"
+                         "Il file che hai scaricato non serve più: puoi cancellarlo.")
+        except OSError as e:
+            traceback.print_exc()
+            testo = f"Non ci sono riuscito: {spiega(e)}"
+        messagebox.showinfo("PDF Facile", testo)
+        self.mostra_home()
 
     def riquadro(self, padre, s):
         f = tk.Frame(padre, bg=RIQUADRO, highlightbackground="#d5dbe3", highlightthickness=1, cursor="hand2")
@@ -280,7 +309,8 @@ class App:
         riquadro_lista = tk.Frame(sinistra, bg=SFONDO)
         riquadro_lista.pack(fill="both", expand=True, pady=4)
         self.lista = tk.Listbox(riquadro_lista, font=(FONT, 10), activestyle="none", exportselection=False,
-                                selectbackground=BLU, highlightthickness=1, highlightcolor=BLU, relief="flat")
+                                selectbackground=BLU, selectforeground="white", highlightthickness=1,
+                                highlightcolor=BLU, relief="flat")
         barra = ttk.Scrollbar(riquadro_lista, orient="vertical", command=self.lista.yview)
         self.lista.configure(yscrollcommand=barra.set)
         self.lista.pack(side="left", fill="both", expand=True)
@@ -311,7 +341,7 @@ class App:
         self.comandi += [(w, str(w.cget("state"))) for w in opzioni]
 
         # in fondo: messaggi, poi una zona che cambia con lo stato (vedi mostra_*)
-        self.registro = tk.Text(fondo, height=4, font=("Consolas", 9), relief="flat", bg="#ffffff",
+        self.registro = tk.Text(fondo, height=4, font=(FONT_FISSO, 9), relief="flat", bg="#ffffff",
                                 fg="#2d3748", state="disabled", wrap="word", padx=8, pady=4)
         self.azioni = tk.Frame(fondo, bg=SFONDO)
         self.azioni.pack(fill="x", pady=(8, 0))
@@ -398,14 +428,28 @@ class App:
         return [("File adatti", estensioni), ("Tutti i file", "*.*")]
 
     def scegli_file(self):
-        scelti = filedialog.askopenfilenames(title="Scegli i file", filetypes=self.tipi_file())
+        scelti = self.chiedi_file("Scegli i file", self.tipi_file(), piu_di_uno=True)
         if scelti:
             self.aggiungi(list(scelti))
 
     def scegli_cartella(self):
-        cartella = filedialog.askdirectory(title="Scegli una cartella")
-        if cartella:
-            self.aggiungi([cartella])
+        titolo = "Scegli una cartella"
+        scelta = linux.scegli(self.root, titolo, cartella=True) if linux.QUI else None
+        if scelta is None:
+            scelta = [c for c in [filedialog.askdirectory(title=titolo)] if c]
+        if scelta:
+            self.aggiungi(scelta)
+
+    def chiedi_file(self, titolo, tipi, piu_di_uno=False):
+        """Elenco dei file scelti, vuoto se si annulla."""
+        if linux.QUI:
+            scelti = linux.scegli(self.root, titolo, tipi, piu_di_uno=piu_di_uno)
+            if scelti is not None:
+                return scelti
+            tipi = linux.con_maiuscole(tipi)
+        if piu_di_uno:
+            return list(filedialog.askopenfilenames(title=titolo, filetypes=tipi))
+        return [f for f in [filedialog.askopenfilename(title=titolo, filetypes=tipi)] if f]
 
     def file_trascinati(self, evento):
         percorsi = list(self.root.tk.splitlist(evento.data))
@@ -660,13 +704,15 @@ def metti_icona(root):
 
 
 def crea_finestra():
+    # su Linux il nome serve a collegare la finestra alla voce nel menu e alla sua icona
+    nome = {"className": linux.NOME} if linux.QUI else {}
     if TkinterDnD is not None:
         try:
-            return TkinterDnD.Tk()
+            return TkinterDnD.Tk(**nome)
         except Exception:  # componente presente ma non utilizzabile: si va avanti senza trascinamento
             traceback.print_exc()
             globals()["TkinterDnD"] = None
-    return tk.Tk()
+    return tk.Tk(**nome)
 
 
 def main():
@@ -684,8 +730,10 @@ def main():
 
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PDFFacile.PDFFacile")
     root = crea_finestra()
+    if linux.QUI:
+        linux.in_italiano(root)
     metti_icona(root)
-    App(root, sys.argv[1:])
+    App(root, [os.path.abspath(p) for p in sys.argv[1:]])
     root.mainloop()
 
 

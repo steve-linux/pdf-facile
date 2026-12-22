@@ -15,6 +15,7 @@ from PIL import Image
 import ocr
 import strumenti
 from comune import apri_pdf
+from strumenti.correggi_testo import Documento
 
 
 class Ctx:
@@ -34,12 +35,12 @@ class Ctx:
         pass
 
 
-def usa(nome, *file):
-    """Usa uno strumento con le opzioni predefinite; restituisce il primo file creato."""
+def usa(nome, *file, **scelte):
+    """Usa uno strumento (opzioni predefinite, salvo scelte); restituisce il primo file creato."""
     print(f"- {nome}: {', '.join(f.name for f in file)}", flush=True)
     s = strumenti.importlib.import_module(f"strumenti.{nome}").STRUMENTO
     ctx = Ctx()
-    creati = s.esegui(list(file), {o.chiave: o.predefinito for o in s.opzioni}, ctx)
+    creati = s.esegui(list(file), {o.chiave: o.predefinito for o in s.opzioni} | scelte, ctx)
     assert creati and not ctx.avvisi, ctx.avvisi or "nessun file creato"
     return Path(creati[0])
 
@@ -96,6 +97,24 @@ def main():
 
     with apri_pdf(usa("ricercabile", usa("immagini_pdf", scansione))) as d:
         assert d[0].search_for("Fattura"), "testo non trovato nel PDF ricercabile"
+
+    testo = usa("pdf_testo", scansione).read_text(encoding="utf-8-sig")
+    assert "Fattura" in testo, testo
+
+    protetto = usa("proteggi", pdf, password="prova", ripeti="prova")
+    with pymupdf.open(protetto) as d:
+        assert d.needs_pass
+    with apri_pdf(usa("sblocca", protetto, password="prova")) as d:
+        assert "Fattura" in d[0].get_text()
+
+    print("- correggi_testo: tabella.pdf", flush=True)
+    d = Documento(pdf)
+    riga = next(r for r in d.leggi(0)[0] if "marzo" in r.testo)
+    d.correggi(0, riga, riga.testo.replace("marzo", "aprile"))
+    with apri_pdf(d.salva()) as corretto:
+        testo = corretto[0].get_text()
+        assert "aprile" in testo and "marzo" not in testo, testo
+    d.chiudi()
 
     from tkinterdnd2 import TkinterDnD
     TkinterDnD.Tk().destroy()  # trascinare i file nella finestra

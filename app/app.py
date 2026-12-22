@@ -171,20 +171,20 @@ class App:
                 fill="x", padx=24, pady=(0, 10))
 
         griglia = tk.Frame(c, bg=SFONDO)
-        griglia.pack(fill="both", expand=True, padx=18, pady=(0, 18))
+        griglia.pack(fill="both", expand=True, padx=18, pady=(0, 12))
         colonne = 3
         for i in range(colonne):
             griglia.columnconfigure(i, weight=1, uniform="col")
         for i, s in enumerate(self.strumenti):
-            self.riquadro(griglia, s).grid(row=i // colonne, column=i % colonne, sticky="nsew", padx=6, pady=6)
+            self.riquadro(griglia, s).grid(row=i // colonne, column=i % colonne, sticky="nsew", padx=6, pady=4)
 
     def riquadro(self, padre, s):
         f = tk.Frame(padre, bg=RIQUADRO, highlightbackground="#d5dbe3", highlightthickness=1, cursor="hand2")
         nome = tk.Label(f, text=s.nome, font=(FONT, 12, "bold"), bg=RIQUADRO, fg=BLU_SCURO, anchor="w")
         desc = tk.Label(f, text=s.descrizione, font=(FONT, 9), bg=RIQUADRO, fg=GRIGIO,
-                        anchor="w", justify="left", wraplength=240)
-        nome.pack(fill="x", padx=14, pady=(12, 2))
-        desc.pack(fill="x", padx=14, pady=(0, 12))
+                        anchor="w", justify="left", wraplength=225)
+        nome.pack(fill="x", padx=14, pady=(7, 1))
+        desc.pack(fill="x", padx=14, pady=(0, 7))
         parti = (f, nome, desc)
 
         def colore(c):

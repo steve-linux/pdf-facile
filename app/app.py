@@ -9,6 +9,8 @@ che si sceglie.
 """
 import os
 import queue
+import shutil
+import subprocess
 import sys
 import threading
 import traceback
@@ -32,7 +34,48 @@ SFONDO = "#f4f6f9"
 RIQUADRO = "#ffffff"
 RIQUADRO_SOPRA = "#e8f0fb"
 GRIGIO = "#5f6b7a"
+SPENTO = "#cbd2db"
 FONT = "Segoe UI"
+
+# esito: (sfondo, testo, simbolo)
+ESITI = {
+    "ok": ("#e3f6e8", "#1e6b36", "✓"),
+    "avviso": ("#fff4d6", "#7a4a0b", "!"),
+    "errore": ("#fde8e8", "#9b2c2c", "✕"),
+    "neutro": ("#e8edf3", "#3d4a5c", "–"),
+}
+
+
+def quanti(n, singolare, plurale):
+    return f"{n} {singolare if n == 1 else plurale}"
+
+
+def spiega(errore):
+    """Messaggio comprensibile per gli errori più comuni del sistema."""
+    testo = str(errore)
+    if isinstance(errore, PermissionError) or "ermission denied" in testo:
+        return "non ho il permesso di leggere il file o di salvare in questa cartella"
+    if getattr(errore, "errno", None) == 28 or "No space left" in testo:
+        return "lo spazio sul disco è finito"
+    if isinstance(errore, FileNotFoundError):
+        return "il file non c'è più: è stato spostato o eliminato"
+    return testo or type(errore).__name__
+
+
+def apri(percorso):
+    """Apre un file o una cartella col programma predefinito. False se non riesce."""
+    try:
+        if hasattr(os, "startfile"):  # Windows
+            os.startfile(percorso)
+            return True
+        comando = "open" if sys.platform == "darwin" else "xdg-open"
+        if not shutil.which(comando):
+            return False
+        subprocess.Popen([comando, str(percorso)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        return True
+    except OSError:
+        return False
 
 
 class Contesto:
@@ -40,9 +83,15 @@ class Contesto:
 
     def __init__(self, coda, stop, base=0.0, peso=1.0):
         self.coda, self.stop, self.base, self.peso = coda, stop, base, peso
+        self.avvisi = []
 
     def log(self, testo):
         self.coda.put(("log", testo))
+
+    def avviso(self, testo):
+        """Qualcosa è andato storto senza fermare il lavoro: va detto anche alla fine."""
+        self.avvisi.append(testo)
+        self.log(testo)
 
     def avanzamento(self, fatto, totale):
         self.coda.put(("avanzamento", self.base + self.peso * fatto / max(totale, 1)))
@@ -63,25 +112,37 @@ class App:
         self.stop = threading.Event()
         self.lavoro = None
         self.creati = []
+        self.stato = "pronto"  # "pronto" -> "lavoro" -> "finito"
+        self.da_sostituire = False
         self.trascinato = None
 
         root.title("PDF Facile")
         root.geometry("900x640")
-        root.minsize(760, 560)
+        root.minsize(860, 600)
         root.configure(bg=SFONDO)
         stile = ttk.Style()
-        try:
-            stile.theme_use("vista")
-        except tk.TclError:
-            pass
+        for tema in ("vista", "clam"):  # Windows, Linux
+            if tema in stile.theme_names():
+                stile.theme_use(tema)
+                break
 
         self.contenitore = tk.Frame(root, bg=SFONDO)
         self.contenitore.pack(fill="both", expand=True)
         if TkinterDnD is not None:
             root.drop_target_register(DND_FILES)
             root.dnd_bind("<<Drop>>", self.file_trascinati)
+        root.protocol("WM_DELETE_WINDOW", self.chiudi)
         self.mostra_home()
         self.root.after(100, self.leggi_coda)
+
+    def occupato(self):
+        return self.stato == "lavoro"
+
+    def chiudi(self):
+        if self.occupato() and not messagebox.askyesno(
+                "PDF Facile", "Il lavoro non è ancora finito. Vuoi chiudere lo stesso?"):
+            return
+        self.root.destroy()
 
     # ------------------------------------------------------------------ home
     def svuota(self):
@@ -89,7 +150,7 @@ class App:
             w.destroy()
 
     def mostra_home(self):
-        if self.lavoro and self.lavoro.is_alive():
+        if self.occupato():
             return
         self.strumento = None
         self.svuota()
@@ -137,15 +198,21 @@ class App:
         self.strumento = s
         self.file = []
         self.creati = []
+        self.stato = "pronto"
+        self.da_sostituire = False
         self.svuota()
         c = self.contenitore
 
         testa = tk.Frame(c, bg=SFONDO)
         testa.pack(fill="x", padx=20, pady=(14, 4))
-        ttk.Button(testa, text="← Tutti gli strumenti", command=self.mostra_home).pack(side="left")
+        indietro = ttk.Button(testa, text="← Tutti gli strumenti", command=self.mostra_home)
+        indietro.pack(side="left")
         tk.Label(c, text=s.nome, font=(FONT, 18, "bold"), bg=SFONDO, fg="#1a202c").pack(anchor="w", padx=24)
         tk.Label(c, text=s.descrizione, font=(FONT, 10), bg=SFONDO, fg=GRIGIO).pack(anchor="w", padx=24, pady=(0, 8))
 
+        # prima il fondo: se la finestra è piccola si accorcia l'elenco, non i pulsanti
+        fondo = tk.Frame(c, bg=SFONDO)
+        fondo.pack(side="bottom", fill="x", padx=24, pady=(10, 16))
         corpo = tk.Frame(c, bg=SFONDO)
         corpo.pack(fill="both", expand=True, padx=24)
 
@@ -154,15 +221,20 @@ class App:
         destra.pack(side="right", fill="y", padx=(18, 0))
         destra.pack_propagate(False)
         self.valori = {}
+        opzioni = []
         if s.opzioni:
             tk.Label(destra, text="Opzioni", font=(FONT, 10, "bold"), bg=SFONDO).pack(anchor="w")
         for o in s.opzioni:
             tk.Label(destra, text=o.etichetta, font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(anchor="w", pady=(8, 1))
             var = tk.StringVar(value=o.predefinito)
             if o.scelte:
-                ttk.Combobox(destra, textvariable=var, values=o.scelte, state="readonly").pack(fill="x")
+                campo = ttk.Combobox(destra, textvariable=var, values=o.scelte, state="readonly")
             else:
-                ttk.Entry(destra, textvariable=var).pack(fill="x")
+                campo = ttk.Entry(destra, textvariable=var)
+                campo.bind("<Return>", lambda e: self.avvia())
+            campo.pack(fill="x")
+            opzioni.append(campo)
+            var.trace_add("write", lambda *_: self.torna_pronto())
             if o.aiuto:
                 tk.Label(destra, text=o.aiuto, font=(FONT, 8), bg=SFONDO, fg=GRIGIO,
                          wraplength=280, justify="left").pack(anchor="w")
@@ -211,23 +283,18 @@ class App:
             ttk.Button(ordine, text="▼ Giù", command=lambda: self.sposta(1)).pack(side="left", padx=4)
             ttk.Button(ordine, text="Ordina per nome", command=self.ordina).pack(side="left")
 
-        # avanzamento, messaggi, azioni
-        fondo = tk.Frame(c, bg=SFONDO)
-        fondo.pack(fill="x", padx=24, pady=(10, 16))
-        self.registro = tk.Text(fondo, height=6, font=("Consolas", 9), relief="flat", bg="#ffffff",
-                                fg="#2d3748", state="disabled", wrap="word")
-        self.registro.pack(fill="x")
-        riga = tk.Frame(fondo, bg=SFONDO)
-        riga.pack(fill="x", pady=(8, 0))
-        self.barra = ttk.Progressbar(riga, maximum=1.0)
-        self.barra.pack(side="left", fill="x", expand=True)
-        self.pulsante_cartella = ttk.Button(riga, text="Apri cartella", command=self.apri_cartella,
-                                            state="disabled")
-        self.pulsante_cartella.pack(side="left", padx=(10, 0))
-        self.pulsante_avvia = tk.Button(riga, text="Avvia", font=(FONT, 11, "bold"), bg=BLU, fg="white",
-                                        activebackground=BLU_SCURO, activeforeground="white", relief="flat",
-                                        padx=26, pady=4, cursor="hand2", command=self.avvia_o_ferma)
-        self.pulsante_avvia.pack(side="left", padx=(10, 0))
+        # durante il lavoro questi comandi sono spenti (stato da ripristinare alla fine)
+        self.comandi = [(w, "normal") for w in (indietro, *pulsanti.winfo_children())]
+        if s.ordinabile:
+            self.comandi += [(w, "normal") for w in ordine.winfo_children() if isinstance(w, ttk.Button)]
+        self.comandi += [(w, str(w.cget("state"))) for w in opzioni]
+
+        # in fondo: messaggi, poi una zona che cambia con lo stato (vedi mostra_*)
+        self.registro = tk.Text(fondo, height=4, font=("Consolas", 9), relief="flat", bg="#ffffff",
+                                fg="#2d3748", state="disabled", wrap="word", padx=8, pady=4)
+        self.azioni = tk.Frame(fondo, bg=SFONDO)
+        self.azioni.pack(fill="x", pady=(8, 0))
+        self.mostra_pronto()
 
         if self.iniziali:
             self.aggiungi(self.iniziali)
@@ -240,14 +307,20 @@ class App:
         nuovi = raccogli(percorsi, s.estensioni)
         if s.ordinabile and len(percorsi) > 1:
             nuovi.sort(key=chiave_naturale)
+        if not nuovi:
+            messagebox.showinfo(s.nome, "Qui non ci sono file adatti a questo strumento.\n\n"
+                                        f"Tipi accettati: {', '.join(sorted(e[1:].upper() for e in s.estensioni))}")
+            return
+        if self.da_sostituire:  # i file di prima sono già stati fatti: si ricomincia con i nuovi
+            self.file = []
         presenti = {f.resolve() for f in self.file}
         aggiunti = [f for f in nuovi if f.resolve() not in presenti]
         self.file += aggiunti
+        self.aggiorna()
         ignorati = [Path(p).name for p in percorsi
                     if Path(p).is_file() and Path(p).suffix.lower() not in s.estensioni]
         if ignorati:
             self.scrivi(f"Ignorati (tipo di file non adatto a questo strumento): {', '.join(ignorati)}")
-        self.aggiorna()
 
     def aggiorna(self, seleziona=None):
         self.lista.delete(0, "end")
@@ -256,6 +329,7 @@ class App:
         if seleziona is not None and self.file:
             self.lista.selection_set(seleziona)
             self.lista.see(seleziona)
+        self.torna_pronto()
 
     def selezionato(self):
         sel = self.lista.curselection()
@@ -271,6 +345,8 @@ class App:
             self.aggiorna(seleziona=j)
 
     def rimuovi(self):
+        if self.occupato():
+            return
         i = self.selezionato()
         if i is not None:
             del self.file[i]
@@ -288,7 +364,7 @@ class App:
         self.trascinato = self.lista.nearest(evento.y)
 
     def trascina_riga(self, evento):
-        if self.trascinato is None or not self.file:
+        if self.trascinato is None or not self.file or self.occupato():
             return
         j = self.lista.nearest(evento.y)
         if j != self.trascinato:
@@ -315,104 +391,243 @@ class App:
         if self.strumento is None:
             self.iniziali = [Path(p) for p in percorsi]
             self.mostra_home()
-        elif not (self.lavoro and self.lavoro.is_alive()):
+        elif not self.occupato():
             self.aggiungi(percorsi)
 
     # ----------------------------------------------------------------- lavoro
     def scrivi(self, testo):
+        if not self.registro.winfo_ismapped():
+            self.registro.pack(fill="x", before=self.azioni)
         self.registro.configure(state="normal")
         self.registro.insert("end", testo + "\n")
         self.registro.see("end")
         self.registro.configure(state="disabled")
 
-    def avvia_o_ferma(self):
-        if self.lavoro and self.lavoro.is_alive():
-            self.stop.set()
-            self.pulsante_avvia.configure(text="Fermo...", state="disabled")
+    def pulisci_registro(self):
+        self.registro.configure(state="normal")
+        self.registro.delete("1.0", "end")
+        self.registro.configure(state="disabled")
+        self.registro.pack_forget()
+
+    def nuova_zona(self):
+        for w in self.azioni.winfo_children():
+            w.destroy()
+
+    def pulsante(self, padre, testo, comando, colore=BLU, scuro=BLU_SCURO):
+        return tk.Button(padre, text=testo, font=(FONT, 11, "bold"), bg=colore, fg="white",
+                         activebackground=scuro, activeforeground="white", disabledforeground="white",
+                         relief="flat", borderwidth=0, highlightthickness=0, padx=26, pady=6, cursor="hand2",
+                         command=comando)
+
+    def torna_pronto(self):
+        """L'utente ha cambiato file od opzioni: si può avviare (di nuovo)."""
+        if self.occupato():
             return
+        if self.stato == "finito":
+            self.pulisci_registro()
+        self.mostra_pronto()
+
+    def mostra_pronto(self):
+        """Prima del lavoro: cosa manca, e Avvia acceso solo quando serve davvero."""
+        self.stato = "pronto"
+        self.da_sostituire = False
+        self.nuova_zona()
+        mancano = self.strumento.minimo_file - len(self.file)
+        if mancano <= 0:
+            guida = f"{quanti(len(self.file), 'file pronto', 'file pronti')}: premi Avvia."
+        elif self.file:
+            guida = f"Aggiungi ancora {quanti(mancano, 'file', 'file')} per iniziare."
+        elif self.strumento.minimo_file == 1:
+            guida = "Per iniziare aggiungi almeno un file."
+        else:
+            guida = f"Per iniziare aggiungi almeno {self.strumento.minimo_file} file."
+        self.guida = tk.Label(self.azioni, text=guida, font=(FONT, 10), bg=SFONDO, fg=GRIGIO, anchor="w")
+        self.guida.pack(side="left", fill="x", expand=True)
+        self.pulsante_avvia = self.pulsante(self.azioni, "Avvia", self.avvia)
+        self.pulsante_avvia.pack(side="right")
+        if mancano > 0:
+            self.pulsante_avvia.configure(state="disabled", bg=SPENTO, cursor="arrow")
+
+    def mostra_lavoro(self):
+        self.stato = "lavoro"
+        self.nuova_zona()
+        self.pulsante_ferma = self.pulsante(self.azioni, "Ferma", self.ferma, "#c53030", "#9b2c2c")
+        self.pulsante_ferma.pack(side="right", padx=(12, 0))
+        self.guida = tk.Label(self.azioni, text="Sto lavorando, attendi...", font=(FONT, 10, "bold"),
+                              bg=SFONDO, fg=BLU_SCURO, anchor="w")
+        self.guida.pack(fill="x")
+        # finché non si sa a che punto si è, la barra scorre: si vede che il programma è vivo
+        self.barra = ttk.Progressbar(self.azioni, maximum=1.0, mode="indeterminate")
+        self.barra.pack(fill="x", pady=(2, 0))
+        self.barra.start(15)
+        for w, _ in self.comandi:
+            w.configure(state="disabled")
+
+    def mostra_finito(self, esito, titolo, dettaglio, riprova=False):
+        """A lavoro finito: niente Avvia, solo com'è andata e cosa si può fare adesso."""
+        self.stato = "finito"
+        self.nuova_zona()
+        for w, stato in self.comandi:
+            w.configure(state=stato)
+        sfondo, colore, simbolo = ESITI[esito]
+        self.esito = esito
+        riquadro = tk.Frame(self.azioni, bg=sfondo, highlightbackground=colore, highlightthickness=1)
+        riquadro.pack(fill="x")
+        tk.Label(riquadro, text=simbolo, font=(FONT, 22, "bold"), bg=sfondo, fg=colore, width=2).pack(
+            side="left", padx=(8, 0), pady=8)
+        testi = tk.Frame(riquadro, bg=sfondo)
+        testi.pack(side="left", fill="both", expand=True, padx=(4, 12), pady=8)
+        self.titolo_esito = tk.Label(testi, text=titolo, font=(FONT, 13, "bold"), bg=sfondo, fg=colore, anchor="w")
+        self.titolo_esito.pack(fill="x")
+        self.dettaglio_esito = tk.Label(testi, text=dettaglio, font=(FONT, 9), bg=sfondo, fg="#2d3748",
+                                        anchor="w", justify="left")
+        self.dettaglio_esito.pack(fill="x")
+        self.dettaglio_esito.bind("<Configure>", lambda e: e.widget.configure(wraplength=max(e.width - 8, 200)))
+        riga = tk.Frame(testi, bg=sfondo)
+        riga.pack(fill="x", pady=(6, 0))
+        voci = []
+        if len(self.creati) == 1 and Path(self.creati[0]).is_file():
+            voci.append(("Apri il file", self.apri_file))
+        if self.creati:
+            voci.append(("Apri la cartella", self.apri_cartella))
+        if riprova:
+            voci.append(("Riprova", self.avvia))
+        voci.append(("Lavora su altri file", self.svuota_lista))
+        for testo, comando in voci:
+            ttk.Button(riga, text=testo, command=comando).pack(side="left", padx=(0, 6))
+
+    def ferma(self):
+        self.stop.set()
+        self.guida.configure(text="Mi fermo appena finisco questo passaggio...")
+        self.pulsante_ferma.configure(text="Fermo...", state="disabled", bg=SPENTO, cursor="arrow")
+
+    def avvia(self):
         s = self.strumento
-        if len(self.file) < s.minimo_file:
-            messagebox.showinfo(s.nome, "Aggiungi almeno un file." if s.minimo_file == 1
-                                else f"Servono almeno {s.minimo_file} file.")
+        if self.occupato() or len(self.file) < s.minimo_file:
             return
         opzioni = {k: v.get() for k, v in self.valori.items()}
         self.stop.clear()
         self.creati = []
-        self.barra["value"] = 0
-        self.pulsante_cartella.configure(state="disabled")
-        self.pulsante_avvia.configure(text="Ferma", bg="#c53030", activebackground="#9b2c2c")
-        self.registro.configure(state="normal")
-        self.registro.delete("1.0", "end")
-        self.registro.configure(state="disabled")
+        self.pulisci_registro()
+        self.mostra_lavoro()
         self.lavoro = threading.Thread(target=self.esegui, args=(s, list(self.file), opzioni), daemon=True)
         self.lavoro.start()
 
     def esegui(self, s, file, opzioni):
         """Nel thread: gli strumenti che uniscono lavorano su tutto l'elenco,
         gli altri un file alla volta (un errore non ferma gli altri)."""
-        creati, errori = [], 0
+        creati, errori, avvisi = [], [], []
+        annullato = False
         try:
             if s.ordinabile:
-                creati += s.esegui(file, opzioni, Contesto(self.coda, self.stop))
+                ctx = Contesto(self.coda, self.stop)
+                avvisi = ctx.avvisi
+                creati += s.esegui(file, opzioni, ctx)
             else:
                 for i, f in enumerate(file):
+                    if len(file) > 1:
+                        self.coda.put(("guida", f"Sto lavorando sul file {i + 1} di {len(file)}..."))
                     ctx = Contesto(self.coda, self.stop, i / len(file), 1 / len(file))
                     try:
                         creati += s.esegui([f], opzioni, ctx)
                     except Annullato:
                         raise
                     except Exception as e:
-                        errori += 1
-                        self.coda.put(("log", f"ERRORE con {f.name}: {e}"))
-            self.coda.put(("fine", (creati, errori, False)))
+                        traceback.print_exc()
+                        errori.append(f"{f.name}: {spiega(e)}")
+                        self.coda.put(("log", f"ERRORE con {errori[-1]}"))
+                        ctx.avanzamento(1, 1)
+                    avvisi += ctx.avvisi
         except Annullato:
-            self.coda.put(("fine", (creati, errori, True)))
+            annullato = True
         except Exception as e:
-            self.coda.put(("log", f"ERRORE: {e}"))
             traceback.print_exc()
-            self.coda.put(("fine", (creati, errori + 1, False)))
+            errori.append(spiega(e))
+            self.coda.put(("log", f"ERRORE: {errori[-1]}"))
+        self.coda.put(("fine", (creati, errori, avvisi, annullato)))
 
     def leggi_coda(self):
         try:
             while True:
                 tipo, dato = self.coda.get_nowait()
-                if self.strumento is None:
-                    continue
                 if tipo == "log":
                     self.scrivi(dato)
+                elif tipo == "guida":
+                    if not self.stop.is_set():
+                        self.guida.configure(text=dato)
                 elif tipo == "avanzamento":
+                    if str(self.barra.cget("mode")) == "indeterminate":
+                        self.barra.stop()
+                        self.barra.configure(mode="determinate")
                     self.barra["value"] = dato
                 elif tipo == "fine":
                     self.lavoro_finito(*dato)
         except queue.Empty:
             pass
-        self.root.after(100, self.leggi_coda)
+        finally:  # anche dopo un imprevisto la finestra deve continuare ad aggiornarsi
+            self.root.after(100, self.leggi_coda)
 
-    def lavoro_finito(self, creati, errori, annullato):
+    def lavoro_finito(self, creati, errori, avvisi, annullato):
         self.creati = creati
-        self.pulsante_avvia.configure(text="Avvia", state="normal", bg=BLU, activebackground=BLU_SCURO)
+        dove = self.descrivi(creati)
+        problemi = errori + avvisi
+        # nel riquadro solo il primo problema: gli altri sono nei messaggi sopra
+        problema = problemi[0] if problemi else ""
+        if len(problemi) > 1:
+            problema += f"  (e altri {len(problemi) - 1}, vedi sopra)"
         if annullato:
-            self.scrivi("Fermato.")
+            self.mostra_finito("neutro", "Operazione fermata",
+                               f"Prima di fermarmi ho creato: {dove}" if creati else "Non è stato creato nessun file.",
+                               riprova=True)
+        elif errori and not creati:
+            self.mostra_finito("errore", "Operazione non riuscita", problema, riprova=True)
+        elif problemi:
+            titolo = (f"Finito, ma {quanti(len(errori), 'file non è riuscito', 'file non sono riusciti')}"
+                      if errori else "Finito, con qualche avviso")
+            self.mostra_finito("avviso", titolo, "\n".join(t for t in (problema, f"Salvato: {dove}" if dove else "") if t))
+        elif creati:
+            self.mostra_finito("ok", "Fatto!", f"Salvato: {dove}")
+            self.da_sostituire = not self.strumento.ordinabile
         else:
-            self.barra["value"] = 1.0
-            if creati and not errori:
-                self.scrivi("Fatto!")
-            elif creati:
-                self.scrivi(f"Finito, ma con {errori} errori (vedi sopra).")
-            elif not errori:
-                self.scrivi("Nessun file da creare.")
-        if creati:
-            self.pulsante_cartella.configure(state="normal")
+            self.mostra_finito("neutro", "Finito: non c'era niente da cambiare",
+                               "I file vanno già bene così, non ne ho creati di nuovi.")
+            self.da_sostituire = not self.strumento.ordinabile
+
+    @staticmethod
+    def descrivi(creati):
+        """'Contratto.docx, nella cartella Documenti'"""
+        if not creati:
+            return ""
+        primo = Path(creati[0])
+        if len(creati) == 1:
+            nome = f"la cartella \"{primo.name}\"" if primo.is_dir() else primo.name
+            return f"{nome}, in {primo.parent}"
+        cartelle = {Path(c).parent for c in creati}
+        cosa = f"{len(creati)} {'cartelle' if primo.is_dir() else 'file'}"
+        return f"{cosa}, in {primo.parent}" if len(cartelle) == 1 else f"{cosa}, accanto agli originali"
+
+    def apri_file(self):
+        self.apri_o_avvisa(Path(self.creati[0]))
 
     def apri_cartella(self):
-        if not self.creati:
-            return
         primo = Path(self.creati[0])
-        cartella = primo if primo.is_dir() else primo.parent
+        self.apri_o_avvisa(primo if len(self.creati) == 1 and primo.is_dir() else primo.parent)
+
+    def apri_o_avvisa(self, percorso):
+        if not percorso.exists():
+            messagebox.showinfo("PDF Facile", f"Non c'è più: è stato spostato o eliminato.\n{percorso}")
+        elif not apri(percorso):
+            messagebox.showinfo("PDF Facile", f"Non riesco ad aprirlo da qui. Si trova in:\n{percorso}")
+
+
+def crea_finestra():
+    if TkinterDnD is not None:
         try:
-            os.startfile(cartella)  # Windows
-        except AttributeError:
-            messagebox.showinfo("PDF Facile", f"I file sono in:\n{cartella}")
+            return TkinterDnD.Tk()
+        except Exception:  # componente presente ma non utilizzabile: si va avanti senza trascinamento
+            traceback.print_exc()
+            globals()["TkinterDnD"] = None
+    return tk.Tk()
 
 
 def main():
@@ -425,7 +640,7 @@ def main():
         sys.stdout = sys.stderr = registro
     import logging
     logging.getLogger().setLevel(logging.WARNING)  # pdf2docx è molto chiacchierone
-    root =TkinterDnD.Tk() if TkinterDnD is not None else tk.Tk()
+    root = crea_finestra()
     App(root, sys.argv[1:])
     root.mainloop()
 

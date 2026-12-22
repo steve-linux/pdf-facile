@@ -18,7 +18,7 @@ def prepara(f, ctx):
     if not scansionate and f.suffix.lower() == ".pdf":
         return f, None, 0
     if scansionate and not ocr_disponibile():
-        ctx.log("   Ci sono pagine scansionate ma l'OCR non è installato: rilancia l'installazione.")
+        ctx.avviso(f"{f.name}: ci sono pagine scansionate ma l'OCR non è installato, rilancia l'installazione.")
         scansionate = []
     nuovo = pymupdf.open()
     for i, pagina in enumerate(doc):

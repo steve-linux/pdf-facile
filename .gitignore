@@ -8,3 +8,4 @@ app/tessdata/
 app/registro.txt
 .DS_Store
 Thumbs.db
+.pytest_cache/

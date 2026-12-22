@@ -48,8 +48,11 @@ Per togliere il programma usa **`Disinstalla PDF Facile.bat`**.
 
 1. Apri **PDF Facile** e clicca lo strumento che ti serve.
 2. Trascina i file nella finestra, oppure usa *Aggiungi file...* / *Aggiungi cartella...*.
-3. Se servono, scegli le opzioni a destra, poi premi **Avvia**.
-4. A fine lavoro clicca **Apri cartella**.
+3. Se servono, scegli le opzioni a destra, poi premi **Avvia**
+   (si accende quando ci sono abbastanza file).
+4. Quando compare il riquadro verde **Fatto!** il lavoro è finito e già salvato:
+   da lì puoi aprire il file o la cartella, oppure passare ad altri file.
+   Se qualcosa non è riuscito, il riquadro è giallo o rosso e spiega il perché.
 
 I risultati vengono salvati accanto ai file originali, che non vengono mai
 modificati né sovrascritti.
@@ -83,7 +86,8 @@ app/
 e aggiungilo a `ORDINE` in `app/strumenti/__init__.py`. La funzione
 `esegui(file, opzioni, ctx)` riceve l'elenco dei file e le opzioni scelte,
 scrive i messaggi con `ctx.log(...)`, aggiorna la barra con
-`ctx.avanzamento(fatto, totale)` e restituisce i file creati.
+`ctx.avanzamento(fatto, totale)` e restituisce i file creati. I problemi che
+non fermano il lavoro si segnalano con `ctx.avviso(...)`: compaiono anche alla fine.
 Le opzioni (menu a tendina o campi di testo) si dichiarano con `Opzione(...)`
 e l'interfaccia le mostra da sola.
 
@@ -97,6 +101,9 @@ python app/app.py
 Per l'OCR metti `ita.traineddata` ed `eng.traineddata` da
 [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) nella cartella
 `app/tessdata/`. Non serve installare Tesseract.
+
+**Prove automatiche:** `pip install pytest`, poi `python -m pytest tests`
+(su Linux senza schermo: `xvfb-run python -m pytest tests`).
 
 Quando il programma è avviato senza console, i messaggi tecnici ed eventuali
 errori finiscono in `registro.txt` nella cartella del programma

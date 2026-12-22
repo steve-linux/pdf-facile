@@ -12,11 +12,14 @@ def esegui(file, opzioni, ctx):
     for i, f in enumerate(file):
         ctx.controlla()
         ctx.log(f"Aggiungo {f.name}")
-        if f.suffix.lower() in IMMAGINI:
-            aggiungi_immagine(unito, f)
-        else:
-            with apri_pdf(f) as doc:
-                unito.insert_pdf(doc)
+        try:
+            if f.suffix.lower() in IMMAGINI:
+                aggiungi_immagine(unito, f)
+            else:
+                with apri_pdf(f) as doc:
+                    unito.insert_pdf(doc)
+        except Exception as e:
+            raise ValueError(f"non riesco ad aggiungere {f.name}: {e}") from e
         ctx.avanzamento(i + 1, len(file))
     ora = datetime.datetime.now().strftime("%Y-%m-%d %H-%M")
     out = nome_libero(file[0].parent, f"PDF uniti {ora}", ".pdf")

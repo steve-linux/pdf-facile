@@ -1,0 +1,164 @@
+"""La finestra vera, guidata dal test. Serve uno schermo (su Linux: xvfb-run)."""
+import threading
+import time
+import tkinter as tk
+
+import pytest
+
+import app as modulo
+from strumenti import Strumento
+
+
+@pytest.fixture
+def finestra(monkeypatch):
+    try:
+        root = modulo.crea_finestra()
+    except tk.TclError:
+        pytest.skip("nessuno schermo disponibile")
+    avvisi = []
+    monkeypatch.setattr(modulo.messagebox, "showinfo", lambda *a, **k: avvisi.append(a[1]))
+    a = modulo.App(root, [])
+    a.avvisi_mostrati = avvisi
+    yield a
+    root.destroy()
+
+
+def apri(a, nome, file=()):
+    a.apri_strumento(next(s for s in a.strumenti if s.nome == nome))
+    if file:
+        a.aggiungi(file)
+    a.root.update()
+
+
+def leggi_scritte(w):
+    trovati = []
+    for f in w.winfo_children():
+        if f.winfo_class() in ("Button", "TButton", "Label"):
+            trovati.append(str(f.cget("text")))
+        trovati += leggi_scritte(f)
+    return trovati
+
+
+def aspetta(a, stato="finito", secondi=30):
+    fine = time.time() + secondi
+    while a.stato != stato:
+        assert time.time() < fine, "il lavoro non finisce"
+        a.root.update()
+        time.sleep(0.02)
+    a.root.update()
+
+
+def test_avvia_acceso_solo_quando_serve(finestra, crea_pdf):
+    apri(finestra, "Unisci PDF")
+    assert str(finestra.pulsante_avvia.cget("state")) == "disabled"
+    finestra.aggiungi([crea_pdf("a.pdf")])
+    assert "ancora 1 file" in finestra.guida.cget("text")
+    assert str(finestra.pulsante_avvia.cget("state")) == "disabled"
+    finestra.aggiungi([crea_pdf("b.pdf")])
+    assert str(finestra.pulsante_avvia.cget("state")) == "normal"
+
+
+def test_a_fine_lavoro_avvia_non_c_e_piu(finestra, crea_pdf):
+    apri(finestra, "Ruota pagine", [crea_pdf()])
+    finestra.avvia()
+    aspetta(finestra)
+    visibili = leggi_scritte(finestra.contenitore)
+    assert finestra.esito == "ok"
+    assert "Fatto!" in visibili and "Apri il file" in visibili and "Apri la cartella" in visibili
+    assert "Avvia" not in visibili and "Ferma" not in visibili
+    assert "prova (ruotato).pdf" in finestra.dettaglio_esito.cget("text")
+
+
+def test_dopo_la_fine_cambiare_opzione_riaccende_avvia(finestra, crea_pdf):
+    apri(finestra, "Ruota pagine", [crea_pdf()])
+    finestra.avvia()
+    aspetta(finestra)
+    finestra.valori["angolo"].set("180° (capovolgi)")
+    finestra.root.update()
+    assert finestra.stato == "pronto" and "Avvia" in leggi_scritte(finestra.contenitore)
+
+
+def test_nuovi_file_dopo_la_fine_sostituiscono_i_vecchi(finestra, crea_pdf):
+    apri(finestra, "Ruota pagine", [crea_pdf("a.pdf")])
+    finestra.avvia()
+    aspetta(finestra)
+    finestra.aggiungi([crea_pdf("b.pdf")])
+    finestra.aggiungi([crea_pdf("c.pdf")])
+    assert [f.name for f in finestra.file] == ["b.pdf", "c.pdf"]
+
+
+def test_errore_su_un_file_solo(finestra, crea_pdf, tmp_path):
+    rotto = tmp_path / "rotto.pdf"
+    rotto.write_bytes(b"x")
+    apri(finestra, "Ruota pagine", [crea_pdf(), rotto])
+    finestra.avvia()
+    aspetta(finestra)
+    assert finestra.esito == "avviso"
+    assert finestra.titolo_esito.cget("text") == "Finito, ma 1 file non è riuscito"
+    assert "rotto.pdf" in finestra.dettaglio_esito.cget("text")
+    assert len(finestra.creati) == 1
+
+
+def test_tutto_non_riuscito(finestra, tmp_path):
+    rotto = tmp_path / "rotto.pdf"
+    rotto.write_bytes(b"x")
+    apri(finestra, "Ruota pagine", [rotto])
+    finestra.avvia()
+    aspetta(finestra)
+    visibili = leggi_scritte(finestra.azioni)
+    assert finestra.esito == "errore" and "Riprova" in visibili and "Apri la cartella" not in visibili
+
+
+def test_immagine_saltata_non_e_un_fatto(finestra, crea_scansione, tmp_path):
+    rotta = tmp_path / "rotta.jpg"
+    rotta.write_bytes(b"x")
+    apri(finestra, "Immagini in PDF", [crea_scansione(), rotta])
+    finestra.avvia()
+    aspetta(finestra)
+    assert finestra.esito == "avviso"
+
+
+def test_ferma_e_comandi_spenti(finestra, crea_pdf):
+    via = threading.Event()
+
+    def lento(file, opzioni, ctx):
+        while True:
+            via.set()
+            time.sleep(0.01)
+            ctx.controlla()
+
+    finestra.apri_strumento(Strumento("Lento", "prova", {".pdf"}, lento))
+    finestra.aggiungi([crea_pdf()])
+    finestra.avvia()
+    via.wait(5)
+    finestra.root.update()
+    assert all(str(w.cget("state")) == "disabled" for w, _ in finestra.comandi)
+    finestra.mostra_home()  # durante il lavoro non si esce
+    assert finestra.strumento.nome == "Lento"
+    finestra.ferma()
+    aspetta(finestra)
+    assert finestra.titolo_esito.cget("text") == "Operazione fermata"
+    assert all(str(w.cget("state")) != "disabled" for w, _ in finestra.comandi)
+    finestra.mostra_home()
+    assert finestra.strumento is None
+
+
+def test_file_non_adatti(finestra, tmp_path):
+    apri(finestra, "Ruota pagine")
+    finestra.aggiungi([tmp_path])  # cartella vuota
+    assert finestra.file == [] and "PDF" in finestra.avvisi_mostrati[0]
+
+
+def test_apri_la_cartella_su_linux(finestra, crea_pdf, monkeypatch):
+    lanciati = []
+    monkeypatch.setattr(modulo.sys, "platform", "linux")
+    monkeypatch.delattr(modulo.os, "startfile", raising=False)
+    monkeypatch.setattr(modulo.shutil, "which", lambda c: f"/usr/bin/{c}")
+    monkeypatch.setattr(modulo.subprocess, "Popen", lambda c, **k: lanciati.append(c))
+    f = crea_pdf()
+    apri(finestra, "Ruota pagine", [f])
+    finestra.avvia()
+    aspetta(finestra)
+    finestra.apri_cartella()
+    finestra.apri_file()
+    assert lanciati == [["xdg-open", str(f.parent)], ["xdg-open", str(finestra.creati[0])]]

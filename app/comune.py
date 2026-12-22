@@ -1,6 +1,8 @@
 """Funzioni comuni a tutti gli strumenti: file, nomi, immagini."""
 import io
 import re
+import shutil
+from contextlib import contextmanager
 from pathlib import Path
 
 import pymupdf
@@ -35,8 +37,11 @@ def raccogli(percorsi, estensioni):
     for a in percorsi:
         p = Path(a)
         if p.is_dir():
-            trovati += sorted((f for f in p.iterdir() if f.is_file() and f.suffix.lower() in estensioni),
-                              key=chiave_naturale)
+            try:
+                trovati += sorted((f for f in p.iterdir() if f.is_file() and f.suffix.lower() in estensioni),
+                                  key=chiave_naturale)
+            except OSError:  # cartella senza permesso di lettura
+                continue
         elif p.is_file() and p.suffix.lower() in estensioni:
             trovati.append(p)
     visti, unici = set(), []
@@ -67,6 +72,17 @@ def cartella_libera(cartella: Path, base: str) -> Path:
     return out
 
 
+@contextmanager
+def cartella_risultati(cartella: Path, base: str):
+    """Cartella nuova per i risultati; se il lavoro si ferma a metà viene tolta."""
+    out = cartella_libera(cartella, base)
+    try:
+        yield out
+    except BaseException:
+        shutil.rmtree(out, ignore_errors=True)
+        raise
+
+
 def apri_pdf(file: Path):
     """Apre un PDF; errore chiaro se protetto o danneggiato."""
     try:
@@ -78,10 +94,15 @@ def apri_pdf(file: Path):
     return doc
 
 
-def immagine_pronta(file: Path):
-    """(byte, larghezza, altezza) dell'immagine raddrizzata, pronta per il PDF."""
+def immagine_pronta(file: Path, numero=0):
+    """(byte, larghezza, altezza) dell'immagine raddrizzata, pronta per il PDF.
+
+    numero: quale pagina prendere, per i TIFF che ne contengono più di una.
+    """
     with Image.open(file) as im:
         formato = im.format
+        if numero:
+            im.seek(numero)
         orientamento = im.getexif().get(0x0112, 1)
         if formato == "JPEG" and orientamento == 1 and im.mode in ("RGB", "L"):
             return file.read_bytes(), im.width, im.height  # nessuna ricompressione
@@ -91,6 +112,8 @@ def immagine_pronta(file: Path):
             sfondo = Image.new("RGB", im.size, "white")
             sfondo.paste(im, mask=im.getchannel("A"))
             im = sfondo
+        elif im.mode.startswith("I;16"):  # 16 bit per punto: porta i valori a 8 bit
+            im = im.convert("I").point(lambda v: v / 257).convert("L")
         elif im.mode not in ("RGB", "L"):
             im = im.convert("RGB")
         buf = io.BytesIO()
@@ -102,13 +125,18 @@ def immagine_pronta(file: Path):
 
 
 def aggiungi_immagine(doc, file: Path):
-    """Aggiunge una pagina A4 (verticale o orizzontale) con l'immagine."""
-    dati, w, h = immagine_pronta(file)
-    larg, alt = (A4_LUNGO, A4_CORTO) if w > h else (A4_CORTO, A4_LUNGO)
-    pagina = doc.new_page(width=larg, height=alt)
-    area = pymupdf.Rect(MARGINE, MARGINE, larg - MARGINE, alt - MARGINE)
-    pagina.insert_image(area, stream=dati, keep_proportion=True)
-    return pagina
+    """Aggiunge una pagina A4 (verticale o orizzontale) con l'immagine.
+
+    I TIFF con più pagine (fax, scansioni) diventano altrettante pagine.
+    """
+    with Image.open(file) as im:
+        quante = getattr(im, "n_frames", 1) if im.format == "TIFF" else 1
+    for numero in range(quante):
+        dati, w, h = immagine_pronta(file, numero)
+        larg, alt = (A4_LUNGO, A4_CORTO) if w > h else (A4_CORTO, A4_LUNGO)
+        pagina = doc.new_page(width=larg, height=alt)
+        area = pymupdf.Rect(MARGINE, MARGINE, larg - MARGINE, alt - MARGINE)
+        pagina.insert_image(area, stream=dati, keep_proportion=True)
 
 
 def apri_come_pdf(file: Path):
@@ -130,7 +158,7 @@ def leggi_pagine(testo: str, totale: int):
         if not parte:
             continue
         m = re.fullmatch(r"(\d*)-(\d*)", parte)
-        if m:
+        if m and parte != "-":
             inizio = int(m[1]) if m[1] else 1
             fine = int(m[2]) if m[2] else totale
         elif parte.isdigit():
@@ -140,6 +168,8 @@ def leggi_pagine(testo: str, totale: int):
         if inizio < 1 or fine > totale or inizio > fine:
             raise ValueError(f"pagine {parte} fuori dal documento (ha {totale} pagine)")
         pagine += [p for p in range(inizio - 1, fine) if p not in pagine]
+    if not pagine:
+        raise ValueError(f"'{testo}' non indica nessuna pagina (esempio: 1-3, 7)")
     return pagine
 
 

@@ -1,0 +1,249 @@
+"""Ogni strumento provato su file veri, creati al momento."""
+import datetime
+
+import docx
+import openpyxl
+import pymupdf
+import pytest
+from conftest import CtxProva
+from PIL import Image
+
+import strumenti
+from comune import Annullato, leggi_pagine
+from ocr import ocr_disponibile
+from strumenti import (comprimi, dividi, immagini_pdf, numeri_pagina, pdf_excel, pdf_immagini, pdf_word,
+                       ricercabile, ruota, unisci)
+
+serve_ocr = pytest.mark.skipif(not ocr_disponibile(), reason="dati OCR non installati")
+
+
+def predefinite(modulo, **altre):
+    return {o.chiave: o.predefinito for o in modulo.STRUMENTO.opzioni} | altre
+
+
+def leggi_testo(pdf):
+    with pymupdf.open(pdf) as d:
+        return [p.get_text() for p in d]
+
+
+def test_elenco_completo():
+    assert len(strumenti.tutti()) == len(strumenti.ORDINE)
+
+
+# ---------------------------------------------------------------- unisci
+def test_unisci_in_ordine(crea_pdf, crea_scansione, ctx):
+    a, b, img = crea_pdf("a.pdf", 2), crea_pdf("b.pdf", 1), crea_scansione()
+    [out] = unisci.esegui([b, img, a], {}, ctx)
+    pagine = leggi_testo(out)
+    assert len(pagine) == 4
+    assert "pagina 1" in pagine[0] and "pagina 2" in pagine[3]
+
+
+def test_unisci_dice_quale_file_non_va(crea_pdf, tmp_path, ctx):
+    rotto = tmp_path / "rotto.pdf"
+    rotto.write_bytes(b"non sono un pdf")
+    with pytest.raises(ValueError, match="rotto.pdf"):
+        unisci.esegui([crea_pdf(), rotto], {}, ctx)
+
+
+# ---------------------------------------------------------------- immagini
+def test_immagini_pdf_segnala_quelle_saltate(crea_scansione, tmp_path, ctx):
+    rotta = tmp_path / "rotta.jpg"
+    rotta.write_bytes(b"niente")
+    [out] = immagini_pdf.esegui([crea_scansione(), rotta], {}, ctx)
+    assert len(leggi_testo(out)) == 1
+    assert any("rotta.jpg" in a for a in ctx.avvisi)
+
+
+def test_tiff_con_piu_pagine(tmp_path, ctx):
+    f = tmp_path / "fax.tif"
+    pagine = [Image.new("RGB", (300, 400), c) for c in ("red", "green", "blue")]
+    pagine[0].save(f, save_all=True, append_images=pagine[1:])
+    [out] = immagini_pdf.esegui([f], {}, ctx)
+    assert len(leggi_testo(out)) == 3
+
+
+def test_png_trasparente_e_16_bit(tmp_path, ctx):
+    a, b = tmp_path / "a.png", tmp_path / "b.png"
+    Image.new("RGBA", (50, 80), (0, 0, 0, 0)).save(a)
+    Image.new("I;16", (50, 80), 20000).save(b)
+    [out] = immagini_pdf.esegui([a, b], {}, ctx)
+    with pymupdf.open(out) as d:
+        centro = [p.get_pixmap().pixel(297, 421)[0] for p in d]
+    assert centro[0] == 255
+    assert 60 < centro[1] < 100  # 20000 su 65535, circa 78 su 255
+
+
+def test_pdf_in_immagini(crea_pdf, ctx):
+    [cartella] = pdf_immagini.esegui([crea_pdf()], predefinite(pdf_immagini, pagine="1,3"), ctx)
+    assert sorted(f.name for f in cartella.iterdir()) == ["prova - pagina 1.jpg", "prova - pagina 3.jpg"]
+
+
+@pytest.mark.parametrize("modulo, extra", [(pdf_immagini, {}), (dividi, {"modo": dividi.SEPARATI})])
+def test_se_fermato_non_lascia_cartelle_a_meta(crea_pdf, tmp_path, modulo, extra):
+    f = crea_pdf()
+    with pytest.raises(Annullato):
+        modulo.esegui([f], predefinite(modulo, **extra), CtxProva(ferma_dopo=2))
+    assert [p.name for p in tmp_path.iterdir()] == ["prova.pdf"]
+
+
+# ---------------------------------------------------------------- pagine
+def test_dividi_unico(crea_pdf, ctx):
+    [out] = dividi.esegui([crea_pdf(pagine=5)], predefinite(dividi, pagine="2-3, 5"), ctx)
+    assert [t.split()[-1] for t in leggi_testo(out)] == ["2", "3", "5"]
+
+
+def test_dividi_con_elenco_lunghissimo(crea_pdf, ctx):
+    pagine = ", ".join(str(n) for n in range(1, 200, 2))
+    [out] = dividi.esegui([crea_pdf(pagine=200)], predefinite(dividi, pagine=pagine), ctx)
+    assert len(leggi_testo(out)) == 100
+
+
+def test_dividi_separati(crea_pdf, ctx):
+    [cartella] = dividi.esegui([crea_pdf()], predefinite(dividi, modo=dividi.SEPARATI), ctx)
+    assert len(list(cartella.iterdir())) == 3
+
+
+def test_ruota(crea_pdf, ctx):
+    [out] = ruota.esegui([crea_pdf()], predefinite(ruota, pagine="2"), ctx)
+    with pymupdf.open(out) as d:
+        assert [p.rotation for p in d] == [0, 90, 0]
+
+
+@pytest.mark.parametrize("rotazione", [0, 90, 180, 270])
+def test_numeri_in_basso_anche_se_ruotata(crea_pdf, ctx, rotazione):
+    [out] = numeri_pagina.esegui([crea_pdf(rotazione=rotazione)], predefinite(numeri_pagina), ctx)
+    with pymupdf.open(out) as d:
+        for n, p in enumerate(d, 1):
+            trovati = p.search_for(f"Pagina {n} di 3")
+            assert trovati
+            r = trovati[0] * p.rotation_matrix
+            assert r.y0 > p.rect.height - 50 and abs((r.x0 + r.x1) / 2 - p.rect.width / 2) < 5
+
+
+def test_numeri_con_contenuto_ridimensionato(tmp_path, ctx):
+    """Alcuni programmi lasciano una scala attiva a fine pagina."""
+    doc = pymupdf.open()
+    p = doc.new_page()
+    p.insert_text((72, 72), "ciao")
+    xref = p.get_contents()[0]
+    doc.update_stream(xref, b"0.24 0 0 0.24 0 0 cm\n" + doc.xref_stream(xref))
+    f = tmp_path / "scala.pdf"
+    doc.save(f)
+    [out] = numeri_pagina.esegui([f], predefinite(numeri_pagina), ctx)
+    with pymupdf.open(out) as d:
+        r = d[0].search_for("Pagina 1 di 1")[0]
+        assert r.y0 > 780 and r.height > 8
+
+
+@pytest.mark.parametrize("scritto, atteso", [("", [0, 1, 2, 3]), ("2-", [1, 2, 3]), ("-2", [0, 1]), ("3,1", [2, 0])])
+def test_leggi_pagine(scritto, atteso):
+    assert leggi_pagine(scritto, 4) == atteso
+
+
+@pytest.mark.parametrize("scritto", ["0", "5", "3-2", "a", ",", "-"])
+def test_leggi_pagine_sbagliate(scritto):
+    with pytest.raises(ValueError):
+        leggi_pagine(scritto, 4)
+
+
+# ---------------------------------------------------------------- comprimi
+def test_comprimi(tmp_path, ctx):
+    import os
+    im = Image.frombytes("RGB", (1500, 2000), os.urandom(9_000_000))
+    img = tmp_path / "foto.jpg"
+    im.save(img, quality=95)
+    doc = pymupdf.open()
+    doc.new_page().insert_image((0, 0, 595, 842), filename=img)
+    f = tmp_path / "grande.pdf"
+    doc.save(f)
+    [out] = comprimi.esegui([f], predefinite(comprimi), ctx)
+    assert out.stat().st_size < f.stat().st_size * 0.8
+
+
+def test_comprimi_gia_leggero(crea_pdf, tmp_path, ctx):
+    f = crea_pdf(garbage=4, deflate=True, clean=True, use_objstms=1)
+    assert comprimi.esegui([f], predefinite(comprimi), ctx) == []
+    assert len(list(tmp_path.iterdir())) == 1
+
+
+# ---------------------------------------------------------------- word
+def test_word(crea_pdf, ctx):
+    [out] = pdf_word.esegui([crea_pdf()], {}, ctx)
+    assert "testo della pagina 2" in "\n".join(p.text for p in docx.Document(out).paragraphs)
+
+
+def test_word_pdf_con_restrizioni(crea_pdf, ctx):
+    """Si apre senza password ma è cifrato (password solo del proprietario)."""
+    f = crea_pdf(encryption=pymupdf.PDF_ENCRYPT_AES_256, owner_pw="segreta")
+    [out] = pdf_word.esegui([f], {}, ctx)
+    assert "pagina 1" in "\n".join(p.text for p in docx.Document(out).paragraphs)
+
+
+def test_pdf_con_password(crea_pdf, ctx):
+    f = crea_pdf(encryption=pymupdf.PDF_ENCRYPT_AES_256, owner_pw="x", user_pw="y")
+    with pytest.raises(ValueError, match="password"):
+        pdf_word.esegui([f], {}, ctx)
+
+
+@serve_ocr
+def test_word_da_foto(crea_scansione, ctx):
+    [out] = pdf_word.esegui([crea_scansione()], {}, ctx)
+    assert "Fattura numero 42" in "\n".join(p.text for p in docx.Document(out).paragraphs)
+
+
+# ---------------------------------------------------------------- excel
+@pytest.mark.parametrize("scritto, atteso", [
+    ("1.234,56", 1234.56), ("-12", -12), ("15%", 0.15), ("10 EUR", 10), ("€ 1.500,00", 1500.0),
+    ("- 5,50 €", -5.5), ("31/12/2026", datetime.datetime(2026, 12, 31)), ("00123", "00123"), ("", None),
+    ("10 20 30", "10 20 30"),                        # tre numeri, non 102030
+    ("2025 2026", "2025 2026"),
+    ("1234567890123456", "1234567890123456"),        # Excel perderebbe le ultime cifre
+])
+def test_in_numero(scritto, atteso):
+    assert pdf_excel.in_numero(scritto) == atteso
+
+
+def test_excel_tabella(tmp_path, ctx):
+    doc = pymupdf.open()
+    p = doc.new_page()
+    righe = [("Voce", "Importo"), ("Affitto", "1.200,50"), ("=1+1", "15%")]
+    for i in range(4):
+        p.draw_line((72, 72 + i * 24), (372, 72 + i * 24))
+    for x in (72, 222, 372):
+        p.draw_line((x, 72), (x, 144))
+    for i, r in enumerate(righe):
+        for j, t in enumerate(r):
+            p.insert_text((78 + j * 150, 88 + i * 24), t)
+    f = tmp_path / "tab.pdf"
+    doc.save(f)
+    [out] = pdf_excel.esegui([f], {}, ctx)
+    foglio = openpyxl.load_workbook(out)["Pagina 1"]
+    assert foglio["B2"].value == 1200.5
+    assert foglio["B3"].value == 0.15
+    assert foglio["A3"].value == "=1+1" and foglio["A3"].data_type == "s"  # testo, non formula
+
+
+def test_excel_senza_tabelle_e_caratteri_strani(crea_pdf, ctx, monkeypatch):
+    f = crea_pdf(pagine=1)
+    vero = pymupdf.Page.get_text
+    monkeypatch.setattr(pymupdf.Page, "get_text",
+                        lambda self, *a, **k: "ciao\x02mondo\n" if not a and not k else vero(self, *a, **k))
+    [out] = pdf_excel.esegui([f], {}, ctx)
+    assert openpyxl.load_workbook(out)["Testo"]["A1"].value == "ciaomondo"
+
+
+# ---------------------------------------------------------------- ricercabile
+@serve_ocr
+@pytest.mark.parametrize("rotazione", [0, 90])
+def test_ricercabile(crea_scansione, tmp_path, ctx, rotazione):
+    img = crea_scansione()
+    doc = pymupdf.open()
+    p = doc.new_page()
+    p.insert_image(p.rect, filename=img, rotate=rotazione)
+    p.set_rotation(rotazione)
+    f = tmp_path / "scan.pdf"
+    doc.save(f)
+    [out] = ricercabile.esegui([f], {}, ctx)
+    assert "Fattura numero 42" in leggi_testo(out)[0].replace("\n", " ")
+    assert out.stat().st_size < f.stat().st_size + 150_000  # il font non va incluso tutto

@@ -1,5 +1,5 @@
 """Salva ogni pagina del PDF come immagine."""
-from comune import PDF, apri_pdf, cartella_libera, leggi_pagine
+from comune import PDF, apri_pdf, cartella_risultati, leggi_pagine
 from strumenti import Opzione, Strumento
 
 QUALITA = {"Normale (150 dpi)": 150, "Alta (300 dpi)": 300}
@@ -14,17 +14,17 @@ def esegui(file, opzioni, ctx):
         ctx.controlla()
         with apri_pdf(f) as doc:
             pagine = leggi_pagine(opzioni["pagine"], doc.page_count)
-            cartella = cartella_libera(f.parent, f"{f.stem} - immagini")
             cifre = len(str(doc.page_count))
-            for n, p in enumerate(pagine, 1):
-                ctx.controlla()
-                pix = doc[p].get_pixmap(dpi=dpi)
-                destinazione = cartella / f"{f.stem} - pagina {p + 1:0{cifre}d}.{estensione}"
-                if estensione == "jpg":
-                    pix.save(destinazione, jpg_quality=90)
-                else:
-                    pix.save(destinazione)
-                ctx.avanzamento(i + n / len(pagine), len(file))
+            with cartella_risultati(f.parent, f"{f.stem} - immagini") as cartella:
+                for n, p in enumerate(pagine, 1):
+                    ctx.controlla()
+                    pix = doc[p].get_pixmap(dpi=dpi)
+                    destinazione = cartella / f"{f.stem} - pagina {p + 1:0{cifre}d}.{estensione}"
+                    if estensione == "jpg":
+                        pix.save(destinazione, jpg_quality=90)
+                    else:
+                        pix.save(destinazione)
+                    ctx.avanzamento(i + n / len(pagine), len(file))
         ctx.log(f"{f.name}: {len(pagine)} immagini nella cartella \"{cartella.name}\"")
         creati.append(cartella)
     return creati

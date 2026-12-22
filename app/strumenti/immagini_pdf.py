@@ -15,7 +15,7 @@ def esegui(file, opzioni, ctx):
             aggiungi_immagine(doc, f)
             ctx.log(f"Pagina {doc.page_count}: {f.name}")
         except Exception as e:
-            ctx.log(f"SALTATA {f.name}: {e}")
+            ctx.avviso(f"Saltata {f.name}: {e}")
         ctx.avanzamento(i + 1, len(file))
     if doc.page_count == 0:
         raise ValueError("nessuna immagine valida")

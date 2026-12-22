@@ -11,8 +11,8 @@ from PIL import Image
 import strumenti
 from comune import Annullato, leggi_pagine
 from ocr import ocr_disponibile
-from strumenti import (comprimi, dividi, immagini_pdf, numeri_pagina, pdf_excel, pdf_immagini, pdf_word,
-                       ricercabile, ruota, unisci)
+from strumenti import (comprimi, dividi, immagini_pdf, numeri_pagina, pdf_excel, pdf_immagini, pdf_testo,
+                       pdf_word, ricercabile, ruota, unisci)
 
 serve_ocr = pytest.mark.skipif(not ocr_disponibile(), reason="dati OCR non installati")
 
@@ -190,6 +190,72 @@ def test_pdf_con_password(crea_pdf, ctx):
 def test_word_da_foto(crea_scansione, ctx):
     [out] = pdf_word.esegui([crea_scansione()], {}, ctx)
     assert "Fattura numero 42" in "\n".join(p.text for p in docx.Document(out).paragraphs)
+
+
+# ---------------------------------------------------------------- testo
+def leggi_txt(f):
+    assert f.suffix == ".txt"
+    return f.read_text(encoding="utf-8-sig")
+
+
+def test_testo_da_pdf_senza_ocr(crea_pdf, ctx, monkeypatch):
+    monkeypatch.setattr(pdf_testo, "ocr", lambda pagina: pytest.fail("l'OCR non serve"))
+    [out] = pdf_testo.esegui([crea_pdf()], {}, ctx)
+    assert leggi_txt(out) == "\n\n".join(f"Questo è il testo della pagina {n}" for n in (1, 2, 3)) + "\n"
+    assert out.read_bytes().startswith(b"\xef\xbb\xbf")  # Blocco note riconosce gli accenti
+
+
+@pytest.mark.parametrize("rotazione", [0, 90, 180, 270])
+def test_testo_celle_sulla_stessa_riga(tmp_path, ctx, rotazione):
+    doc = pymupdf.open()
+    p = doc.new_page()
+    for i, (voce, importo) in enumerate([("Affitto", "1.200,50"), ("Totale", "1.300,00")]):
+        p.insert_text((72, 100 + i * 20), voce)
+        p.insert_text((250, 100 + i * 20), importo)
+    p.set_rotation(rotazione)
+    f = tmp_path / "conti.pdf"
+    doc.save(f)
+    [out] = pdf_testo.esegui([f], {}, ctx)
+    assert leggi_txt(out) == "Affitto\t1.200,50\nTotale\t1.300,00\n"
+
+
+def test_testo_non_sovrascrive(crea_pdf, tmp_path, ctx):
+    (tmp_path / "prova.txt").write_text("appunti miei")
+    [out] = pdf_testo.esegui([crea_pdf()], {}, ctx)
+    assert out.name == "prova (2).txt"
+    assert (tmp_path / "prova.txt").read_text() == "appunti miei"
+
+
+def test_testo_pagina_vuota(tmp_path, ctx):
+    doc = pymupdf.open()
+    doc.new_page()
+    f = tmp_path / "vuoto.pdf"
+    doc.save(f)
+    with pytest.raises(ValueError, match="non ho trovato testo"):
+        pdf_testo.esegui([f], {}, ctx)
+    assert not (tmp_path / "vuoto.txt").exists()
+
+
+def test_testo_senza_ocr_installato(crea_pdf, crea_scansione, tmp_path, ctx, monkeypatch):
+    monkeypatch.setattr(pdf_testo, "ocr_disponibile", lambda: False)
+    img = crea_scansione()
+    with pytest.raises(ValueError, match="OCR"):
+        pdf_testo.esegui([img], {}, ctx)
+    [misto] = unisci.esegui([crea_pdf(pagine=1), img], {}, ctx)
+    [out] = pdf_testo.esegui([misto], {}, ctx)
+    assert "pagina 1" in leggi_txt(out)
+    assert any("pagine 2 non lette" in a for a in ctx.avvisi)
+
+
+@serve_ocr
+def test_testo_da_foto_e_pdf_misto(crea_pdf, crea_scansione, ctx):
+    img = crea_scansione()
+    [out] = pdf_testo.esegui([img], {}, ctx)
+    assert "Fattura numero 42" in leggi_txt(out)
+    [misto] = unisci.esegui([crea_pdf(pagine=1), img], {}, ctx)
+    [out] = pdf_testo.esegui([misto], {}, ctx)
+    testo = leggi_txt(out)
+    assert testo.index("testo della pagina 1") < testo.index("Fattura numero 42")
 
 
 # ---------------------------------------------------------------- excel

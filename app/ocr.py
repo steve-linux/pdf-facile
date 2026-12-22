@@ -86,7 +86,7 @@ def _righe_di_tabella(segmenti, tolleranza=3):
         orizz, vert = nuove_o, nuove_v
 
 
-def _sembra_testo(testo):
+def sembra_testo(testo):
     """Scarta i 'disegni' letti come lettere (righe, macchie, venature)."""
     t = testo.strip()
     utili = sum(c.isalnum() for c in t)
@@ -119,7 +119,7 @@ def pezzi_di_testo(pagina_ocr, misura):
     righe = []
     for blocco in pagina_ocr.get_text("dict")["blocks"]:
         for linea in blocco.get("lines", []):
-            parole = sorted((sp for sp in linea["spans"] if _sembra_testo(sp["text"])),
+            parole = sorted((sp for sp in linea["spans"] if sembra_testo(sp["text"])),
                             key=lambda sp: sp["bbox"][0])
             if parole:
                 righe.append(parole)

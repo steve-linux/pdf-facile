@@ -105,13 +105,7 @@ scrive i messaggi con `ctx.log(...)`, aggiorna la barra con
 `ctx.avanzamento(fatto, totale)` e restituisce i file creati. I problemi che
 non fermano il lavoro si segnalano con `ctx.avviso(...)`: compaiono anche alla fine.
 Le opzioni (menu a tendina o campi di testo) si dichiarano con `Opzione(...)`
-e l'interfaccia le mostra da sola. Uno strumento che non segue lo schema
-"elenco di file + Avvia" può avere una schermata propria con `schermata=...`
-(vedi `correggi_testo.py`).
-
-PyMuPDF è fermo alla 1.27: dalla 1.28 alla 2.3, togliendo una parola, le altre
-lettere della riga si spostano. Prima di passare a una versione nuova controlla
-che `tests/test_correggi.py` riesca.
+e l'interfaccia le mostra da sola.
 
 **Avvio dai sorgenti** (funziona anche su Linux e macOS):
 
@@ -119,6 +113,13 @@ che `tests/test_correggi.py` riesca.
 pip install -r requirements.txt
 python app/app.py
 ```
+
+Uno strumento che non segue lo schema "elenco di file + Avvia" può avere una
+schermata propria con `schermata=...` (vedi `correggi_testo.py`).
+
+PyMuPDF è fermo alla 1.27: dalla 1.28 alla 2.3, togliendo una parola, le altre
+lettere della riga si spostano. Prima di passare a una versione nuova controlla
+che `tests/test_correggi.py` riesca.
 
 Per l'OCR metti `ita.traineddata` ed `eng.traineddata` da
 [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) nella cartella

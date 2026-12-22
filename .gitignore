@@ -9,7 +9,7 @@ app/registro.txt
 .DS_Store
 Thumbs.db
 .pytest_cache/
-# pacchetto e installatore per Windows
+# pacchetti per Windows e Linux
 build/
 dist/
 # collegamento locale a Netlify

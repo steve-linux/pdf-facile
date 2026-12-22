@@ -85,7 +85,7 @@ if not defined PYW (
   exit /b 1
 )
 for /f "usebackq delims=" %%D in (`powershell -NoProfile -Command "[Environment]::GetFolderPath('Desktop')"`) do set "DESKTOP=%%D"
-powershell -NoProfile -Command "$w = New-Object -ComObject WScript.Shell; $app = Join-Path $env:DEST 'app.py'; $dove = @($env:DESKTOP, (Join-Path $env:APPDATA 'Microsoft\Windows\SendTo'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs')); foreach ($d in $dove) { $s = $w.CreateShortcut((Join-Path $d 'PDF Facile.lnk')); $s.TargetPath = $env:PYW; $s.Arguments = [char]34 + $app + [char]34; $s.WorkingDirectory = $env:DEST; $s.Description = 'PDF Facile - strumenti PDF in locale'; $s.Save() }"
+powershell -NoProfile -Command "$w = New-Object -ComObject WScript.Shell; $app = Join-Path $env:DEST 'app.py'; $dove = @($env:DESKTOP, (Join-Path $env:APPDATA 'Microsoft\Windows\SendTo'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs')); foreach ($d in $dove) { $s = $w.CreateShortcut((Join-Path $d 'PDF Facile.lnk')); $s.TargetPath = $env:PYW; $s.Arguments = [char]34 + $app + [char]34; $s.WorkingDirectory = $env:DEST; $s.IconLocation = (Join-Path $env:DEST 'icona.ico'); $s.Description = 'PDF Facile - strumenti PDF in locale'; $s.Save() }"
 
 rem toglie le versioni precedenti (icone e cartella "Strumenti PDF")
 for %%B in ("Converti PDF in Word.bat" "Converti PDF in Excel.bat" "Crea PDF da immagini.bat" "Unisci PDF.bat") do (

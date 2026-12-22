@@ -34,6 +34,7 @@ SFONDO = "#f4f6f9"
 RIQUADRO = "#ffffff"
 RIQUADRO_SOPRA = "#e8f0fb"
 GRIGIO = "#5f6b7a"
+ICONA = Path(__file__).resolve().parent / "icona.ico"
 SPENTO = "#cbd2db"
 FONT = "Segoe UI"
 
@@ -620,6 +621,20 @@ class App:
             messagebox.showinfo("PDF Facile", f"Non riesco ad aprirlo da qui. Si trova in:\n{percorso}")
 
 
+def metti_icona(root):
+    """Icona del programma nella finestra e nella barra delle applicazioni."""
+    try:
+        if sys.platform == "win32":
+            root.iconbitmap(default=str(ICONA))
+        else:
+            from PIL import Image, ImageTk
+
+            root.icona = ImageTk.PhotoImage(Image.open(ICONA), master=root)  # va tenuta viva
+            root.iconphoto(True, root.icona)
+    except Exception:  # senza icona il programma funziona lo stesso
+        traceback.print_exc()
+
+
 def crea_finestra():
     if TkinterDnD is not None:
         try:
@@ -640,7 +655,12 @@ def main():
         sys.stdout = sys.stderr = registro
     import logging
     logging.getLogger().setLevel(logging.WARNING)  # pdf2docx è molto chiacchierone
+    if sys.platform == "win32":  # senza, la barra delle applicazioni mostra l'icona di Python
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PDFFacile.PDFFacile")
     root = crea_finestra()
+    metti_icona(root)
     App(root, sys.argv[1:])
     root.mainloop()
 

@@ -83,6 +83,14 @@ viene tolto davvero dal PDF, non solo coperto.
 - I PDF protetti da password vanno prima sbloccati con **Togli password**: serve
   la password giusta, il programma non può indovinarla né recuperarla.
 
+## Versione web
+
+Gli stessi 14 strumenti si usano anche dal browser, su computer e telefono, senza
+installare niente: [pdffacile.netlify.app/app](https://pdffacile.netlify.app/app/).
+I file non vengono caricati: il programma gira dentro il browser. La prima volta
+scarica circa 23 MB di componenti, che diventano fino a 60 con Word e OCR; poi il browser li tiene.
+I file molto grandi possono non entrare nella memoria di un telefono.
+
 ## Per sviluppatori
 
 Il programma è in Python, con interfaccia Tkinter.
@@ -145,6 +153,21 @@ dati OCR, e si installa senza internet e senza permessi di amministratore in
 modifica (flusso *Installatore Windows*) e, su `main`, lo mette in una bozza nella pagina Releases. Per una nuova versione cambia
 `Versione` in `installatore/pdf_facile.iss`.
 
+**Versione web:** usa il codice di `app/` così com'è, con Python per il browser
+([Pyodide](https://pyodide.org/)). La pagina è in `site/app/`: `app.js` è l'interfaccia,
+`motore.js` il worker che fa il lavoro, `web/ponte.py` li collega agli strumenti.
+
+```bash
+python3 web/prepara.py                      # scarica i componenti in site/app/motore
+python3 -m http.server -d site              # poi apri http://localhost:8000/app/
+pip download --only-binary=:all: -d build/pytest pytest
+node web/prove.mjs build/pytest             # le prove, con i componenti della versione web
+```
+
+`web/prepara.py` va rilanciato dopo ogni modifica in `app/`; strumenti e opzioni nuovi compaiono
+da soli, ma quelli che usano l'OCR o altre librerie vanno aggiunti anche in `ponte.py` e `motore.js`.
+Pyodide contiene PyMuPDF 1.26.3: il codice deve funzionare anche con quella versione.
+
 **Prove automatiche:** `pip install pytest`, poi `python -m pytest tests`
 (su Linux senza schermo: `xvfb-run python -m pytest tests`).
 
@@ -161,6 +184,9 @@ se è stato installato con l'installatore `.exe`).
 - [Pillow](https://python-pillow.org/): immagini (MIT-CMU)
 - [OpenCV](https://opencv.org/): pulizia delle immagini prima dell'OCR (Apache-2.0)
 - [tkinterdnd2](https://github.com/Eliav2/tkinterdnd2): trascinare i file nella finestra (MIT)
+- [Pyodide](https://pyodide.org/): Python nel browser, per la versione web (MPL-2.0)
+- [tesseract.js-core](https://github.com/naptha/tesseract.js-core): Tesseract per il browser (Apache-2.0)
+- Caratteri Liberation, Carlito, Caladea e DejaVu, per la versione web (licenze in `web/caratteri.zip`)
 - [Tesseract](https://github.com/tesseract-ocr/tesseract): dati di lingua per l'OCR (Apache-2.0)
 
 ## Licenza

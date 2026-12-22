@@ -205,10 +205,13 @@ class Caratteri:
 
     def del_pdf(self, pagina, nome, testo):
         """Il carattere incorporato nel PDF, se contiene tutte le lettere di 'testo'."""
-        uguali = {f[0]: f[1] for f in pagina.get_fonts(full=True) if f[0] and senza_prefisso(f[3]) == nome}
+        tutti = {f[0]: (f[1], senza_prefisso(f[3])) for f in pagina.get_fonts(full=True) if f[0]}
+        uguali = {x: f for x, f in tutti.items() if f[1] == nome}
+        if not uguali:  # il testo può riportare il nome scritto dentro il carattere, un po' diverso
+            uguali = {x: f for x, f in tutti.items() if chiave(f[1]) == chiave(nome)}
         if len(uguali) != 1:  # due versioni ridotte con lo stesso nome: non si sa quale usa il testo
             return None
-        (xref, tipo), = uguali.items()
+        (xref, (tipo, nome_nel_pdf)), = uguali.items()
         if tipo not in ("ttf", "otf", "cff"):
             return None
         try:
@@ -218,7 +221,7 @@ class Caratteri:
                 if font is None:
                     font = self.nel_pdf[xref, tipo] = Carattere(pymupdf.Font(fontbuffer=dati), True)
                 return font if font.ha(testo) else None
-            glifi = self.glifi(xref, nome, testo, pagina.number)
+            glifi = self.glifi(xref, nome, nome_nel_pdf, testo, pagina.number)
             k = (xref, frozenset(glifi))
             if k not in self.nel_pdf:
                 nuovi, lettere = con_tabella(dati, glifi, nome)
@@ -228,7 +231,7 @@ class Caratteri:
             print(f"Carattere {nome} non utilizzabile: {e}", file=sys.stderr)
             return None
 
-    def glifi(self, xref, nome, testo, prima):
+    def glifi(self, xref, nome, nome_nel_pdf, testo, prima):
         """{lettera: numero del disegno} visti nel documento, cercando prima nella pagina 'prima'."""
         visti = {}
         mancano = {ord(c) for c in testo if not c.isspace()}
@@ -236,7 +239,8 @@ class Caratteri:
         for n in sorted(range(self.doc.page_count), key=lambda n: abs(n - prima)):
             if n != prima and (mancano <= visti.keys() or time.monotonic() > fine):
                 break
-            stessi = [f[0] for f in self.doc.get_page_fonts(n, full=True) if senza_prefisso(f[3]) == nome]
+            stessi = [f[0] for f in self.doc.get_page_fonts(n, full=True)
+                      if senza_prefisso(f[3]) == nome_nel_pdf]
             if set(stessi) != {xref}:
                 continue
             for pezzo in self.doc[n].get_texttrace():

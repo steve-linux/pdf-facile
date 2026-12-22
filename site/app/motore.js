@@ -1,0 +1,221 @@
+/* Il motore di PDF Facile: Python nel browser (Pyodide), in un worker separato dalla pagina.
+   Riceve i file dalla pagina e li elabora in memoria: non li manda da nessuna parte. */
+"use strict";
+let QUI;  // cartella dei componenti, vedi elenco.json
+let py, ponte, elenco, avvio;
+let tesseract;
+const pronti = new Map();     // gruppo -> promessa di caricamento
+const scaricati = new Set();  // file già contati nella barra
+let attesi = 0, arrivati = 0;
+
+const manda = (evento, dato) => postMessage({ evento, dato });
+
+/* Conta i byte dei componenti mentre arrivano, chiunque li chieda. */
+const fetchVero = self.fetch.bind(self);
+self.fetch = async (indirizzo, opzioni) => {
+  const nome = String(indirizzo.url || indirizzo).split("/").pop();
+  const risposta = await fetchVero(indirizzo, opzioni);
+  if (!risposta.ok) throw new Error(`componente non scaricato (${risposta.status})`);
+  if (!scaricati.has(nome) || !risposta.body || typeof TransformStream === "undefined") return risposta;
+  let ultimo = 0;
+  const conta = new TransformStream({
+    transform(pezzo, controllo) {
+      arrivati += pezzo.byteLength;
+      const ora = Date.now();
+      if (ora - ultimo > 100) {
+        ultimo = ora;
+        manda("carico", { arrivati, attesi });
+      }
+      controllo.enqueue(pezzo);
+    },
+  });
+  return new Response(risposta.body.pipeThrough(conta), { status: 200, headers: risposta.headers });
+};
+
+function annuncia(gruppo) {
+  for (const [nome, [peso]] of Object.entries(elenco.gruppi[gruppo].file)) {
+    if (!scaricati.has(nome)) {
+      scaricati.add(nome);
+      attesi += peso;
+    }
+  }
+  manda("carico", { arrivati, attesi });
+}
+
+async function prendi(nome, cartella = QUI) {
+  return new Uint8Array(await (await fetch(cartella + nome)).arrayBuffer());
+}
+
+function serve(gruppo) {
+  if (!pronti.has(gruppo)) {
+    const promessa = carica[gruppo]();
+    pronti.set(gruppo, promessa);
+    promessa.catch(() => pronti.delete(gruppo));  // senza rete: si può riprovare
+  }
+  return pronti.get(gruppo);
+}
+
+async function librerie(gruppo) {
+  await py.loadPackage(elenco.gruppi[gruppo].librerie, { messageCallback() {}, errorCallback: console.warn });
+  // se manca la rete loadPackage non dà errore
+  const caricate = Object.keys(py.loadedPackages).map((n) => n.toLowerCase());
+  if (elenco.gruppi[gruppo].librerie.some((n) => !caricate.includes(n))) throw new Error("componente non scaricato");
+}
+
+const carica = {
+  async base() {
+    annuncia("base");
+    const codice = prendi(elenco.codice, "");
+    codice.catch(() => {});
+    importScripts(QUI + "pyodide.js");
+    py = await loadPyodide({ indexURL: QUI, stdout() {}, stderr: (t) => console.debug(t) });
+    await librerie("base");
+    py.unpackArchive(await codice, "zip", { extractDir: "/programma" });
+    py.runPython("import sys, importlib; sys.path.insert(0, '/programma'); importlib.invalidate_caches()");
+    py.FS.mkdirTree("/lavoro");
+    ponte = py.pyimport("ponte");
+  },
+  async heic() {
+    annuncia("heic");
+    await librerie("heic");
+    ponte.attiva_heic();
+  },
+  async word() {
+    annuncia("word");
+    await librerie("word");
+  },
+  async excel() {
+    annuncia("excel");
+    await librerie("excel");
+  },
+  async correggi() {
+    annuncia("correggi");
+    const [caratteri] = await Promise.all([prendi("caratteri.zip"), librerie("correggi")]);
+    py.unpackArchive(caratteri, "zip", { extractDir: "/usr/share/fonts" });
+  },
+  async ocr() {
+    annuncia("ocr");
+    importScripts(QUI + "tesseract-core-simd-lstm.js");
+    const [ita, eng, carattere, nucleo] = await Promise.all([
+      prendi("ita.traineddata.bin"), prendi("eng.traineddata.bin"), prendi("LiberationSans-Regular.ttf"),
+      prendi("tesseract-core-simd-lstm.wasm"), librerie("ocr"),
+    ]);
+    const modulo = await TesseractCore({ wasmBinary: nucleo, TesseractProgress() {}, print() {}, printErr() {} });
+    modulo.FS.writeFile("ita.traineddata", ita);
+    modulo.FS.writeFile("eng.traineddata", eng);
+    const api = new modulo.TessBaseAPI();
+    if (api.Init(null, "ita+eng", 1)) throw new Error("l'OCR non si avvia");
+    tesseract = { modulo, api };
+    py.FS.mkdirTree("/caratteri");
+    py.FS.writeFile("/caratteri/LiberationSans-Regular.ttf", carattere);
+    ponte.attiva_ocr(leggiImmagine);
+  },
+};
+
+/* Chiamata da Python: immagine PGM -> PDF con il solo testo, invisibile, e JSON con le posizioni. */
+function leggiImmagine(immagine, dpi) {
+  const { modulo, api } = tesseract;
+  const dati = immagine.toJs();
+  modulo.FS.writeFile("/input", dati);  // il nome che SetImageFile si aspetta
+  if (api.SetImageFile(1, 0)) throw new Error("immagine non leggibile");
+  api.SetSourceResolution(dpi);
+  api.Recognize(null);
+  const scrittore = new modulo.TessPDFRenderer("testo", "/", true);
+  scrittore.BeginDocument("");
+  scrittore.AddImage(api);
+  scrittore.EndDocument();
+  modulo._free(scrittore);
+  const letto = api.GetJSONText();
+  api.Clear();
+  const pdf = modulo.FS.readFile("/testo.pdf");
+  modulo.FS.unlink("/testo.pdf");
+  modulo.FS.unlink("/input");
+  return [pdf, letto];
+}
+
+const senzaProxy = (valore) => {
+  if (!valore?.toJs) return valore;
+  const copia = valore.toJs({ dict_converter: Object.fromEntries });
+  valore.destroy();
+  return copia;
+};
+
+function ritira(percorso) {
+  const dati = py.FS.readFile(percorso);
+  py.FS.unlink(percorso);
+  return { nome: percorso.split("/").pop(), dati: new Blob([dati], { type: tipo(percorso) }) };
+}
+
+function tipo(nome) {
+  return {
+    pdf: "application/pdf", zip: "application/zip", txt: "text/plain",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  }[nome.split(".").pop()] || "application/octet-stream";
+}
+
+let numero = 0;
+async function metti(file) {
+  // ognuno nella sua cartella: due file possono avere lo stesso nome
+  const cartella = `/lavoro/${++numero}`;
+  py.FS.mkdirTree(cartella);
+  const percorso = `${cartella}/${file.name.replaceAll("/", "-")}`;
+  py.FS.writeFile(percorso, new Uint8Array(await file.arrayBuffer()));
+  return percorso;
+}
+
+const GRUPPO = { pdf_word: "word", pdf_excel: "excel", correggi_testo: "correggi" };
+const correzione = (nome, ...dati) => senzaProxy(ponte.correzione[nome](...dati));
+
+const azioni = {
+  /* Scarica in anticipo quello che servirà di sicuro. */
+  async prepara({ chiave }) {
+    await serve("base");
+    if (GRUPPO[chiave]) await serve(GRUPPO[chiave]);
+  },
+  async esegui({ chiave, file, opzioni }) {
+    await azioni.prepara({ chiave });
+    if (file.some((f) => /\.hei[cf]$/i.test(f.name))) await serve("heic");
+    const percorsi = [];
+    try {
+      for (const f of file) percorsi.push(await metti(f));
+      if (percorsi.some((p) => ponte.serve_ocr(chiave, p))) await serve("ocr");
+      manda("inizio");
+      const esito = senzaProxy(ponte.esegui(chiave, py.toPy(percorsi), py.toPy(opzioni), manda));
+      return { ...esito, creati: esito.creati.map(ritira), memoria: py._module.HEAPU8.length };
+    } finally {
+      try {
+        for (const p of percorsi) ponte.pulisci(p.slice(0, p.lastIndexOf("/")));
+      } catch {}  // il motore si è bloccato: la pagina ne avvia uno nuovo
+    }
+  },
+  async apri({ file }) {
+    await azioni.prepara({ chiave: "correggi_testo" });
+    const percorso = await metti(file);
+    return correzione("apri", percorso);
+  },
+  pagina: ({ n, larghezza, massimo }) => correzione("pagina", n, larghezza, massimo),
+  correggi: ({ n, indice, nuovo }) => correzione("correggi", n, indice, nuovo),
+  annulla: () => correzione("annulla"),
+  salva() {
+    const esito = correzione("salva");
+    return { ...esito, creati: esito.creati.map(ritira) };
+  },
+};
+
+onmessage = async ({ data: { id, azione, ...dati } }) => {
+  try {
+    if (!elenco) {
+      avvio ||= fetchVero("elenco.json", { cache: "no-cache" }).then((r) => r.json());
+      elenco = await avvio.finally(() => (avvio = null));
+      QUI = new URL(elenco.cartella, self.location.href).href;
+    }
+    postMessage({ id, valore: await azioni[azione](dati) });
+  } catch (e) {
+    console.error(e);
+    const testo = String(e?.message || e);
+    const memoria = /memory|alloc|RangeError/i.test(testo + e?.name);
+    const rete = e instanceof TypeError && /fetch|network|load/i.test(testo) || /componente non scaricato/.test(testo);
+    postMessage({ id, errore: memoria ? "memoria" : rete ? "rete" : "altro", testo, fatale: Boolean(e?.pyodide_fatal_error) });
+  }
+};

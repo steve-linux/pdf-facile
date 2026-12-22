@@ -28,6 +28,14 @@ def e_scansione(pagina):
     return len(pagina.get_text().strip()) < 20 and bool(pagina.get_images())
 
 
+def riconosci(pix):
+    """Dall'immagine di una pagina a un PDF (byte) con il solo testo, invisibile e al suo posto.
+
+    La versione web la sostituisce: lì Tesseract è un componente separato (vedi web/ponte.py).
+    """
+    return pix.pdfocr_tobytes(language=LINGUE, tessdata=str(TESSDATA))
+
+
 def ocr(pagina):
     """OCR di una pagina (anche foto fatte col telefono).
 
@@ -63,7 +71,7 @@ def ocr(pagina):
         pix = pymupdf.Pixmap(pymupdf.csGRAY, pix.w, pix.h, img.tobytes(), False)
     pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
     pix.set_dpi(DPI_OCR, DPI_OCR)
-    doc = pymupdf.open("pdf", pix.pdfocr_tobytes(language=LINGUE, tessdata=str(TESSDATA)))
+    doc = pymupdf.open("pdf", riconosci(pix))
     return doc, doc[0], segmenti
 
 

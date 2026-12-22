@@ -1,5 +1,7 @@
-# Sito di presentazione: pagine statiche nella cartella "site", senza compilazione
+# Sito di presentazione e versione web: file statici nella cartella "site".
+# I componenti della versione web non sono nel repository: li mette lì web/prepara.py
 [build]
+  command = "python3 web/prepara.py"
   publish = "site"
 
 [[headers]]
@@ -7,7 +9,29 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
+
+# La stessa intestazione non va ripetuta in "/*" e "/app/*": arriverebbero tutte e due
+[[headers]]
+  for = "/"
+  [headers.values]
     Content-Security-Policy = "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+# connect-src 'self' è la garanzia che i file dell'utente non possono andare a un altro sito.
+# 'unsafe-eval' serve a Pyodide (Python nel browser)
+[[headers]]
+  for = "/app/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/app/motore/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/font/*"

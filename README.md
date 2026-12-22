@@ -14,8 +14,10 @@ un pulsante **Avvia**.
 | Strumento | A cosa serve |
 |---|---|
 | **Unisci PDF** | Unisce più PDF (e immagini) in uno solo, nell'ordine che scegli |
+| **Correggi testo** | Clicchi una parola nel PDF, la riscrivi e salvi una copia: una data, un nome, un importo |
 | **PDF in Word** | Trasforma PDF, scansioni e foto in documenti Word modificabili |
 | **PDF in Excel** | Porta le tabelle in Excel; numeri, percentuali e date diventano valori veri |
+| **Foto e PDF in testo** | Ricava il testo da foto, scansioni e PDF e lo salva in un file `.txt` |
 | **Immagini in PDF** | Mette foto e immagini in un PDF, una per pagina A4 |
 | **Comprimi PDF** | Rende i PDF più leggeri, per esempio da mandare via email |
 | **Dividi / estrai pagine** | Tiene solo alcune pagine (`1-3, 7`) o crea un PDF per pagina |
@@ -23,6 +25,8 @@ un pulsante **Avvia**.
 | **PDF in immagini** | Salva ogni pagina come JPG o PNG |
 | **Rendi PDF ricercabile** | Nelle scansioni si potrà cercare (Ctrl+F) e copiare il testo |
 | **Numeri di pagina** | Scrive "Pagina 1 di 10" in fondo a ogni pagina |
+| **Metti password** | Crea una copia del PDF che si apre solo con la password |
+| **Togli password** | Crea una copia senza password, se conosci quella giusta |
 
 **OCR incluso:** scansioni e foto fatte col telefono vengono lette in italiano
 e in inglese, sempre in locale.
@@ -57,14 +61,27 @@ Per togliere il programma usa **`Disinstalla PDF Facile.bat`**.
 I risultati vengono salvati accanto ai file originali, che non vengono mai
 modificati né sovrascritti.
 
+**Correggi testo** ha una schermata sua: apri il PDF, clicca la parola sbagliata,
+riscrivila, premi **Correggi** e alla fine **Salva una copia**. Il testo vecchio
+viene tolto davvero dal PDF, non solo coperto.
+
+![Lo strumento Correggi testo](docs/correggi-testo.png)
+
 ## Limiti da conoscere
 
+- *Correggi testo* serve per piccole correzioni dentro una riga: il testo non va a capo da solo.
+  Se è un po' più lungo viene stretto, se è troppo lungo il programma lo dice.
+  Per riscrivere interi paragrafi usa *PDF in Word*.
+- *Correggi testo* non funziona su scansioni, moduli e scritte inclinate. Se il carattere
+  originale non è disponibile ne usa uno simile e avvisa; se il PDF è firmato
+  digitalmente, nella copia la firma non è più valida.
 - L'OCR può sbagliare qualche carattere: rileggi testi e importi.
   Con le foto funziona meglio se il foglio è dritto, ben illuminato e inquadrato da solo.
 - Nel Word ottenuto da una scansione c'è il testo, ma non loghi, timbri e firme.
 - Le tabelle molto complesse (celle unite, intestazioni su più righe) possono
   uscire da sistemare a mano in Excel.
-- I PDF protetti da password vengono saltati.
+- I PDF protetti da password vanno prima sbloccati con **Togli password**: serve
+  la password giusta, il programma non può indovinarla né recuperarla.
 
 ## Per sviluppatori
 
@@ -75,6 +92,9 @@ app/
 ├── app.py            finestra principale
 ├── comune.py         file, nomi, immagini, intervalli di pagine
 ├── ocr.py            OCR locale (motore Tesseract incluso in PyMuPDF)
+├── stile.py          colori della finestra
+├── caratteri.py      caratteri con cui riscrivere il testo dei PDF
+├── schermata_correggi.py   schermata di "Correggi testo"
 └── strumenti/        uno strumento per file
     ├── __init__.py   elenco e ordine degli strumenti
     ├── unisci.py
@@ -89,7 +109,8 @@ scrive i messaggi con `ctx.log(...)`, aggiorna la barra con
 `ctx.avanzamento(fatto, totale)` e restituisce i file creati. I problemi che
 non fermano il lavoro si segnalano con `ctx.avviso(...)`: compaiono anche alla fine.
 Le opzioni (menu a tendina o campi di testo) si dichiarano con `Opzione(...)`
-e l'interfaccia le mostra da sola.
+e l'interfaccia le mostra da sola; con `segreto=True` il testo resta nascosto
+(per le password, da non scrivere mai nei messaggi o negli errori).
 
 **Avvio dai sorgenti** (funziona anche su Linux e macOS):
 
@@ -98,16 +119,39 @@ pip install -r requirements.txt
 python app/app.py
 ```
 
+Uno strumento che non segue lo schema "elenco di file + Avvia" può avere una
+schermata propria con `schermata=...` (vedi `correggi_testo.py`).
+
+PyMuPDF è fermo alla 1.27: dalla 1.28 alla 2.3, togliendo una parola, le altre
+lettere della riga si spostano. Prima di passare a una versione nuova controlla
+che `tests/test_correggi.py` riesca.
+
 Per l'OCR metti `ita.traineddata` ed `eng.traineddata` da
 [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) nella cartella
 `app/tessdata/`. Non serve installare Tesseract.
+
+**Creare l'installatore** (su Windows, con i dati OCR già in `app/tessdata/` e
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) installato):
+
+```bash
+pip install -r requirements.txt pyinstaller
+pyinstaller --noconfirm installatore/pdf_facile.spec
+iscc installatore/pdf_facile.iss
+```
+
+Il risultato è `dist/Installa-PDF-Facile.exe`: contiene Python, i componenti e i
+dati OCR, e si installa senza internet e senza permessi di amministratore in
+`%LOCALAPPDATA%\Programs\PDF Facile`. GitHub lo crea e lo prova da solo a ogni
+modifica (flusso *Installatore Windows*) e, su `main`, lo mette in una bozza nella pagina Releases. Per una nuova versione cambia
+`Versione` in `installatore/pdf_facile.iss`.
 
 **Prove automatiche:** `pip install pytest`, poi `python -m pytest tests`
 (su Linux senza schermo: `xvfb-run python -m pytest tests`).
 
 Quando il programma è avviato senza console, i messaggi tecnici ed eventuali
 errori finiscono in `registro.txt` nella cartella del programma
-(`%LOCALAPPDATA%\PDFFacile`).
+(`%LOCALAPPDATA%\PDFFacile`, oppure `%LOCALAPPDATA%\Programs\PDF Facile\_internal`
+se è stato installato con l'installatore `.exe`).
 
 ## Componenti usati
 

@@ -1,0 +1,77 @@
+# Crea "Installa-PDF-Facile.exe" e lo prova su Windows, senza rete
+name: Installatore Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installatore:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Dati OCR
+        shell: bash
+        run: |
+          mkdir -p app/tessdata
+          for l in ita eng; do
+            curl -fsSL -o app/tessdata/$l.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/$l.traineddata
+          done
+      - name: Pacchetto con Python e componenti
+        run: pyinstaller --noconfirm installatore/pdf_facile.spec
+      - name: Installatore
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Qp installatore\pdf_facile.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Item "dist\Installa-PDF-Facile.exe"
+      - name: Installa, usa e disinstalla
+        shell: pwsh
+        run: ./installatore/prova_installatore.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: immagini-delle-prove
+          path: dist/immagini
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Installa-PDF-Facile
+          path: dist/Installa-PDF-Facile.exe
+          if-no-files-found: error
+          compression-level: 0
+
+  # Mette il file in una bozza di versione, che vede solo chi gestisce il progetto:
+  # per farla scaricare a tutti va pubblicata a mano dalla pagina "Releases".
+  bozza:
+    needs: installatore
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Installa-PDF-Facile
+          path: file
+      - run: |
+          versione=v$(sed -n 's/^#define Versione "\(.*\)"/\1/p' installatore/pdf_facile.iss)
+          if [ "$(gh release view "$versione" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then
+            echo "$versione è già pubblicata: per una nuova cambia Versione in installatore/pdf_facile.iss"
+            exit 0
+          fi
+          gh release view "$versione" >/dev/null 2>&1 ||
+            gh release create "$versione" --draft --title "PDF Facile $versione" --notes "Scarica **Installa-PDF-Facile.exe** e aprilo: si installa e funziona anche senza internet." --target "$GITHUB_SHA"
+          gh release upload "$versione" file/Installa-PDF-Facile.exe --clobber

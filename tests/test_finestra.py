@@ -2,6 +2,7 @@
 import threading
 import time
 import tkinter as tk
+from pathlib import Path
 
 import pytest
 
@@ -168,3 +169,65 @@ def test_apri_la_cartella_su_linux(finestra, crea_pdf, monkeypatch):
     finestra.apri_cartella()
     finestra.apri_file()
     assert lanciati == [["xdg-open", str(f.parent)], ["xdg-open", str(finestra.creati[0])]]
+
+
+def campi_testo(w):
+    return [f for f in w.winfo_children() if f.winfo_class() == "TEntry"] + \
+        [c for f in w.winfo_children() for c in campi_testo(f)]
+
+
+def pulsante_con(w, testo):
+    for f in w.winfo_children():
+        if f.winfo_class() in ("TButton", "TCheckbutton") and f.cget("text") == testo:
+            return f
+        if trovato := pulsante_con(f, testo):
+            return trovato
+
+
+def test_password_nascosta_finche_non_si_chiede(finestra):
+    apri(finestra, "Metti password")
+    campi = campi_testo(finestra.contenitore)
+    assert len(campi) == 2 and all(c.cget("show") == "•" for c in campi)
+    casella = pulsante_con(finestra.contenitore, "Mostra password")
+    casella.invoke()
+    assert all(c.cget("show") == "" for c in campi)
+    casella.invoke()
+    assert all(c.cget("show") == "•" for c in campi)
+    apri(finestra, "Ruota pagine")
+    assert all(c.cget("show") == "" for c in campi_testo(finestra.contenitore))
+
+
+def test_password_mai_nei_messaggi(finestra, crea_pdf, capfd):
+    """Quello che va su stdout e stderr è ciò che finisce in registro.txt."""
+    apri(finestra, "Metti password", [crea_pdf()])
+    finestra.valori["password"].set("Segreta1")
+    finestra.valori["ripeti"].set("Segreta1")
+    finestra.avvia()
+    aspetta(finestra)
+    assert finestra.esito == "ok"
+    visibili = [finestra.registro.get("1.0", "end"), *leggi_scritte(finestra.contenitore)]
+    protetto = finestra.creati[0]
+    apri(finestra, "Togli password", [protetto])
+    finestra.valori["password"].set("Sbagliata9")
+    finestra.avvia()
+    aspetta(finestra)
+    assert finestra.esito == "errore"
+    visibili += [finestra.registro.get("1.0", "end"), *leggi_scritte(finestra.contenitore)]
+    visibili += capfd.readouterr()
+    assert not any("Segreta1" in v or "Sbagliata9" in v for v in visibili)
+
+
+def test_riquadri_tutti_visibili_nella_finestra_piu_piccola(finestra):
+    """Anche con l'avviso dei file aperti da "Invia a", che occupa una riga in più."""
+    a = finestra
+    a.iniziali = [Path("documento.pdf")]
+    a.mostra_home()
+    a.root.geometry("{}x{}".format(*a.root.minsize()))
+    a.root.update()
+    griglia = a.contenitore.winfo_children()[-1]
+    assert len(griglia.winfo_children()) == len(a.strumenti)
+    for riquadro in griglia.winfo_children():
+        for scritta in riquadro.winfo_children():
+            assert scritta.winfo_width() >= scritta.winfo_reqwidth(), scritta.cget("text")
+            assert scritta.winfo_height() >= scritta.winfo_reqheight(), scritta.cget("text")
+        assert riquadro.winfo_rooty() + riquadro.winfo_height() <= a.root.winfo_rooty() + a.root.winfo_height()

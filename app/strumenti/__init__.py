@@ -15,6 +15,7 @@ class Opzione:
     scelte: list = None          # elenco = menu a tendina; None = campo di testo
     predefinito: str = ""
     aiuto: str = ""
+    segreto: bool = False        # password: a schermo si vedono solo pallini
 
 
 @dataclass
@@ -27,12 +28,15 @@ class Strumento:
     minimo_file: int = 1
     opzioni: list = field(default_factory=list)
     nota: str = ""               # suggerimento mostrato sotto le opzioni
+    schermata: Callable = None   # per chi non usa elenco + Avvia: schermata(app, padre, file)
 
 
 ORDINE = [
     "unisci",
+    "correggi_testo",
     "pdf_word",
     "pdf_excel",
+    "pdf_testo",
     "immagini_pdf",
     "comprimi",
     "dividi",
@@ -40,6 +44,8 @@ ORDINE = [
     "pdf_immagini",
     "ricercabile",
     "numeri_pagina",
+    "proteggi",
+    "sblocca",
 ]
 
 

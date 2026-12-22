@@ -21,6 +21,7 @@ from tkinter import filedialog, messagebox, ttk
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from comune import Annullato, chiave_naturale, raccogli  # noqa: E402
+from stile import BLU, BLU_SCURO, FONT, GRIGIO, RIQUADRO, RIQUADRO_SOPRA, SFONDO, SPENTO  # noqa: E402
 import strumenti  # noqa: E402
 
 try:  # trascinare i file da Esplora risorse dentro la finestra
@@ -28,15 +29,7 @@ try:  # trascinare i file da Esplora risorse dentro la finestra
 except Exception:
     TkinterDnD = None
 
-BLU = "#2b6cb0"
-BLU_SCURO = "#1f4f85"
-SFONDO = "#f4f6f9"
-RIQUADRO = "#ffffff"
-RIQUADRO_SOPRA = "#e8f0fb"
-GRIGIO = "#5f6b7a"
 ICONA = Path(__file__).resolve().parent / "icona.ico"
-SPENTO = "#cbd2db"
-FONT = "Segoe UI"
 
 # esito: (sfondo, testo, simbolo)
 ESITI = {
@@ -108,6 +101,7 @@ class App:
         self.strumenti = strumenti.tutti()
         self.iniziali = [Path(p) for p in iniziali]
         self.strumento = None
+        self.schermata = None  # per gli strumenti che ne hanno una propria
         self.file = []
         self.coda = queue.Queue()
         self.stop = threading.Event()
@@ -143,7 +137,16 @@ class App:
         if self.occupato() and not messagebox.askyesno(
                 "PDF Facile", "Il lavoro non è ancora finito. Vuoi chiudere lo stesso?"):
             return
-        self.root.destroy()
+        if self.lascia_schermata():
+            self.root.destroy()
+
+    def lascia_schermata(self):
+        """Chiude la schermata propria di uno strumento. False se l'utente vuole restare."""
+        if self.schermata is not None:
+            if not self.schermata.chiudi():
+                return False
+            self.schermata = None
+        return True
 
     # ------------------------------------------------------------------ home
     def svuota(self):
@@ -151,7 +154,7 @@ class App:
             w.destroy()
 
     def mostra_home(self):
-        if self.occupato():
+        if self.occupato() or not self.lascia_schermata():
             return
         self.strumento = None
         self.svuota()
@@ -168,20 +171,20 @@ class App:
                 fill="x", padx=24, pady=(0, 10))
 
         griglia = tk.Frame(c, bg=SFONDO)
-        griglia.pack(fill="both", expand=True, padx=18, pady=(0, 18))
+        griglia.pack(fill="both", expand=True, padx=18, pady=(0, 12))
         colonne = 3
         for i in range(colonne):
             griglia.columnconfigure(i, weight=1, uniform="col")
         for i, s in enumerate(self.strumenti):
-            self.riquadro(griglia, s).grid(row=i // colonne, column=i % colonne, sticky="nsew", padx=6, pady=6)
+            self.riquadro(griglia, s).grid(row=i // colonne, column=i % colonne, sticky="nsew", padx=6, pady=4)
 
     def riquadro(self, padre, s):
         f = tk.Frame(padre, bg=RIQUADRO, highlightbackground="#d5dbe3", highlightthickness=1, cursor="hand2")
         nome = tk.Label(f, text=s.nome, font=(FONT, 12, "bold"), bg=RIQUADRO, fg=BLU_SCURO, anchor="w")
         desc = tk.Label(f, text=s.descrizione, font=(FONT, 9), bg=RIQUADRO, fg=GRIGIO,
-                        anchor="w", justify="left", wraplength=240)
-        nome.pack(fill="x", padx=14, pady=(12, 2))
-        desc.pack(fill="x", padx=14, pady=(0, 12))
+                        anchor="w", justify="left", wraplength=225)
+        nome.pack(fill="x", padx=14, pady=(7, 1))
+        desc.pack(fill="x", padx=14, pady=(0, 7))
         parti = (f, nome, desc)
 
         def colore(c):
@@ -210,6 +213,11 @@ class App:
         indietro.pack(side="left")
         tk.Label(c, text=s.nome, font=(FONT, 18, "bold"), bg=SFONDO, fg="#1a202c").pack(anchor="w", padx=24)
         tk.Label(c, text=s.descrizione, font=(FONT, 10), bg=SFONDO, fg=GRIGIO).pack(anchor="w", padx=24, pady=(0, 8))
+        if s.schermata:
+            iniziali, self.iniziali = self.iniziali, []
+            self.comandi = []
+            self.schermata = s.schermata(self, c, iniziali)
+            return
 
         # prima il fondo: se la finestra è piccola si accorcia l'elenco, non i pulsanti
         fondo = tk.Frame(c, bg=SFONDO)
@@ -222,7 +230,7 @@ class App:
         destra.pack(side="right", fill="y", padx=(18, 0))
         destra.pack_propagate(False)
         self.valori = {}
-        opzioni = []
+        opzioni, segreti = [], []
         if s.opzioni:
             tk.Label(destra, text="Opzioni", font=(FONT, 10, "bold"), bg=SFONDO).pack(anchor="w")
         for o in s.opzioni:
@@ -233,6 +241,9 @@ class App:
             else:
                 campo = ttk.Entry(destra, textvariable=var)
                 campo.bind("<Return>", lambda e: self.avvia())
+                if o.segreto:
+                    campo.configure(show="•")
+                    segreti.append(campo)
             campo.pack(fill="x")
             opzioni.append(campo)
             var.trace_add("write", lambda *_: self.torna_pronto())
@@ -240,6 +251,15 @@ class App:
                 tk.Label(destra, text=o.aiuto, font=(FONT, 8), bg=SFONDO, fg=GRIGIO,
                          wraplength=280, justify="left").pack(anchor="w")
             self.valori[o.chiave] = var
+        if segreti:
+            self.mostra_segreti = tk.BooleanVar(value=False)
+
+            def scopri():
+                for campo in segreti:
+                    campo.configure(show="" if self.mostra_segreti.get() else "•")
+
+            ttk.Checkbutton(destra, text="Mostra password", variable=self.mostra_segreti,
+                            command=scopri).pack(anchor="w", pady=(6, 0))
         if s.ordinabile:
             nota = "L'ordine dell'elenco è l'ordine nel risultato: trascina le righe o usa ▲ ▼."
             tk.Label(destra, text=nota, font=(FONT, 9), bg=SFONDO, fg=GRIGIO, wraplength=280,
@@ -392,6 +412,8 @@ class App:
         if self.strumento is None:
             self.iniziali = [Path(p) for p in percorsi]
             self.mostra_home()
+        elif self.schermata is not None:
+            self.schermata.apri(percorsi)
         elif not self.occupato():
             self.aggiungi(percorsi)
 
@@ -464,7 +486,7 @@ class App:
         for w, _ in self.comandi:
             w.configure(state="disabled")
 
-    def mostra_finito(self, esito, titolo, dettaglio, riprova=False):
+    def mostra_finito(self, esito, titolo, dettaglio, riprova=False, altri=None):
         """A lavoro finito: niente Avvia, solo com'è andata e cosa si può fare adesso."""
         self.stato = "finito"
         self.nuova_zona()
@@ -493,7 +515,7 @@ class App:
             voci.append(("Apri la cartella", self.apri_cartella))
         if riprova:
             voci.append(("Riprova", self.avvia))
-        voci.append(("Lavora su altri file", self.svuota_lista))
+        voci.append(altri or ("Lavora su altri file", self.svuota_lista))
         for testo, comando in voci:
             ttk.Button(riga, text=testo, command=comando).pack(side="left", padx=(0, 6))
 
@@ -593,6 +615,8 @@ class App:
             self.mostra_finito("neutro", "Finito: non c'era niente da cambiare",
                                "I file vanno già bene così, non ne ho creati di nuovi.")
             self.da_sostituire = not self.strumento.ordinabile
+
+    spiega = staticmethod(spiega)
 
     @staticmethod
     def descrivi(creati):

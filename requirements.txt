@@ -1,4 +1,4 @@
-pymupdf
+pymupdf>=1.26,<1.28
 pdf2docx
 openpyxl
 pillow

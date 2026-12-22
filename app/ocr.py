@@ -169,21 +169,34 @@ def pagina_come_testo(doc_dest, pagina):
     return nuova
 
 
+def _in_latin1(testo):
+    try:
+        testo.encode("latin-1")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
 def aggiungi_testo_invisibile(pagina):
     """Rende ricercabile una pagina scansionata: aggiunge il testo OCR
     invisibile sopra l'immagine, nelle stesse posizioni."""
     _doc_ocr, pagina_ocr, _ = ocr(pagina)
     file_font, misura = _font()
-    nome_font = "helv"
-    if file_font:
-        pagina.insert_font(fontname="F0", fontfile=file_font)
-        nome_font = "F0"
+    font_inserito = False
     # l'OCR lavora sulla pagina come la si vede: riporta le coordinate
     # nel sistema della pagina se è ruotata
     sx = pagina.rect.width / pagina_ocr.rect.width
     sy = pagina.rect.height / pagina_ocr.rect.height
     n = 0
     for origine, testo, dim in pezzi_di_testo(pagina_ocr, misura):
+        # Con Arial gli spazi diventano "spazi unificatori" e cercare due parole di
+        # seguito può non trovarle: Arial serve solo per i caratteri che Helvetica non ha
+        nome_font = "helv"
+        if file_font and not _in_latin1(testo):
+            if not font_inserito:
+                pagina.insert_font(fontname="F0", fontfile=file_font)
+                font_inserito = True
+            nome_font = "F0"
         o = pymupdf.Point(origine)
         punto = pymupdf.Point(o.x * sx, o.y * sy) * pagina.derotation_matrix
         pagina.insert_text(punto, testo, fontsize=dim * sx, fontname=nome_font,

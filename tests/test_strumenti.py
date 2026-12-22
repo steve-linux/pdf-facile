@@ -237,7 +237,7 @@ def test_excel_senza_tabelle_e_caratteri_strani(crea_pdf, ctx, monkeypatch):
 @serve_ocr
 @pytest.mark.parametrize("rotazione", [0, 90])
 def test_ricercabile(crea_scansione, tmp_path, ctx, rotazione):
-    img = crea_scansione()
+    img = crea_scansione(righe=("Fattura numero 42", "Perché la città è così"))
     doc = pymupdf.open()
     p = doc.new_page()
     p.insert_image(p.rect, filename=img, rotate=rotazione)
@@ -245,5 +245,6 @@ def test_ricercabile(crea_scansione, tmp_path, ctx, rotazione):
     f = tmp_path / "scan.pdf"
     doc.save(f)
     [out] = ricercabile.esegui([f], {}, ctx)
-    assert "Fattura numero 42" in leggi_testo(out)[0].replace("\n", " ")
+    trovato = leggi_testo(out)[0]
+    assert "Fattura numero 42" in trovato and "Perché la città è così" in trovato
     assert out.stat().st_size < f.stat().st_size + 150_000  # il font non va incluso tutto

@@ -1,0 +1,7 @@
+pymupdf
+pdf2docx
+openpyxl
+pillow
+opencv-python-headless
+tkinterdnd2
+pillow-heif

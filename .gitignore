@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+# dati OCR scaricati dall'installazione
+app/tessdata/
+# registro creato quando si avvia senza console
+app/registro.txt
+.DS_Store
+Thumbs.db

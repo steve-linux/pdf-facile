@@ -1,0 +1,47 @@
+"""Elenco degli strumenti.
+
+Per aggiungere uno strumento: creare un file in questa cartella che
+definisce STRUMENTO = Strumento(...) e aggiungerlo a ORDINE qui sotto.
+"""
+import importlib
+from dataclasses import dataclass, field
+from typing import Callable
+
+
+@dataclass
+class Opzione:
+    chiave: str
+    etichetta: str
+    scelte: list = None          # elenco = menu a tendina; None = campo di testo
+    predefinito: str = ""
+    aiuto: str = ""
+
+
+@dataclass
+class Strumento:
+    nome: str
+    descrizione: str
+    estensioni: set
+    esegui: Callable             # esegui(file, opzioni, ctx) -> lista dei file creati
+    ordinabile: bool = False     # True = l'ordine dei file conta (mostra Su/Giu)
+    minimo_file: int = 1
+    opzioni: list = field(default_factory=list)
+    nota: str = ""               # suggerimento mostrato sotto le opzioni
+
+
+ORDINE = [
+    "unisci",
+    "pdf_word",
+    "pdf_excel",
+    "immagini_pdf",
+    "comprimi",
+    "dividi",
+    "ruota",
+    "pdf_immagini",
+    "ricercabile",
+    "numeri_pagina",
+]
+
+
+def tutti():
+    return [importlib.import_module(f"strumenti.{nome}").STRUMENTO for nome in ORDINE]

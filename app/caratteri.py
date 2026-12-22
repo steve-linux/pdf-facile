@@ -21,6 +21,8 @@ CORSIVO, GRAZIE, FISSO, GRASSETTO = 2, 4, 8, 16  # "flags" dei testi di PyMuPDF
 EQUIVALENTI = {"helvetica": "arial", "arial": "liberationsans", "timesnewroman": "liberationserif",
                "times": "timesnewroman", "couriernew": "liberationmono", "courier": "couriernew",
                "calibri": "carlito", "cambria": "caladea"}
+# Segni speciali che spesso hanno lo stesso disegno di uno comune
+DOPPIONI = {0xA0: 0x20, 0xAD: 0x2D, 0x2010: 0x2D, 0x2011: 0x2D, 0x2219: 0xB7}
 # Per le lettere che i caratteri comuni non hanno
 DI_RISERVA = ["segoeui", "arial", "segoeuisymbol", "dejavusans"]
 
@@ -92,10 +94,33 @@ class Carattere:
         return self.font.text_length(testo, corpo)
 
 
+def senza_doppioni(mappa):
+    """Toglie lo spazio unificatore e simili se usano il disegno dello spazio o del trattino (come in Arial):
+    altrimenti nel PDF si leggerebbero quelli, e cercando "12 marzo" non si troverebbe niente."""
+    return {u: g for u, g in mappa.items() if g != mappa.get(DOPPIONI.get(u))}
+
+
 @lru_cache(maxsize=64)
 def installato(nome):
+    from fontTools.ttLib import TTFont
+
     f = di_sistema().get(nome)
-    return pymupdf.Font(fontbuffer=f.read_bytes()) if f else None
+    if f is None:
+        return None
+    dati = f.read_bytes()
+    try:
+        t = TTFont(io.BytesIO(dati))
+        tolte = t.getBestCmap().keys() - senza_doppioni(t.getBestCmap()).keys()
+        if tolte:
+            for tabella in t["cmap"].tables:
+                for u in tolte:
+                    getattr(tabella, "cmap", {}).pop(u, None)
+            out = io.BytesIO()
+            t.save(out)
+            dati = out.getvalue()
+    except Exception as e:
+        print(f"Carattere {nome} usato com'è: {e}", file=sys.stderr)
+    return pymupdf.Font(fontbuffer=dati)
 
 
 @lru_cache(maxsize=16)
@@ -122,6 +147,7 @@ def con_tabella(dati, glifi, nome):
     except Exception:
         pass
     mappa.update({u: ordine[g] for u, g in glifi.items() if 0 < g < len(ordine)})
+    mappa = senza_doppioni(mappa)
     # le lettere non usate nel documento spesso ci sono ma vuote
     piene = {u: g for u, g in mappa.items() if chr(u).isspace() or u in glifi
              or "glyf" in t and t["glyf"][g].numberOfContours != 0}

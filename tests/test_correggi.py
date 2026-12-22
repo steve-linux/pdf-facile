@@ -212,7 +212,8 @@ def test_carattere_ridotto_senza_tabella(documento, monkeypatch):
     nome = riga(d, "marzo").parole[0].principale.stile[0]
     assert cambia(d, "12", "21") == []
     assert riga(d, "21").parole[2].principale.stile[0].replace(" ", "") == nome.replace(" ", "")
-    assert "simile" in cambia(d, "marzo", "WXYZ")[0]
+    avvisi = cambia(d, "marzo", "WXYZ")
+    assert bool(avvisi) != ("Arial" in nome)  # per Arial ce n'è uno uguale già incluso
     # corretto due volte: le parole restano intere
     cambia(d, "WXYZ", "giugno")
     assert riga(d, "giugno").testo == "Consegna il 21 giugno"
@@ -227,7 +228,7 @@ def test_carattere_del_computer_alleggerito(documento):
     vista = immagine(d.doc[0])
     with salvato(d) as s:
         assert ImageChops.difference(vista, immagine(s[0])).getbbox() is None
-        assert "Però" in s[0].get_text() and "ŁWXYZ" in s[0].get_text()
+        assert "Però ŁWXYZ" in s[0].get_text()  # con uno spazio normale, o la ricerca non lo trova
     assert next(d.file.parent.glob("*(corretto)*")).stat().st_size < 100_000
 
 

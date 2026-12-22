@@ -238,6 +238,7 @@ class Documento:
         """Riscrive una riga. Restituisce gli avvisi per l'utente. NonSiPuo se non riesce:
         in quel caso il documento resta com'era."""
         nuovo = " ".join(unicodedata.normalize("NFC", nuovo).split())
+        nuovo = re.sub("[\u2010\u2011]", "-", nuovo.replace("\u00ad", ""))
         if nuovo == riga.testo:
             return []
         righe = self.leggi(n)[0]

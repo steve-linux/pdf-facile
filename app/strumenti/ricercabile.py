@@ -40,7 +40,12 @@ STRUMENTO = Strumento(
                        "Lets you search and copy the text in scans"),
     estensioni=PDF | IMMAGINI,
     esegui=esegui,
-    nota=Doppia("Il PDF resta identico alla vista, ma con Ctrl+F si trovano le parole. "
+    nota=Doppia("Il PDF resta identico alla vista, ma le parole si possono cercare e copiare. "
                 "Funziona anche con le foto.",
-                "The PDF looks the same, but Ctrl+F finds the words. It works with photos too."),
+                "The PDF looks the same, but you can search and copy the words. It works with photos too."),
+    # nella versione web il testo cambia secondo il dispositivo: vedi doveCercare in site/app/app.js
+    dopo=Doppia("Per cercare una parola apri il PDF e premi Ctrl+F. Se non succede niente, cerca la lente o "
+                "la voce Trova nel menu: il punto esatto cambia secondo il programma che apre il PDF.",
+                "To search for a word, open the PDF and press Ctrl+F. If nothing happens, look for the magnifying "
+                "glass or Find in the menu: the exact place depends on the program that opens the PDF."),
 )

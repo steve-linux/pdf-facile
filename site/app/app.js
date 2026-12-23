@@ -211,6 +211,19 @@ const scarico = ({ arrivati, attesi }) => {
 const nomeEPeso = (c) => `${c.nome} (${peso(c.dati.size)})`;
 
 /* ------------------------------------------------------------ strumento con elenco di file e Avvia */
+/* Dopo "Rendi PDF ricercabile": la ricerca è nell'app che apre il PDF, e ogni dispositivo la mette altrove. */
+function doveCercare() {
+  const mac = /Macintosh/.test(navigator.userAgent);
+  // l'iPad si presenta come un Mac, ma ha lo schermo che si tocca
+  if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (mac && navigator.maxTouchPoints > 0)) {
+    return t("Per cercare una parola apri il PDF e tocca la lente. Se non la vedi, cerca la voce Trova o Cerca nel menu: il punto esatto cambia secondo l'app che apre il PDF.",
+      "To search for a word, open the PDF and tap the magnifying glass. If you can't see it, look for Find or Search in the menu: the exact place depends on the app that opens the PDF.");
+  }
+  const tasti = mac ? "Cmd+F" : "Ctrl+F";
+  return t(`Per cercare una parola apri il PDF e premi ${tasti}. Se non succede niente, cerca la lente o la voce Trova nel menu: il punto esatto cambia secondo il programma che apre il PDF.`,
+    `To search for a word, open the PDF and press ${tasti}. If nothing happens, look for the magnifying glass or Find in the menu: the exact place depends on the program that opens the PDF.`);
+}
+
 const PESANTI = { pdf_word: ["word"], pdf_excel: ["excel"], pdf_testo: [], ricercabile: ["ocr"] };
 
 function mostraStrumento(s) {
@@ -389,6 +402,7 @@ function mostraStrumento(s) {
     const pronti = creati.length === 1 ? nomeEPeso(creati[0]) : creati.length ? t(`${creati.length} file pronti da scaricare`, `${creati.length} files ready to download`) : "";
     const riprova = pulsante(t("Riprova", "Try again"), avvia);
     const altri = pulsante(t("Lavora su altri file", "Work on other files"), () => { file = []; cambiato(); });
+    const dopo = s.chiave === "ricercabile" && doveCercare();
     let esito;
     if (fermato) {
       esito = ["neutro", t("Operazione fermata", "Stopped"), [creati.length ? `${t("Prima di fermarmi ho creato", "Created before stopping")}: ${pronti}` : t("Non è stato creato nessun file.", "No files were created.")], [riprova, altri]];
@@ -397,12 +411,12 @@ function mostraStrumento(s) {
     } else if (problemi.length) {
       const titolo = errori.length ? t("Finito, ma ", "Finished, but ") + quanti(errori.length, "file non è riuscito", "file non sono riusciti", "file") + t("", " failed")
         : t("Finito, con qualche avviso", "Finished, with some warnings");
-      esito = ["avviso", titolo, [problema, pronti], [altri]];
+      esito = ["avviso", titolo, [problema, pronti, creati.length && dopo], [altri]];
     } else if (creati.length) {
-      esito = ["ok", t("Fatto!", "Done!"), [pronti], [altri]];
+      esito = ["ok", t("Fatto!", "Done!"), [pronti, dopo], [altri]];
       daSostituire = !s.ordinabile;
     } else {
-      esito = ["neutro", t("Finito: non c'era niente da cambiare", "Finished: there was nothing to change"), [t("I file vanno già bene così, non ne ho creati di nuovi.", "The files are already fine, so I didn't create new ones.")], [altri]];
+      esito = ["neutro", t("Finito: non c'era niente da cambiare", "Finished: there was nothing to change"), [t("I file vanno già bene così, non ne ho creati di nuovi.", "The files are already fine, so I didn't create new ones."), dopo], [altri]];
       daSostituire = !s.ordinabile;
     }
     const riquadro = riquadroEsito(esito[0], esito[1], esito[2], creati, esito[3]);

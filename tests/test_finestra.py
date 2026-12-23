@@ -71,6 +71,25 @@ def test_a_fine_lavoro_avvia_non_c_e_piu(finestra, crea_pdf):
     assert "prova (ruotato).pdf" in finestra.dettaglio_esito.cget("text")
 
 
+def test_ricercabile_dice_dove_cercare(finestra, crea_pdf, monkeypatch):
+    apri(finestra, "Rendi PDF ricercabile", [crea_pdf()])
+    finestra.avvia()
+    aspetta(finestra)
+    assert finestra.esito == "neutro" and "Ctrl+F" in finestra.dettaglio_esito.cget("text")  # il testo c'era già
+    finestra.mostra_home()
+    monkeypatch.setattr(finestra.strumenti[[s.nome for s in finestra.strumenti].index("Rendi PDF ricercabile")], "esegui",
+                        lambda file, opzioni, ctx: file)
+    apri(finestra, "Rendi PDF ricercabile", [crea_pdf()])
+    finestra.avvia()
+    aspetta(finestra)
+    assert finestra.esito == "ok" and "Ctrl+F" in finestra.dettaglio_esito.cget("text")
+    finestra.mostra_home()
+    apri(finestra, "Ruota pagine", [crea_pdf()])
+    finestra.avvia()
+    aspetta(finestra)
+    assert "Ctrl+F" not in finestra.dettaglio_esito.cget("text")
+
+
 def test_dopo_la_fine_cambiare_opzione_riaccende_avvia(finestra, crea_pdf):
     apri(finestra, "Ruota pagine", [crea_pdf()])
     finestra.avvia()

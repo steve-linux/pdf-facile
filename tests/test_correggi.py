@@ -28,6 +28,14 @@ def documento(tmp_path):
         d.chiudi()
 
 
+@pytest.fixture
+def senza_caratteri_di_sistema(monkeypatch):
+    monkeypatch.setattr(caratteri, "di_sistema", lambda: {})
+    caratteri.installato.cache_clear()
+    yield
+    caratteri.installato.cache_clear()
+
+
 def riga(d, contiene, n=0):
     return next(r for r in d.leggi(n)[0] if contiene in r.testo)
 
@@ -199,11 +207,8 @@ def test_restano_collegamenti_e_moduli(documento):
 
 
 @pytest.mark.skipif(FONT is None, reason="nessun carattere di sistema")
-def test_carattere_ridotto_senza_tabella(documento, monkeypatch):
+def test_carattere_ridotto_senza_tabella(documento, senza_caratteri_di_sistema):
     """I programmi mettono nel PDF solo le lettere usate: quelle si riusano, le altre si cercano altrove."""
-    monkeypatch.setattr(caratteri, "di_sistema", lambda: {})
-    caratteri.installato.cache_clear()
-
     def disegna(p):
         p.insert_font("F9", fontfile=str(FONT))
         p.insert_text((72, 100), "Consegna il 12 marzo", fontname="F9")
@@ -217,7 +222,55 @@ def test_carattere_ridotto_senza_tabella(documento, monkeypatch):
     # corretto due volte: le parole restano intere
     cambia(d, "WXYZ", "giugno")
     assert riga(d, "giugno").testo == "Consegna il 21 giugno"
-    caratteri.installato.cache_clear()
+
+
+def crea_otf(file):
+    """Un carattere OpenType (CFF) in cui ogni lettera è un rettangolo pieno."""
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.t2CharStringPen import T2CharStringPen
+
+    lettere = {ord(c): f"uni{ord(c):04X}" for c in "0123456789Romaz, "}
+    nomi = [".notdef", *lettere.values()]
+    disegni = {}
+    for nome in nomi:
+        penna = T2CharStringPen(600, None)
+        if nome != "uni0020":
+            penna.moveTo((50, 0))
+            for punto in ((550, 0), (550, 700), (50, 700)):
+                penna.lineTo(punto)
+            penna.closePath()
+        disegni[nome] = penna.getCharString()
+    f = FontBuilder(1000, isTTF=False)
+    f.setupGlyphOrder(nomi)
+    f.setupCharacterMap(lettere)
+    f.setupCFF("Prova-Bold", {"FullName": "Prova Bold"}, disegni, {})
+    f.setupHorizontalMetrics({n: (600, 0) for n in nomi})
+    f.setupHorizontalHeader(ascent=800, descent=-200)
+    f.setupNameTable({"familyName": "Prova", "styleName": "Bold"})
+    f.setupOS2(sTypoAscender=800, sTypoDescender=-200, usWinAscent=800, usWinDescent=200)
+    f.setupPost()
+    f.save(file)
+
+
+def test_lettera_svuotata_nel_carattere_opentype(documento, tmp_path, senza_caratteri_di_sistema):
+    """Il 9 non è usato nel PDF: nel carattere ridotto c'è ancora, ma senza disegno. Non deve sparire."""
+    crea_otf(tmp_path / "prova.otf")
+
+    def disegna(p):
+        p.insert_font("F9", fontfile=str(tmp_path / "prova.otf"))
+        p.insert_text((72, 100), "Roma, 12 marzo 2025", fontname="F9", fontsize=20)
+        p.parent.subset_fonts()
+    d = documento(disegna)
+    assert d.doc[0].get_fonts()[0][1] in ("otf", "cff")
+    assert cambia(d, "12", "15") == []  # il 5 c'è: si usa il carattere originale
+    assert "simile" in cambia(d, "15", "19")[0]
+    r = riga(d, "19")
+    zona = r.rettangolo_parola(1)
+    meta = (zona.x0 + zona.x1) / 2
+    with salvato(d) as s:
+        assert "19" in s[0].get_text()
+        for x0, x1 in ((zona.x0, meta), (meta, zona.x1)):  # l'1 e il 9 si vedono tutti e due
+            assert not s[0].get_pixmap(clip=(x0, zona.y0, x1, zona.y1), dpi=150).is_unicolor
 
 
 @pytest.mark.skipif(FONT is None, reason="nessun carattere di sistema")

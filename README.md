@@ -2,6 +2,9 @@
 
 **Strumenti PDF che restano sul tuo computer.**
 
+*English: PDF Facile is a free, offline PDF toolbox for Windows and Linux, in English and Italian.
+See [pdffacile.netlify.app/en](https://pdffacile.netlify.app/en/).*
+
 PDF Facile è un'alternativa locale e open source ai servizi online come iLovePDF:
 unisce, converte, comprime e legge i PDF senza caricare niente su internet.
 È pensato per chi non ha esperienza di informatica: una finestra, dei riquadri,
@@ -27,6 +30,9 @@ un pulsante **Avvia**.
 | **Numeri di pagina** | Scrive "Pagina 1 di 10" in fondo a ogni pagina |
 | **Metti password** | Crea una copia del PDF che si apre solo con la password |
 | **Togli password** | Crea una copia senza password, se conosci quella giusta |
+
+**In italiano e in inglese:** il programma, la versione web e il sito seguono la lingua del
+computer o del browser; si cambia con il pulsante in alto a destra.
 
 **OCR incluso:** scansioni e foto fatte col telefono vengono lette in italiano
 e in inglese, sempre in locale.
@@ -111,6 +117,7 @@ app/
 ├── app.py            finestra principale
 ├── comune.py         file, nomi, immagini, intervalli di pagine
 ├── ocr.py            OCR locale (motore Tesseract incluso in PyMuPDF)
+├── lingua.py         italiano e inglese
 ├── stile.py          colori della finestra
 ├── linux.py          finestre di scelta dei file, voce nel menu e AppImage su Linux
 ├── caratteri.py      caratteri con cui riscrivere il testo dei PDF
@@ -131,6 +138,12 @@ non fermano il lavoro si segnalano con `ctx.avviso(...)`: compaiono anche alla f
 Le opzioni (menu a tendina o campi di testo) si dichiarano con `Opzione(...)`
 e l'interfaccia le mostra da sola; con `segreto=True` il testo resta nascosto
 (per le password, da non scrivere mai nei messaggi o negli errori).
+
+**Le due lingue:** ogni scritta sta nel codice in italiano e in inglese, con `t("Avvia", "Start")`
+se si usa subito o `Doppia("Unisci PDF", "Merge PDF")` per nomi, descrizioni e opzioni (vedi
+`app/lingua.py`). Lo strumento riceve sempre la scelta italiana, anche quando a schermo si legge
+quella inglese. `site/app/app.js` fa lo stesso con la sua `t(...)`; il sito in inglese è `site/en/`.
+Con la lingua inglese *PDF in Excel* legge anche i numeri scritti all'inglese (1,234.56).
 
 **Avvio dai sorgenti** (funziona anche su Linux e macOS):
 

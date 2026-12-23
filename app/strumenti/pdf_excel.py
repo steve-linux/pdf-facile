@@ -1,8 +1,9 @@
 """Estrae le tabelle da PDF (e foto di documenti) e le salva in Excel.
 
 Ogni pagina con tabelle diventa un foglio. Numeri italiani (1.234,56 / 15% /
-10 EUR) e date (31/12/2026) diventano numeri e date veri. Le scansioni
-passano dall'OCR.
+10 EUR) e date (31/12/2026) diventano numeri e date veri. Con il programma in
+inglese si leggono anche i numeri inglesi (1,234.56). Le scansioni passano
+dall'OCR.
 """
 import datetime
 import re
@@ -13,29 +14,49 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from comune import IMMAGINI, PDF, apri_come_pdf, nome_libero
+from lingua import Doppia, attuale, quante, t
 from ocr import e_scansione, ocr, ocr_disponibile
 from strumenti import Strumento
 
-DATA_IT = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
+DATA = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])")
 NUMERO_IT = re.compile(r"^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$")
+NUMERO_EN = re.compile(r"^-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$")
+GIORNO_PRIMA, MESE_PRIMA = "DD/MM/YYYY", "MM/DD/YYYY"
 GRASSETTO = Font(bold=True)
 SFONDO_INTESTAZIONE = PatternFill("solid", fgColor="DDEBF7")
 
 
-def in_numero(testo):
-    """'1.234,56' -> 1234.56; lascia testo i codici tipo '00123'."""
+def ordine_date(testo):
+    """Se nelle date viene prima il giorno o il mese. None se dalla pagina non si capisce.
+
+    Nei documenti in inglese 03/04/2026 può essere il 3 aprile o il 4 marzo: lo dicono le altre date."""
+    if attuale() == "it":
+        return GIORNO_PRIMA
+    date = [(int(d[1]), int(d[2])) for d in DATA.finditer(testo)]
+    giorno, mese = any(a > 12 for a, _ in date), any(b > 12 for _, b in date)
+    if giorno == mese:
+        return None
+    return GIORNO_PRIMA if giorno else MESE_PRIMA
+
+
+def in_numero(testo, date=GIORNO_PRIMA):
+    """'1.234,56' -> 1234.56; lascia testo i codici tipo '00123'. date: vedi ordine_date."""
     if testo is None:
         return None
-    t = ILLEGAL_CHARACTERS_RE.sub("", str(testo)).strip()
-    if not t:
+    testo = ILLEGAL_CHARACTERS_RE.sub("", str(testo)).strip()
+    if not testo:
         return None
-    d = DATA_IT.match(t)
+    d = DATA.fullmatch(testo)
     if d:
+        if date is None:
+            return testo
+        giorno, mese = (d[1], d[2]) if date == GIORNO_PRIMA else (d[2], d[1])
         try:
-            return datetime.datetime(int(d[3]), int(d[2]), int(d[1]))
+            return datetime.datetime(int(d[3]), int(mese), int(giorno))
         except ValueError:
-            return t
-    s = t.replace("€", "").replace("EUR", "").replace("\u00a0", " ").strip()
+            return testo
+    inglese = attuale() == "en"
+    s = re.sub("€|EUR|[$£]|USD|GBP" if inglese else "€|EUR", "", testo).replace("\u00a0", " ").strip()
     # spazi ammessi solo dopo il segno e prima di %: "10 20" sono due numeri, non 1020
     s = re.sub(r"^([+-])\s+", r"\1", s)
     s = re.sub(r"\s+%$", "%", s)
@@ -44,15 +65,19 @@ def in_numero(testo):
         s = s[:-1]
     if s.startswith("+"):
         s = s[1:]
-    if not NUMERO_IT.match(s):
-        return t
-    intero = s.lstrip("-").split(",")[0]
+    if inglese and NUMERO_EN.match(s):
+        migliaia, decimali = ",", "."
+    elif NUMERO_IT.match(s):
+        migliaia, decimali = ".", ","
+    else:
+        return testo
+    intero = s.lstrip("-").split(decimali)[0]
     if len(intero) > 1 and intero.startswith("0"):
-        return t  # codice con zeri iniziali: resta testo
+        return testo  # codice con zeri iniziali: resta testo
     if sum(c.isdigit() for c in s) > 15:
-        return t  # Excel tiene solo 15 cifre: numeri di carta e simili restano testo
-    valore = float(s.replace(".", "").replace(",", "."))
-    if valore.is_integer() and "," not in s and not percento:
+        return testo  # Excel tiene solo 15 cifre: numeri di carta e simili restano testo
+    valore = float(s.replace(migliaia, "").replace(decimali, "."))
+    if valore.is_integer() and decimali not in s and not percento:
         valore = int(valore)
     return valore / 100 if percento else valore
 
@@ -81,16 +106,16 @@ def scrivi_cella(foglio, riga, colonna, valore):
     return c
 
 
-def scrivi_tabella(foglio, righe, riga_inizio):
+def scrivi_tabella(foglio, righe, riga_inizio, date):
     for i, riga in enumerate(righe):
         for j, cella in enumerate(riga):
-            valore = in_numero(cella)
+            valore = in_numero(cella, date)
             c = scrivi_cella(foglio, riga_inizio + i, j + 1, valore)
             if i == 0:
                 c.font = GRASSETTO
                 c.fill = SFONDO_INTESTAZIONE
             elif isinstance(valore, datetime.datetime):
-                c.number_format = "DD/MM/YYYY"
+                c.number_format = date
             elif isinstance(valore, float) and str(cella).strip().endswith("%"):
                 c.number_format = "0.00%"
             elif isinstance(valore, float):
@@ -112,7 +137,7 @@ def converti(pdf, ctx):
     trovate = 0
     testi = []
     pagine_ocr = 0
-    avviso_ocr = False
+    avviso_ocr = date_dubbie = False
     for n, pagina in enumerate(doc, 1):
         ctx.controlla()
         da_ocr = False
@@ -120,42 +145,50 @@ def converti(pdf, ctx):
             if not ocr_disponibile():
                 avviso_ocr = True
                 continue
-            ctx.log(f"   Pagina {n}: scansione, leggo il testo con l'OCR...")
+            ctx.log(t(f"   Pagina {n}: scansione, leggo il testo con l'OCR...",
+                      f"   Page {n}: scan, reading the text with OCR..."))
             _doc_ocr, pagina, _ = ocr(pagina)  # _doc_ocr tiene viva la pagina
             da_ocr = True
             pagine_ocr += 1
         testi.append(pagina.get_text())
+        date = ordine_date(testi[-1])
+        date_dubbie = date_dubbie or date is None and bool(DATA.search(testi[-1]))
         tabelle = tabelle_della_pagina(pagina, da_ocr)
         if not tabelle:
             continue
-        foglio = wb.create_sheet(f"Pagina {n}")
+        foglio = wb.create_sheet(t(f"Pagina {n}", f"Page {n}"))
         riga = 1
-        for t in tabelle:
-            riga = scrivi_tabella(foglio, t, riga)
+        for tabella in tabelle:
+            riga = scrivi_tabella(foglio, tabella, riga, date)
             trovate += 1
         larghezze(foglio)
 
     if avviso_ocr:
-        ctx.avviso(f"{pdf.name}: alcune pagine sono scansioni ma l'OCR non è installato, rilancia l'installazione.")
+        ctx.avviso(t(f"{pdf.name}: alcune pagine sono scansioni ma l'OCR non è installato, rilancia l'installazione.",
+                     f"{pdf.name}: some pages are scans but OCR is not installed, run the installer again."))
     if not "".join(testi).strip():
-        raise ValueError("nessun testo trovato in questo file")
+        raise ValueError(t("nessun testo trovato in questo file", "no text found in this file"))
     if trovate == 0:
         # Nessuna tabella: almeno il testo, una riga per riga del PDF
-        foglio = wb.create_sheet("Testo")
+        foglio = wb.create_sheet(t("Testo", "Text"))
         r = 1
         for testo in testi:
             for linea in testo.splitlines():
                 if linea.strip():
-                    scrivi_cella(foglio, r, 1, in_numero(linea))
+                    scrivi_cella(foglio, r, 1, in_numero(linea, ordine_date(testo)))
                     r += 1
         larghezze(foglio)
-        ctx.log("   Nessuna tabella trovata: ho copiato il testo nel foglio 'Testo'.")
+        ctx.log(t("   Nessuna tabella trovata: ho copiato il testo nel foglio 'Testo'.",
+                  "   No tables found: I copied the text to the 'Text' sheet."))
     if pagine_ocr:
-        ctx.log(f"   OCR usato su {pagine_ocr} pagine: controlla i valori, l'OCR può sbagliare qualche carattere.")
+        ctx.log(t(f"   OCR usato su {pagine_ocr} pagine: controlla i valori, l'OCR può sbagliare qualche carattere.",
+                  f"   OCR used on {quante(pagine_ocr, 'page')}: check the values, OCR can get some characters wrong."))
+    if date_dubbie:  # solo in inglese
+        ctx.log("   Some dates could be day/month or month/day: I left them as text.")
 
     out = nome_libero(pdf.parent, pdf.stem, ".xlsx")
     wb.save(out)
-    ctx.log(f"   Creato: {out.name}  ({trovate} tabelle)")
+    ctx.log(t(f"   Creato: {out.name}  ({trovate} tabelle)", f"   Created: {out.name}  ({quante(trovate, 'table')})"))
     return out
 
 
@@ -163,17 +196,20 @@ def esegui(file, opzioni, ctx):
     creati = []
     for i, f in enumerate(file):
         ctx.controlla()
-        ctx.log(f"Converto {f.name}")
+        ctx.log(t(f"Converto {f.name}", f"Converting {f.name}"))
         creati.append(converti(f, ctx))
         ctx.avanzamento(i + 1, len(file))
     return creati
 
 
 STRUMENTO = Strumento(
-    nome="PDF in Excel",
-    descrizione="Porta le tabelle di PDF, scansioni e foto in un foglio Excel",
+    nome=Doppia("PDF in Excel", "PDF to Excel"),
+    descrizione=Doppia("Porta le tabelle di PDF, scansioni e foto in un foglio Excel",
+                       "Moves tables from PDFs, scans and photos into an Excel sheet"),
     estensioni=PDF | IMMAGINI,
     esegui=esegui,
-    nota="Numeri, percentuali e date diventano valori veri, usabili nelle formule. "
-         "Con scansioni e foto controlla gli importi.",
+    nota=Doppia("Numeri, percentuali e date diventano valori veri, usabili nelle formule. "
+                "Con scansioni e foto controlla gli importi.",
+                "Numbers, percentages and dates become real values you can use in formulas. "
+                "With scans and photos, check the amounts."),
 )

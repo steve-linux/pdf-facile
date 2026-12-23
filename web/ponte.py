@@ -20,17 +20,25 @@ import pymupdf
 sys.modules.setdefault("fire", types.SimpleNamespace(Fire=None))
 
 import ocr  # noqa: E402
+import lingua  # noqa: E402
 from comune import IMMAGINI, Annullato, apri_come_pdf  # noqa: E402
+from lingua import t  # noqa: E402
 
 CON_OCR = {"pdf_word", "pdf_excel", "pdf_testo", "ricercabile"}
-MANCA_MEMORIA = "il file è troppo grande per la memoria di questo dispositivo"
+
+
+def parla(scelta):
+    """La lingua la decide la pagina."""
+    lingua.imposta(scelta)
 
 
 def testo_errore(errore):
     if isinstance(errore, MemoryError) or re.search("alloc|out of memory|malloc", str(errore), re.I):
-        return MANCA_MEMORIA
+        return t("il file è troppo grande per la memoria di questo dispositivo",
+                 "the file is too large for this device's memory")
     # nella pagina le opzioni non stanno sempre a destra
-    return (str(errore) or type(errore).__name__).replace("nelle opzioni a destra", "nelle opzioni")
+    testo = str(errore) or type(errore).__name__
+    return testo.replace("nelle opzioni a destra", "nelle opzioni").replace("in the options on the right", "in the options")
 
 
 class Contesto:
@@ -199,7 +207,7 @@ class Correzione:
         try:
             nuovo = Documento(Path(percorso))
             if not nuovo.doc.page_count:
-                raise ValueError("il PDF non ha pagine")
+                raise ValueError(t("il PDF non ha pagine", "the PDF has no pages"))
         except Exception as e:
             return {"errore": testo_errore(e)}
         self.documento = nuovo
@@ -236,7 +244,8 @@ class Correzione:
             righe = self.documento.leggi(n)[0]
             indice = min(range(len(righe)), key=lambda i: abs(righe[i].x0 - riga.x0) + abs(righe[i].base - riga.base)
                          + 1000 * (righe[i].direzione != riga.direzione), default=None)
-            return {"errore": str(e) if isinstance(e, NonSiPuo) else "Non riesco a correggere questo testo.",
+            return {"errore": str(e) if isinstance(e, NonSiPuo) else t("Non riesco a correggere questo testo.",
+                                                                       "I can't edit this text."),
                     "indice": indice, "fatte": len(self.documento.fatte)}
         return {"errore": None, "avvisi": avvisi, "fatte": len(self.documento.fatte)}
 

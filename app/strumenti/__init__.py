@@ -2,10 +2,13 @@
 
 Per aggiungere uno strumento: creare un file in questa cartella che
 definisce STRUMENTO = Strumento(...) e aggiungerlo a ORDINE qui sotto.
+Nomi, descrizioni, scelte e note vanno scritti nelle due lingue con Doppia (vedi lingua.py).
 """
 import importlib
 from dataclasses import dataclass, field
 from typing import Callable
+
+from lingua import mostra
 
 
 @dataclass
@@ -16,6 +19,14 @@ class Opzione:
     predefinito: str = ""
     aiuto: str = ""
     segreto: bool = False        # password: a schermo si vedono solo pallini
+
+    def __post_init__(self):
+        if self.scelte:  # la scelta predefinita è una di quelle dell'elenco, con la sua traduzione
+            self.predefinito = next(s for s in self.scelte if s == self.predefinito)
+
+    def valore(self, a_schermo):
+        """La scelta come la vuole lo strumento, da quella che si legge nella finestra."""
+        return next((str(s) for s in self.scelte or [] if mostra(s) == a_schermo), a_schermo)
 
 
 @dataclass

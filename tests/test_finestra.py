@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import app as modulo
+import lingua
 from strumenti import Strumento
 
 
@@ -217,8 +218,10 @@ def test_password_mai_nei_messaggi(finestra, crea_pdf, capfd):
     assert not any("Segreta1" in v or "Sbagliata9" in v for v in visibili)
 
 
-def test_riquadri_tutti_visibili_nella_finestra_piu_piccola(finestra):
+@pytest.mark.parametrize("scelta", ["it", "en"])
+def test_riquadri_tutti_visibili_nella_finestra_piu_piccola(finestra, scelta):
     """Anche con l'avviso dei file aperti da "Invia a", che occupa una riga in più."""
+    lingua.imposta(scelta)
     a = finestra
     a.iniziali = [Path("documento.pdf")]
     a.mostra_home()
@@ -231,3 +234,23 @@ def test_riquadri_tutti_visibili_nella_finestra_piu_piccola(finestra):
             assert scritta.winfo_width() >= scritta.winfo_reqwidth(), scritta.cget("text")
             assert scritta.winfo_height() >= scritta.winfo_reqheight(), scritta.cget("text")
         assert riquadro.winfo_rooty() + riquadro.winfo_height() <= a.root.winfo_rooty() + a.root.winfo_height()
+
+
+def test_cambiare_lingua(finestra, crea_pdf, monkeypatch, tmp_path):
+    monkeypatch.setattr(lingua, "_file", lambda: tmp_path / "impostazioni" / "lingua.txt")
+    pulsante_con(finestra.contenitore, "English").invoke()
+    assert lingua.iniziale() == "en"  # la scelta resta anche alla prossima apertura
+    assert "Merge PDF" in leggi_scritte(finestra.contenitore)
+    apri(finestra, "Ruota pagine", [crea_pdf()])
+    assert finestra.guida.cget("text") == "1 file ready: press Start."
+    assert finestra.valori["angolo"].get() == "90° clockwise"
+    finestra.valori["angolo"].set("180° (upside down)")
+    finestra.avvia()
+    aspetta(finestra)
+    assert finestra.titolo_esito.cget("text") == "Done!"
+    assert finestra.creati[0].name == "prova (rotated).pdf"
+    with modulo.strumenti.importlib.import_module("comune").apri_pdf(finestra.creati[0]) as doc:
+        assert doc[0].rotation == 180
+    finestra.mostra_home()
+    pulsante_con(finestra.contenitore, "Italiano").invoke()
+    assert lingua.iniziale() == "it" and "Unisci PDF" in leggi_scritte(finestra.contenitore)

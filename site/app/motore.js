@@ -2,7 +2,7 @@
    Riceve i file dalla pagina e li elabora in memoria: non li manda da nessuna parte. */
 "use strict";
 let QUI;  // cartella dei componenti, vedi elenco.json
-let py, ponte, elenco, avvio;
+let py, ponte, elenco, avvio, lingua;
 let tesseract;
 const pronti = new Map();     // gruppo -> promessa di caricamento
 const scaricati = new Set();  // file già contati nella barra
@@ -74,6 +74,7 @@ const carica = {
     py.runPython("import sys, importlib; sys.path.insert(0, '/programma'); importlib.invalidate_caches()");
     py.FS.mkdirTree("/lavoro");
     ponte = py.pyimport("ponte");
+    ponte.parla(lingua);
   },
   async heic() {
     annuncia("heic");
@@ -203,7 +204,11 @@ const azioni = {
   },
 };
 
-onmessage = async ({ data: { id, azione, ...dati } }) => {
+onmessage = async ({ data: { id, azione, lingua: scelta, ...dati } }) => {
+  if (lingua !== scelta) {
+    lingua = scelta;
+    ponte?.parla(lingua);
+  }
   try {
     if (!elenco) {
       avvio ||= fetchVero("elenco.json", { cache: "no-cache" }).then((r) => r.json());

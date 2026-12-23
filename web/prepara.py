@@ -127,13 +127,18 @@ def strumenti():
     sys.path.insert(0, str(RADICE / "app"))
     sys.dont_write_bytecode = True
     modulo = importlib.import_module("strumenti")
+    def lingue(testo):
+        """[italiano, inglese]: la pagina prende quella che serve."""
+        return [str(testo), getattr(testo, "inglese", str(testo))]
+
     elenco = []
     for chiave, s in zip(modulo.ORDINE, modulo.tutti()):
         elenco.append({
-            "chiave": chiave, "nome": s.nome, "descrizione": s.descrizione, "estensioni": sorted(s.estensioni),
-            "ordinabile": s.ordinabile, "minimo": s.minimo_file, "nota": s.nota, "schermata": bool(s.schermata),
-            "opzioni": [{"chiave": o.chiave, "etichetta": o.etichetta, "scelte": o.scelte,
-                         "predefinito": o.predefinito, "aiuto": o.aiuto, "segreto": o.segreto} for o in s.opzioni],
+            "chiave": chiave, "nome": lingue(s.nome), "descrizione": lingue(s.descrizione),
+            "estensioni": sorted(s.estensioni), "ordinabile": s.ordinabile, "minimo": s.minimo_file, "nota": lingue(s.nota),
+            "schermata": bool(s.schermata),
+            "opzioni": [{"chiave": o.chiave, "etichetta": lingue(o.etichetta), "scelte": o.scelte and [lingue(v) for v in o.scelte],
+                         "predefinito": o.predefinito, "aiuto": lingue(o.aiuto), "segreto": o.segreto} for o in s.opzioni],
         })
     return elenco
 

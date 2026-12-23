@@ -23,6 +23,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 nav{display:flex;flex-wrap:wrap;gap:0 24px}
 nav a{display:flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
 nav a:hover{color:var(--rosso)}
+.lingua{display:flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none;color:var(--grigio)}
+.lingua:hover{color:var(--rosso)}
+nav{margin-left:auto}
 
 .apertura{position:relative;overflow:hidden;background:var(--rosso);color:#fff;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,64px);align-items:center;padding:clamp(40px,6vw,88px) var(--lato)}
 .nastri{position:absolute;right:0;top:0;width:62%;height:100%;fill:var(--rosso-scuro)}
@@ -71,6 +74,7 @@ footer p:last-child a{display:flex;align-items:center;min-height:44px}
 footer :focus-visible{outline-color:#fff}
 
 @media(max-width:860px){
+  nav{order:1;width:100%}
   .apertura,.correggi,.uso,.domande{grid-template-columns:minmax(0,1fr)}
   .gruppi{grid-template-columns:minmax(0,1fr)}
   .correggi img{order:1}

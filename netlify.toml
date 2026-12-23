@@ -4,6 +4,25 @@
   command = "python3 web/prepara.py"
   publish = "site"
 
+# Chi non ha il browser in italiano trova il sito in inglese; "/it/" e "/en/" sono i pulsanti della lingua
+# e valgono sempre. Chi non dice la sua lingua (i motori di ricerca) resta sulla pagina italiana.
+[[redirects]]
+  from = "/it/"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/"
+  to = "/index.html"
+  status = 200
+  force = true
+  conditions = {Language = ["it"]}
+[[redirects]]
+  from = "/"
+  to = "/en/"
+  status = 302
+  force = true
+  conditions = {Language = ["en", "fr", "de", "es", "pt", "nl", "pl", "ro", "sv", "da", "no", "nb", "fi", "cs", "sk", "hu", "el", "bg", "hr", "sr", "sl", "sq", "uk", "ru", "tr", "ar", "he", "fa", "hi", "bn", "ur", "zh", "ja", "ko", "vi", "th", "id"]}
+
 [[headers]]
   for = "/*"
   [headers.values]
@@ -13,6 +32,16 @@
 # La stessa intestazione non va ripetuta in "/*" e "/app/*": arriverebbero tutte e due
 [[headers]]
   for = "/"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/it/"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/en/*"
   [headers.values]
     Content-Security-Policy = "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 

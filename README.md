@@ -1,6 +1,6 @@
 # PDF Facile
 
-**Strumenti PDF che restano sul tuo computer.**
+**Strumenti PDF per computer, telefono e tablet. I file restano sul tuo dispositivo.**
 
 *English: PDF Facile is a free, offline PDF toolbox for Windows and Linux, in English and Italian.
 See [pdffacile.netlify.app/en](https://pdffacile.netlify.app/en/).*

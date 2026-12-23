@@ -84,7 +84,7 @@ def test_ricercabile_dice_dove_cercare(finestra, crea_pdf, monkeypatch):
     aspetta(finestra)
     assert finestra.esito == "ok" and "Ctrl+F" in finestra.dettaglio_esito.cget("text")
     finestra.mostra_home()
-    apri(finestra, "Ruota pagine", [crea_pdf()])
+    apri(finestra, "Numeri di pagina", [crea_pdf()])
     finestra.avvia()
     aspetta(finestra)
     assert "Ctrl+F" not in finestra.dettaglio_esito.cget("text")

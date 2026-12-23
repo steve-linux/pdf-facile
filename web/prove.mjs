@@ -58,5 +58,5 @@ import ponte, pytest
 ponte.attiva_ocr(leggi)
 finestra = "test_clic_riscrivi_salva or test_uscire_senza_salvare_chiede or test_errori_della_schermata"
 int(pytest.main(["-q", "-rs", "-p", "no:cacheprovider", "-k", f"not ({finestra})",
-                 "tests/test_strumenti.py", "tests/test_correggi.py", *opzioni]))
+                 "tests/test_strumenti.py", "tests/test_correggi.py", "tests/test_lingua.py", *opzioni]))
 `);

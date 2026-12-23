@@ -8,6 +8,8 @@ import time
 import tkinter as tk
 from pathlib import Path
 
+from lingua import attuale
+
 QUI = sys.platform.startswith("linux")
 NOME = "pdf-facile"
 # Variabili che servono solo a PDF Facile: gli altri programmi non le devono ereditare
@@ -56,10 +58,10 @@ def ambiente():
     return env
 
 
-def in_italiano(root):
-    """I pulsanti delle finestre di Tk (Sì, No, Annulla) in italiano, come il resto del programma."""
+def finestre_in_lingua(root):
+    """I pulsanti delle finestre di Tk (Sì, No, Annulla) nella lingua del programma."""
     try:
-        root.tk.eval("package require msgcat; ::msgcat::mclocale it; "
+        root.tk.eval(f"package require msgcat; ::msgcat::mclocale {attuale()}; "
                      "::msgcat::mcload [file join $::tk_library msgs]")
     except tk.TclError:
         pass
@@ -180,12 +182,14 @@ def aggiungi_al_menu(icona):
     voce.write_text(f"""[Desktop Entry]
 Type=Application
 Name=PDF Facile
-Comment=Strumenti PDF che restano sul tuo computer
+Comment=PDF tools that stay on your computer
+Comment[it]=Strumenti PDF che restano sul tuo computer
 Exec={_tra_virgolette(copia)} %F
 Icon={png}
 Terminal=false
 Categories=Office;
-Keywords=pdf;unisci;converti;word;excel;ocr;comprimi;
+Keywords=pdf;merge;convert;word;excel;ocr;compress;
+Keywords[it]=pdf;unisci;converti;word;excel;ocr;comprimi;
 MimeType=application/pdf;
 StartupWMClass=Pdf-facile
 """, encoding="utf-8")

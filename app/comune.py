@@ -8,6 +8,8 @@ from pathlib import Path
 import pymupdf
 from PIL import Image, ImageOps
 
+from lingua import quante, t
+
 try:  # foto HEIC degli iPhone, se il componente è installato
     from pillow_heif import register_heif_opener
 
@@ -91,9 +93,10 @@ def apri_pdf(file: Path, protetto=False):
     try:
         doc = pymupdf.open(file)
     except Exception:
-        raise ValueError("file danneggiato o non è un PDF valido")
+        raise ValueError(t("file danneggiato o non è un PDF valido", "the file is damaged or is not a valid PDF"))
     if not protetto and doc.needs_pass and not doc.authenticate(""):
-        raise ValueError("il file è protetto da password: usa prima lo strumento \"Togli password\"")
+        raise ValueError(t("il file è protetto da password: usa prima lo strumento \"Togli password\"",
+                           "the file is protected by a password: use the \"Remove password\" tool first"))
     return doc
 
 
@@ -167,17 +170,22 @@ def leggi_pagine(testo: str, totale: int):
         elif parte.isdigit():
             inizio = fine = int(parte)
         else:
-            raise ValueError(f"'{parte}' non è un numero di pagina valido (esempio: 1-3, 7)")
+            raise ValueError(t(f"'{parte}' non è un numero di pagina valido (esempio: 1-3, 7)",
+                               f"'{parte}' is not a valid page number (example: 1-3, 7)"))
         if inizio < 1 or fine > totale or inizio > fine:
-            raise ValueError(f"pagine {parte} fuori dal documento (ha {totale} pagine)")
+            raise ValueError(t(f"pagine {parte} fuori dal documento (ha {totale} pagine)",
+                               f"not in the document: {parte} (it has {quante(totale, 'page')})"))
         pagine += [p for p in range(inizio - 1, fine) if p not in pagine]
     if not pagine:
-        raise ValueError(f"'{testo}' non indica nessuna pagina (esempio: 1-3, 7)")
+        raise ValueError(t(f"'{testo}' non indica nessuna pagina (esempio: 1-3, 7)",
+                           f"'{testo}' doesn't match any page (example: 1-3, 7)"))
     return pagine
 
 
 def dimensione_leggibile(byte: int) -> str:
     for unita in ("byte", "KB", "MB", "GB"):
         if byte < 1024 or unita == "GB":
-            return f"{byte:.0f} {unita}" if unita == "byte" else f"{byte:.1f} {unita}".replace(".", ",")
+            if unita == "byte":
+                return t(f"{byte:.0f} byte", quante(byte, "byte"))
+            return f"{byte:.1f} {unita}".replace(".", t(",", "."))
         byte /= 1024

@@ -2,15 +2,20 @@
 import pymupdf
 
 from comune import PDF, apri_pdf, nome_libero
+from lingua import Doppia, quante, t
 from strumenti import Opzione, Strumento
 
-POSIZIONI = {"In basso al centro": 1, "In basso a destra": 2, "In basso a sinistra": 0}
-FORMATI = ["1, 2, 3...", "Pagina 1 di 10", "1 / 10"]
+POSIZIONI = {
+    Doppia("In basso al centro", "Bottom centre"): 1,
+    Doppia("In basso a destra", "Bottom right"): 2,
+    Doppia("In basso a sinistra", "Bottom left"): 0,
+}
+FORMATI = ["1, 2, 3...", Doppia("Pagina 1 di 10", "Page 1 of 10"), "1 / 10"]
 
 
 def testo(n, totale, formato):
     if formato == "Pagina 1 di 10":
-        return f"Pagina {n} di {totale}"
+        return t(f"Pagina {n} di {totale}", f"Page {n} of {totale}")
     if formato == "1 / 10":
         return f"{n} / {totale}"
     return str(n)
@@ -30,21 +35,23 @@ def esegui(file, opzioni, ctx):
                 pagina.insert_textbox(box * pagina.derotation_matrix, testo(n, totale, opzioni["formato"]),
                                       fontsize=10, fontname="helv", align=allineamento,
                                       rotate=pagina.rotation, color=(0.2, 0.2, 0.2))
-            out = nome_libero(f.parent, f"{f.stem} (numerato)", ".pdf")
+            out = nome_libero(f.parent, t(f"{f.stem} (numerato)", f"{f.stem} (numbered)"), ".pdf")
             doc.save(out, garbage=3, deflate=True)
-        ctx.log(f"{f.name}: numerate {totale} pagine -> {out.name}")
+        ctx.log(t(f"{f.name}: numerate {totale} pagine -> {out.name}",
+                  f"{f.name}: numbered {quante(totale, 'page')} -> {out.name}"))
         creati.append(out)
         ctx.avanzamento(i + 1, len(file))
     return creati
 
 
 STRUMENTO = Strumento(
-    nome="Numeri di pagina",
-    descrizione="Scrive il numero in fondo a ogni pagina",
+    nome=Doppia("Numeri di pagina", "Page numbers"),
+    descrizione=Doppia("Scrive il numero in fondo a ogni pagina",
+                       "Writes the number at the bottom of each page"),
     estensioni=PDF,
     esegui=esegui,
     opzioni=[
-        Opzione("formato", "Formato", FORMATI, "Pagina 1 di 10"),
-        Opzione("posizione", "Posizione", list(POSIZIONI), "In basso al centro"),
+        Opzione("formato", Doppia("Formato", "Format"), FORMATI, "Pagina 1 di 10"),
+        Opzione("posizione", Doppia("Posizione", "Position"), list(POSIZIONI), "In basso al centro"),
     ],
 )

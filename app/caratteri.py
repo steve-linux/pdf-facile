@@ -14,6 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import pymupdf
+from pymupdf import mupdf
 
 CORSIVO, GRAZIE, FISSO, GRASSETTO = 2, 4, 8, 16  # "flags" dei testi di PyMuPDF
 
@@ -71,6 +72,18 @@ def di_sistema():
     return trovati
 
 
+def ha_disegno(font, c):
+    """False se la lettera c'è solo di nome: chi riduce un carattere spesso svuota le lettere non usate.
+
+    glyph_bbox non basta: con i caratteri OpenType (CFF) dà a tutte le lettere le misure dell'intero carattere.
+    """
+    contorno = mupdf.fz_outline_glyph(font.this, font.has_glyph(ord(c)), mupdf.FzMatrix())
+    if not contorno.m_internal:
+        return False
+    r = mupdf.fz_bound_path(contorno, mupdf.FzStrokeState(), mupdf.FzMatrix())
+    return r.x0 < r.x1
+
+
 class Carattere:
     """Un carattere pronto per scrivere. esatto = uguale a quello del testo originale."""
 
@@ -88,7 +101,7 @@ class Carattere:
             return True
         if self.lettere is not None:
             return c in self.lettere
-        return not self.font.glyph_bbox(ord(c)).is_empty
+        return ha_disegno(self.font, c)
 
     def larghezza(self, testo, corpo):
         return self.font.text_length(testo, corpo)

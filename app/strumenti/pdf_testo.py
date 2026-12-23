@@ -4,6 +4,7 @@ import sys
 import pymupdf
 
 from comune import IMMAGINI, PDF, apri_come_pdf, nome_libero
+from lingua import Doppia, t
 from ocr import e_scansione, ocr, ocr_disponibile, sembra_testo
 from strumenti import Strumento
 
@@ -73,7 +74,7 @@ def esegui(file, opzioni, ctx):
     creati = []
     for i, f in enumerate(file):
         ctx.controlla()
-        ctx.log(f"Leggo {f.name}")
+        ctx.log(t(f"Leggo {f.name}", f"Reading {f.name}"))
         testi, lette, saltate = [], 0, []
         with apri_come_pdf(f) as doc:
             for n, pagina in enumerate(doc, 1):
@@ -81,7 +82,8 @@ def esegui(file, opzioni, ctx):
                 if not _da_leggere(pagina):
                     testi.append(_testo(pagina))
                 elif ocr_disponibile():
-                    ctx.log(f"   Pagina {n} di {doc.page_count}: leggo il testo con l'OCR...")
+                    ctx.log(t(f"   Pagina {n} di {doc.page_count}: leggo il testo con l'OCR...",
+                              f"   Page {n} of {doc.page_count}: reading the text with OCR..."))
                     doc_ocr, pagina_ocr, _ = ocr(pagina)
                     testi.append(_testo(pagina_ocr, da_ocr=True))
                     doc_ocr.close()
@@ -92,27 +94,35 @@ def esegui(file, opzioni, ctx):
         testo = "\n\n".join(t for t in testi if t.strip())
         if not testo:
             if saltate:
-                raise ValueError("per leggerlo serve l'OCR, che non è installato. Rilancia l'installazione")
-            raise ValueError("non ho trovato testo da leggere")
+                raise ValueError(t("per leggerlo serve l'OCR, che non è installato. Rilancia l'installazione",
+                                   "reading it needs OCR, which is not installed. Run the installer again"))
+            raise ValueError(t("non ho trovato testo da leggere", "I found no text to read"))
         if saltate:
-            ctx.avviso(f"{f.name}: pagine {', '.join(saltate)} non lette, sono scansioni e l'OCR non è installato. "
-                       "Rilancia l'installazione.")
+            ctx.avviso(t(f"{f.name}: pagine {', '.join(saltate)} non lette, sono scansioni e l'OCR non è installato. "
+                         "Rilancia l'installazione.",
+                         f"{f.name}: pages {', '.join(saltate)} not read, they are scans and OCR is not installed. "
+                         "Run the installer again."))
         out = nome_libero(f.parent, f.stem, ".txt")
         # utf-8-sig: accenti ed euro giusti anche nelle versioni meno recenti di Blocco note e in Word
         out.write_text(testo + "\n", encoding="utf-8-sig", errors="replace")
-        ctx.log(f"   Creato {out.name}")
+        ctx.log(t(f"   Creato {out.name}", f"   Created {out.name}"))
         if lette:
-            ctx.log("   Rileggi il testo: l'OCR può sbagliare qualche carattere.")
+            ctx.log(t("   Rileggi il testo: l'OCR può sbagliare qualche carattere.",
+                      "   Check the text: OCR can get some characters wrong."))
         creati.append(out)
     return creati
 
 
 STRUMENTO = Strumento(
-    nome="Foto e PDF in testo",
-    descrizione="Ricava il testo da foto, scansioni e PDF e lo salva in un file .txt",
+    nome=Doppia("Foto e PDF in testo", "Photos and PDF to text"),
+    descrizione=Doppia("Ricava il testo da foto, scansioni e PDF e lo salva in un file .txt",
+                       "Gets the text from photos, scans and PDFs and saves it in a .txt file"),
     estensioni=PDF | IMMAGINI,
     esegui=esegui,
-    nota="Ottieni solo il testo, da aprire con "
-         + ("Blocco note" if sys.platform == "win32" else "un editor di testo") + " e copiare dove vuoi. "
-         "Foto e scansioni vengono lette con l'OCR: rileggi sempre il risultato.",
+    nota=Doppia("Ottieni solo il testo, da aprire con "
+                + ("Blocco note" if sys.platform == "win32" else "un editor di testo") + " e copiare dove vuoi. "
+                "Foto e scansioni vengono lette con l'OCR: rileggi sempre il risultato.",
+                "You get the text only, to open with "
+                + ("Notepad" if sys.platform == "win32" else "a text editor") + " and copy wherever you like. "
+                "Photos and scans are read with OCR: always check the result."),
 )

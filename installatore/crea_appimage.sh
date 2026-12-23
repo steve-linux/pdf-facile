@@ -63,7 +63,8 @@ cat > "$APPDIR/pdf-facile.desktop" <<'FINE'
 [Desktop Entry]
 Type=Application
 Name=PDF Facile
-Comment=Strumenti PDF che restano sul tuo computer
+Comment=PDF tools that stay on your computer
+Comment[it]=Strumenti PDF che restano sul tuo computer
 Exec=AppRun %F
 Icon=pdf-facile
 Terminal=false

@@ -4,13 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF Facile: unisci, converti e correggi i PDF sul tuo computer</title>
-<meta name="description" content="Programma gratuito per Windows che unisce, converte, comprime e corregge i PDF. Funziona senza internet: i tuoi file restano sul tuo computer.">
+<meta name="description" content="Programma gratuito per Windows e Linux che unisce, converte, comprime e corregge i PDF. Funziona senza internet: i tuoi file restano sul tuo computer.">
 <meta name="theme-color" content="#d9000d">
 <link rel="canonical" href="https://pdffacile.netlify.app/">
+<link rel="alternate" hreflang="it" href="https://pdffacile.netlify.app/">
+<link rel="alternate" hreflang="en" href="https://pdffacile.netlify.app/en/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_GB">
 <meta property="og:title" content="PDF Facile">
-<meta property="og:description" content="Unisci, converti e correggi i PDF sul tuo computer, senza internet. Gratuito, per Windows.">
+<meta property="og:description" content="Unisci, converti e correggi i PDF sul tuo computer, senza internet. Gratuito, per Windows e Linux.">
 <meta property="og:url" content="https://pdffacile.netlify.app/">
 <meta property="og:image" content="https://pdffacile.netlify.app/img/anteprima.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -19,18 +22,20 @@
 <link rel="apple-touch-icon" href="/img/icona-180.png">
 <link rel="preload" href="/font/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/stile.css">
+<script src="/lingua.js"></script>
 </head>
 <body>
 <a class="salta" href="#contenuto">Vai al contenuto</a>
 
 <header>
-  <a class="marchio" href="/"><img src="/img/icona.png" alt="" width="40" height="40">PDF Facile</a>
+  <a class="marchio" href="/?it"><img src="/img/icona.png" alt="" width="40" height="40">PDF Facile</a>
   <nav aria-label="Sezioni">
     <a href="#strumenti">Strumenti</a>
     <a href="#come-si-usa">Come si usa</a>
     <a href="#domande">Domande</a>
     <a href="#scarica">Scarica</a>
   </nav>
+  <a class="lingua" href="/en/" lang="en" hreflang="en">English</a>
 </header>
 
 <main id="contenuto">
@@ -42,9 +47,10 @@
   <div class="testo">
     <h1>I tuoi PDF, sistemati sul tuo computer</h1>
     <p>PDF Facile unisce, converte, comprime e corregge i PDF. Funziona senza internet, quindi i tuoi documenti non vengono caricati da nessuna parte.</p>
-    <p class="scelte"><a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.1.0/Installa-PDF-Facile.exe">Scarica per Windows</a>
-    <a class="pulsante secondo" href="/app/">Usalo nel browser</a></p>
-    <p class="nota">Gratuito, per Windows 10 e 11 a 64 bit, circa 71 MB.<br>Se Windows mostra un avviso, <a href="#domande">ecco cosa fare</a>.<br>La versione per Linux è in arrivo.</p>
+    <p class="scelte"><a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.3.0/Installa-PDF-Facile.exe">Scarica per Windows</a>
+    <a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.3.0/PDF-Facile-x86_64.AppImage">Scarica per Linux</a>
+    <a class="pulsante secondo" href="/app/?it">Usalo nel browser</a></p>
+    <p class="nota">Gratuito. Per Windows 10 e 11 a 64 bit (71 MB) o Linux a 64 bit (155 MB).<br>Windows mostra un avviso, o il file per Linux non si apre? <a href="#domande">Ecco cosa fare</a>.</p>
   </div>
   <img class="finestra" src="/img/schermata-principale.png" width="900" height="640" alt="La schermata principale di PDF Facile, con un riquadro per ognuno dei 14 strumenti">
 </section>
@@ -102,6 +108,7 @@
       <li><strong>Premi Avvia.</strong> Quando compare il riquadro verde "Fatto!", il risultato è già salvato accanto ai file originali.</li>
     </ol>
     <p>I file originali non vengono mai modificati né sovrascritti.</p>
+    <p>Ogni strumento è spiegato passo passo nel <a href="/manuale/manuale-pdf-facile.pdf">manuale</a> (PDF, 24 pagine).</p>
   </div>
   <img src="/img/unisci-pdf.png" width="900" height="640" loading="lazy" alt="Lo strumento Unisci PDF a lavoro finito, con il riquadro verde Fatto! e i pulsanti per aprire il file o la cartella">
 </section>
@@ -114,16 +121,20 @@
       <p>Il file non ha una firma digitale a pagamento, quindi Windows non riconosce chi lo ha pubblicato. Se lo hai scaricato da questo sito, clicca <strong>Ulteriori informazioni</strong> e poi <strong>Esegui comunque</strong>.</p>
     </details>
     <details>
+      <summary>Come si apre il file per Linux?</summary>
+      <p>Fai clic destro sul file scaricato, scegli <strong>Proprietà</strong> e attiva <strong>Eseguibile come programma</strong> (il nome cambia un po' da un sistema all'altro). Poi aprilo con un doppio clic. Per ritrovarlo tra i tuoi programmi, premi <strong>Aggiungi al menu delle applicazioni</strong> in alto a destra.</p>
+    </details>
+    <details>
       <summary>Serve internet?</summary>
-      <p>Solo per scaricare il programma. L'installazione e tutti gli strumenti funzionano anche senza connessione.</p>
+      <p>Solo per scaricare il programma. Tutti gli strumenti funzionano anche senza connessione.</p>
     </details>
     <details>
       <summary>Posso usarlo senza installarlo, anche dal telefono?</summary>
-      <p>Sì, con la <a href="/app/">versione per il browser</a>: ha gli stessi strumenti e anche lì i file restano sul tuo dispositivo. La prima volta deve scaricare i suoi componenti, quindi serve la connessione. Per file molto grandi, o per lavorare senza internet, è meglio il programma.</p>
+      <p>Sì, con la <a href="/app/?it">versione per il browser</a>: ha gli stessi strumenti e anche lì i file restano sul tuo dispositivo. La prima volta deve scaricare i suoi componenti, quindi serve la connessione. Per file molto grandi, o per lavorare senza internet, è meglio il programma.</p>
     </details>
     <details>
       <summary>Serve la password di amministratore del computer?</summary>
-      <p>No. PDF Facile si installa solo per il tuo utente e non chiede permessi di amministratore.</p>
+      <p>No. Su Windows si installa solo per il tuo utente, su Linux non serve installarlo.</p>
     </details>
     <details>
       <summary>Legge anche scansioni e foto?</summary>
@@ -146,8 +157,9 @@
     <p>È gratuito e il suo codice è pubblico. Per usarlo non serve registrarsi.</p>
   </div>
   <div>
-    <a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.1.0/Installa-PDF-Facile.exe">Scarica per Windows</a>
-    <p class="nota">Windows 10 e 11 a 64 bit, circa 71 MB. Linux in arrivo.</p>
+    <p class="scelte"><a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.3.0/Installa-PDF-Facile.exe">Scarica per Windows</a>
+    <a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.3.0/PDF-Facile-x86_64.AppImage">Scarica per Linux</a></p>
+    <p class="nota">Windows 10 e 11 a 64 bit, 71 MB. Linux a 64 bit (x86_64), 155 MB.</p>
   </div>
 </section>
 </main>

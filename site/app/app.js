@@ -7,6 +7,31 @@ const MB = 1048576;
 let elenco;
 let chiudiSchermata = null;  // () => false se l'utente vuole restare
 
+/* ------------------------------------------------------------ lingua */
+/* Quella scelta l'ultima volta, o quella della pagina di partenza (/app/?en), o quella del browser. */
+function linguaIniziale() {
+  const chiesta = new URLSearchParams(location.search);
+  if (chiesta.has("en")) return "en";
+  if (chiesta.has("it")) return "it";
+  try {
+    const scelta = localStorage.getItem("lingua");
+    if (scelta === "it" || scelta === "en") return scelta;
+  } catch {}  // il browser può vietare di ricordare
+  return /^it\b/i.test(navigator.language || "it") ? "it" : "en";
+}
+let LINGUA = linguaIniziale();
+document.documentElement.lang = LINGUA;  // la parte fissa della pagina è in tutte e due, vedi app.css
+/* Come in app/lingua.py: ogni scritta sta nel codice nelle due lingue. */
+const t = (italiano, inglese) => (LINGUA === "en" ? inglese : italiano);
+const mostra = (coppia) => t(...coppia);  // le scritte di elenco.json
+document.getElementById("lingua").addEventListener("click", () => {
+  LINGUA = LINGUA === "en" ? "it" : "en";
+  document.documentElement.lang = LINGUA;
+  try { localStorage.setItem("lingua", LINGUA); } catch {}
+  if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+  if (elenco) mostraHome();
+});
+
 /* ------------------------------------------------------------ piccoli aiuti */
 function el(nome, attributi = {}, ...figli) {
   const [tag, ...classi] = nome.split(".");
@@ -22,13 +47,13 @@ function el(nome, attributi = {}, ...figli) {
 }
 const pulsante = (testo, onclick, classe = "secondario", altro = {}) =>
   el(`button.${classe}`, { type: "button", onclick, ...altro }, testo);
-const quanti = (n, uno, tanti) => `${n} ${n === 1 ? uno : tanti}`;
+const quanti = (n, uno, tanti, inglese) => `${n} ${t(n === 1 ? uno : tanti, inglese + (n === 1 ? "" : "s"))}`;
 const estensione = (nome) => (nome.match(/\.[^.]+$/)?.[0] || "").toLowerCase();
-const naturale = new Intl.Collator("it", { numeric: true, sensitivity: "base" });
+const naturale = new Intl.Collator(LINGUA, { numeric: true, sensitivity: "base" });
 function peso(byte) {
-  if (byte < 1024) return `${byte} byte`;
+  if (byte < 1024) return quanti(byte, "byte", "byte", "byte");
   const [v, u] = byte < MB ? [byte / 1024, "KB"] : [byte / MB, "MB"];
-  return `${v.toLocaleString("it", { maximumFractionDigits: 1 })} ${u}`;
+  return `${v.toLocaleString(LINGUA, { maximumFractionDigits: 1 })} ${u}`;
 }
 
 /* ------------------------------------------------------------ motore */
@@ -66,7 +91,7 @@ const motore = {
     return new Promise((risolvi, rifiuta) => {
       const id = ++this.prossima;
       this.richieste.set(id, { risolvi: (v) => { this.partito = true; risolvi(v); }, rifiuta });
-      this.worker.postMessage({ id, azione, ...dati });
+      this.worker.postMessage({ id, azione, lingua: LINGUA, ...dati });
     });
   },
 
@@ -81,26 +106,28 @@ const motore = {
 
 function spiega(errore) {
   if (errore.tipo === "memoria") {
-    return "Il file è troppo grande per la memoria di questo dispositivo. " + (TELEFONO
-      ? "Prova con meno pagine per volta, oppure da un computer." : "Prova con meno pagine per volta, o con il programma per computer.");
+    return t("Il file è troppo grande per la memoria di questo dispositivo. ", "The file is too large for this device's memory. ") + (TELEFONO
+      ? t("Prova con meno pagine per volta, oppure da un computer.", "Try fewer pages at a time, or use a computer.")
+      : t("Prova con meno pagine per volta, o con il programma per computer.", "Try fewer pages at a time, or use the desktop program."));
   }
-  if (errore.tipo === "rete") return "Non riesco a scaricare i componenti: controlla la connessione e riprova.";
-  if (errore.tipo === "avvio") return "Questo browser non riesce ad avviare PDF Facile. Aggiornalo, oppure prova con un altro.";
+  if (errore.tipo === "rete") return t("Non riesco a scaricare i componenti: controlla la connessione e riprova.", "I can't download the components: check your connection and try again.");
+  if (errore.tipo === "avvio") return t("Questo browser non riesce ad avviare PDF Facile. Aggiornalo, oppure prova con un altro.", "This browser can't start PDF Facile. Update it, or try another one.");
   if (errore.tipo) {
     console.error(errore);
-    return "Si è verificato un errore imprevisto. Ricarica la pagina e riprova.";
+    return t("Si è verificato un errore imprevisto. Ricarica la pagina e riprova.", "Something unexpected went wrong. Reload the page and try again.");
   }
   return errore.message;
 }
 
 /* ------------------------------------------------------------ pagina iniziale */
 function mostraHome() {
-  document.title = "PDF Facile nel browser";
+  document.title = t("PDF Facile nel browser", "PDF Facile in your browser");
+  document.body.classList.remove("strumento");
   contenuto.replaceChildren(
-    el("h1", {}, "Cosa vuoi fare?"),
-    el("p.sotto", {}, "I file restano sul tuo dispositivo, niente viene caricato su internet."),
+    el("h1", {}, t("Cosa vuoi fare?", "What do you want to do?")),
+    el("p.sotto", {}, t("I file restano sul tuo dispositivo, niente viene caricato su internet.", "Your files stay on your device, nothing is uploaded.")),
     el("ul.griglia", {}, ...elenco.strumenti.map((s) =>
-      el("li", {}, el("a.riquadro", { href: `#${s.chiave}` }, el("strong", {}, s.nome), el("span", {}, s.descrizione))))));
+      el("li", {}, el("a.riquadro", { href: `#${s.chiave}` }, el("strong", {}, mostra(s.nome)), el("span", {}, mostra(s.descrizione)))))));
 }
 
 /* Quanto resta da scaricare la prima volta, in MB. Poi il browser tiene tutto. */
@@ -111,9 +138,9 @@ function daScaricare(...gruppi) {
 
 function testata(s) {
   return [
-    el("a.indietro", { href: "#" }, "← Tutti gli strumenti"),
-    el("h1", {}, s.nome),
-    el("p.sotto", {}, s.descrizione),
+    el("a.indietro", { href: "#" }, t("← Tutti gli strumenti", "← All tools")),
+    el("h1", {}, mostra(s.nome)),
+    el("p.sotto", {}, mostra(s.descrizione)),
   ];
 }
 
@@ -170,13 +197,17 @@ function riquadroEsito(esito, titolo, dettagli, creati, altri) {
       ...dettagli.filter(Boolean).map((d) => el("p", {}, d)),
       !primo && creati.length ? el("ul.risultati", {}, ...creati.map((c) =>
         el("li", {}, el("span", {}, c.nome), el("small", {}, peso(c.dati.size)),
-          pulsante("Scarica", () => scarica(c), "secondario", { ariaLabel: `Scarica ${c.nome}` })))) : null,
+          pulsante(t("Scarica", "Download"), () => scarica(c), "secondario", { ariaLabel: `${t("Scarica", "Download")} ${c.nome}` })))) : null,
       el("div.fila", {},
-        primo && pulsante("Scarica il file", () => scarica(creati[0]), "principale"),
-        condivisibili && pulsante("Condividi", () => navigator.share({ files: file }).catch(() => {})),
+        primo && pulsante(t("Scarica il file", "Download file"), () => scarica(creati[0]), "principale"),
+        condivisibili && pulsante(t("Condividi", "Share"), () => navigator.share({ files: file }).catch(() => {})),
         ...altri)));
 }
 
+const scarico = ({ arrivati, attesi }) => {
+  const [fatti, tutti] = [arrivati, attesi].map((b) => Math.round(b / 1e6));
+  return t(`Scarico i componenti: ${fatti} MB di ${tutti}. Serve solo la prima volta.`, `Downloading components: ${fatti} of ${tutti} MB. Only needed the first time.`);
+};
 const nomeEPeso = (c) => `${c.nome} (${peso(c.dati.size)})`;
 
 /* ------------------------------------------------------------ strumento con elenco di file e Avvia */
@@ -192,48 +223,50 @@ function mostraStrumento(s) {
   const scegli = sceltaFile(s, aggiungi);
   const lista = el("ol.elenco", {});
   const zona = el("div.zona", {},
-    el("p", {}, TELEFONO ? "Scegli i file dal telefono" : "Trascina qui i file, oppure"),
-    pulsante("Aggiungi file", () => scegli.click(), "principale"));
+    el("p", {}, TELEFONO ? t("Scegli i file dal telefono", "Choose files from your phone") : t("Trascina qui i file, oppure", "Drag files here, or")),
+    pulsante(t("Aggiungi file", "Add files"), () => scegli.click(), "principale"));
   const comandi = el("div.fila.comandi", {},
-    pulsante("Aggiungi file", () => scegli.click()),
-    s.ordinabile && pulsante("Ordina per nome", () => { file.sort((a, b) => naturale.compare(a.name, b.name)); cambiato(); }),
-    pulsante("Svuota", () => { file = []; cambiato(); }));
+    pulsante(t("Aggiungi file", "Add files"), () => scegli.click()),
+    s.ordinabile && pulsante(t("Ordina per nome", "Sort by name"), () => { file.sort((a, b) => naturale.compare(a.name, b.name)); cambiato(); }),
+    pulsante(t("Svuota", "Clear"), () => { file = []; cambiato(); }));
   const avvisoFile = el("p.nota.attenzione", { hidden: true });
-  const opzioni = el("fieldset.opzioni", {}, el("legend", {}, s.opzioni.length ? "Opzioni" : "Da sapere"),
+  const opzioni = el("fieldset.opzioni", {}, el("legend", {}, s.opzioni.length ? t("Opzioni", "Options") : t("Da sapere", "Good to know")),
     ...s.opzioni.map(campo));
   if (s.opzioni.some((o) => o.segreto)) {
     opzioni.append(el("label.spunta", {}, el("input", {
       type: "checkbox",
       onchange() { for (const i of opzioni.querySelectorAll("[data-segreto]")) i.type = this.checked ? "text" : "password"; },
-    }), "Mostra password"));
+    }), t("Mostra password", "Show password")));
   }
-  if (s.ordinabile) opzioni.append(el("p.nota", {}, "L'ordine dell'elenco è l'ordine nel risultato: usa ▲ ▼ per cambiarlo."));
-  if (s.nota) opzioni.append(el("p.nota", {}, s.nota));
-  opzioni.append(el("p.nota", {}, "I file originali non vengono mai modificati."));
+  if (s.ordinabile) opzioni.append(el("p.nota", {}, t("L'ordine dell'elenco è l'ordine nel risultato: usa ▲ ▼ per cambiarlo.", "The order of the list is the order in the result: use ▲ ▼ to change it.")));
+  if (mostra(s.nota)) opzioni.append(el("p.nota", {}, mostra(s.nota)));
+  opzioni.append(el("p.nota", {}, t("I file originali non vengono mai modificati.", "The original files are never changed.")));
   if (TELEFONO && PESANTI[s.chiave]) {
-    opzioni.append(el("p.nota.attenzione", {}, "Sul telefono può essere lento, soprattutto con foto e scansioni. " +
-      `La prima volta scarica fino a ${daScaricare("base", "ocr", ...PESANTI[s.chiave])} MB: meglio con il Wi-Fi.`));
+    opzioni.append(el("p.nota.attenzione", {}, t("Sul telefono può essere lento, soprattutto con foto e scansioni. ", "It can be slow on a phone, especially with photos and scans. ") +
+      t("La prima volta scarica fino a # MB: meglio con il Wi-Fi.", "The first time it downloads up to # MB: better on Wi-Fi.")
+        .replace("#", daScaricare("base", "ocr", ...PESANTI[s.chiave]))));
   }
   const registro = el("div.registro", { hidden: true });
   const azioni = el("div.azioni", {});
 
   contenuto.replaceChildren(...testata(s),
-    el("div.lavoro", {}, el("section", { ariaLabel: "File" }, scegli, zona, lista, comandi, avvisoFile), opzioni),
+    el("div.lavoro", {}, el("section", { ariaLabel: t("File", "Files") }, scegli, zona, lista, comandi, avvisoFile), opzioni),
     registro, azioni);
 
   function campo(o) {
     const id = `o-${o.chiave}`;
     const cambia = function () { valori[o.chiave] = this.value; tornaPronto(); };
     const c = o.scelte
-      ? el("select", { id, onchange: cambia }, ...o.scelte.map((v) => el("option", { selected: v === o.predefinito }, v)))
+      ? el("select", { id, onchange: cambia }, ...o.scelte.map((v) => el("option", { value: v[0], selected: v[0] === o.predefinito }, mostra(v))))
       : el("input", {
         id, type: o.segreto ? "password" : "text", value: o.predefinito, autocomplete: o.segreto ? "new-password" : "off",
         oninput: cambia, onkeydown: (e) => { if (e.key === "Enter") avvia(); },
       });
     if (o.segreto) c.dataset.segreto = "";
-    if (o.aiuto) c.setAttribute("aria-describedby", `${id}-aiuto`);
-    return el("div.campo", {}, el("label", { htmlFor: id }, o.etichetta), c,
-      o.aiuto && el("small", { id: `${id}-aiuto` }, o.aiuto));
+    const aiuto = mostra(o.aiuto);
+    if (aiuto) c.setAttribute("aria-describedby", `${id}-aiuto`);
+    return el("div.campo", {}, el("label", { htmlFor: id }, mostra(o.etichetta)), c,
+      aiuto && el("small", { id: `${id}-aiuto` }, aiuto));
   }
 
   function aggiungi(nuovi) {
@@ -244,8 +277,8 @@ function mostraStrumento(s) {
     if (daSostituire && buoni.length) file = [];  // quelli di prima sono già fatti
     const uguale = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
     file.push(...buoni.filter((b) => !file.some((f) => uguale(f, b))));
-    ignorati = scartati.length ? `Non adatti a questo strumento: ${scartati.map((f) => f.name).join(", ")}. ` +
-      `Qui servono file ${s.estensioni.length === 1 ? "PDF" : s.estensioni.map((e) => e.slice(1).toUpperCase()).join(", ")}.` : "";
+    ignorati = scartati.length ? `${t("Non adatti a questo strumento", "This tool can't use")}: ${scartati.map((f) => f.name).join(", ")}. ` +
+      `${t("Qui servono file", "Accepted types:")} ${s.estensioni.length === 1 ? "PDF" : s.estensioni.map((e) => e.slice(1).toUpperCase()).join(", ")}.` : "";
     cambiato();
   }
 
@@ -255,14 +288,14 @@ function mostraStrumento(s) {
     lista.classList.toggle("numeri", s.ordinabile);
     lista.replaceChildren(...file.map((f, i) => el("li", {},
       el("span.nome", {}, f.name), el("small", {}, peso(f.size)),
-      s.ordinabile && file.length > 1 && pulsante("▲", () => sposta(i, -1), "icona", { disabled: !i, ariaLabel: `Sposta su ${f.name}` }),
-      s.ordinabile && file.length > 1 && pulsante("▼", () => sposta(i, 1), "icona", { disabled: i === file.length - 1, ariaLabel: `Sposta giù ${f.name}` }),
-      pulsante("✕", () => { file.splice(i, 1); cambiato(); }, "icona", { ariaLabel: `Togli ${f.name}` }))));
+      s.ordinabile && file.length > 1 && pulsante("▲", () => sposta(i, -1), "icona", { disabled: !i, ariaLabel: `${t("Sposta su", "Move up")} ${f.name}` }),
+      s.ordinabile && file.length > 1 && pulsante("▼", () => sposta(i, 1), "icona", { disabled: i === file.length - 1, ariaLabel: `${t("Sposta giù", "Move down")} ${f.name}` }),
+      pulsante("✕", () => { file.splice(i, 1); cambiato(); }, "icona", { ariaLabel: `${t("Togli", "Remove")} ${f.name}` }))));
     const totale = file.reduce((t, f) => t + f.size, 0);
     const troppo = totale > (TELEFONO ? 40 : 300) * MB;
-    avvisoFile.textContent = [ignorati, troppo && `Sono ${peso(totale)}: ${TELEFONO
-      ? "il telefono potrebbe non avere abbastanza memoria. Se non riesce, prova da un computer."
-      : "il browser potrebbe non avere abbastanza memoria. Se non riesce, usa il programma per computer."}`].filter(Boolean).join(" ");
+    avvisoFile.textContent = [ignorati, troppo && `${t("Sono", "Total size")} ${peso(totale)}: ${TELEFONO
+      ? t("il telefono potrebbe non avere abbastanza memoria. Se non riesce, prova da un computer.", "your phone may not have enough memory. If it fails, try on a computer.")
+      : t("il browser potrebbe non avere abbastanza memoria. Se non riesce, usa il programma per computer.", "your browser may not have enough memory. If it fails, use the desktop program.")}`].filter(Boolean).join(" ");
     avvisoFile.hidden = !avvisoFile.textContent;
     tornaPronto();
   }
@@ -286,10 +319,10 @@ function mostraStrumento(s) {
     registro.hidden = true;
     registro.replaceChildren();
     const mancano = s.minimo - file.length;
-    const guida = mancano <= 0 ? `${quanti(file.length, "file pronto", "file pronti")}: premi Avvia.`
-      : file.length ? `Aggiungi ancora ${mancano} file per iniziare.`
-        : s.minimo === 1 ? "Per iniziare aggiungi almeno un file." : `Per iniziare aggiungi almeno ${s.minimo} file.`;
-    azioni.replaceChildren(el("p.guida", { role: "status" }, guida), pulsante("Avvia", avvia, "principale", { disabled: mancano > 0 }));
+    const guida = mancano <= 0 ? quanti(file.length, "file pronto", "file pronti", "file") + t(": premi Avvia.", " ready: press Start.")
+      : file.length ? t(`Aggiungi ancora ${mancano} file per iniziare.`, `Add ${quanti(mancano, "", "", "more file")} to start.`)
+        : s.minimo === 1 ? t("Per iniziare aggiungi almeno un file.", "To start, add at least one file.") : t(`Per iniziare aggiungi almeno ${s.minimo} file.`, `To start, add at least ${s.minimo} files.`);
+    azioni.replaceChildren(el("p.guida", { role: "status" }, guida), pulsante(t("Avvia", "Start"), avvia, "principale", { disabled: mancano > 0 }));
   }
 
   async function avvia() {
@@ -297,9 +330,9 @@ function mostraStrumento(s) {
     stato = "lavoro";
     registro.hidden = true;
     registro.replaceChildren();
-    const guida = el("p.guida", { role: "status" }, "Sto lavorando, attendi...");
+    const guida = el("p.guida", { role: "status" }, t("Sto lavorando, attendi...", "Working, please wait..."));
     const barra = el("progress", { max: 1, ariaLabel: "Avanzamento" });
-    azioni.replaceChildren(el("div.avanza", {}, guida, barra), pulsante("Ferma", () => motore.spegni(), "ferma"));
+    azioni.replaceChildren(el("div.avanza", {}, guida, barra), pulsante(t("Ferma", "Stop"), () => motore.spegni(), "ferma"));
     const spenti = [...contenuto.querySelectorAll(".lavoro button, .lavoro input, .lavoro select")].filter((e) => !e.disabled);
     for (const e of spenti) e.disabled = true;
 
@@ -308,13 +341,14 @@ function mostraStrumento(s) {
     const creati = [], errori = [], avvisi = [];
     let fermato = false;
     for (const [i, gruppo] of gruppi.entries()) {
-      const cosa = gruppi.length > 1 ? `Sto lavorando sul file ${i + 1} di ${gruppi.length}...` : "Sto lavorando, attendi...";
+      const cosa = gruppi.length > 1 ? t(`Sto lavorando sul file ${i + 1} di ${gruppi.length}...`, `Working on file ${i + 1} of ${gruppi.length}...`)
+        : t("Sto lavorando, attendi...", "Working, please wait...");
       motore.ascolta = (evento, dato) => {
         if (evento === "carico" && dato.arrivati < dato.attesi) {
-          guida.textContent = `Scarico i componenti: ${Math.round(dato.arrivati / 1e6)} MB di ${Math.round(dato.attesi / 1e6)}. Serve solo la prima volta.`;
+          guida.textContent = scarico(dato);
           barra.value = dato.arrivati / dato.attesi;
         } else if (evento === "carico") {
-          guida.textContent = "Preparo lo strumento...";
+          guida.textContent = t("Preparo lo strumento...", "Preparing the tool...");
           barra.removeAttribute("value");
         } else if (evento === "inizio") {
           guida.textContent = cosa;
@@ -338,7 +372,7 @@ function mostraStrumento(s) {
         }
         const nome = s.ordinabile || gruppi.length === 1 ? "" : `${gruppo[0].name}: `;
         errori.push(nome + spiega(e));
-        if (gruppi.length > 1) scrivi(`Errore con ${errori.at(-1)}`);
+        if (gruppi.length > 1) scrivi(`${t("Errore con", "Error with")} ${errori.at(-1)}`);
         if (e.tipo === "rete" || e.tipo === "avvio") break;
       }
     }
@@ -351,23 +385,24 @@ function mostraStrumento(s) {
   function finito(creati, errori, avvisi, fermato) {
     stato = "finito";
     const problemi = [...errori, ...avvisi];
-    const problema = problemi.length > 1 ? `${problemi[0]} (e altri ${problemi.length - 1}, vedi sopra)` : problemi[0];
-    const pronti = creati.length === 1 ? nomeEPeso(creati[0]) : creati.length ? `${creati.length} file pronti da scaricare` : "";
-    const riprova = pulsante("Riprova", avvia);
-    const altri = pulsante("Lavora su altri file", () => { file = []; cambiato(); });
+    const problema = problemi.length > 1 ? `${problemi[0]} (${t("e altri", "and")} ${problemi.length - 1}${t(", vedi sopra", " more, see above")})` : problemi[0];
+    const pronti = creati.length === 1 ? nomeEPeso(creati[0]) : creati.length ? t(`${creati.length} file pronti da scaricare`, `${creati.length} files ready to download`) : "";
+    const riprova = pulsante(t("Riprova", "Try again"), avvia);
+    const altri = pulsante(t("Lavora su altri file", "Work on other files"), () => { file = []; cambiato(); });
     let esito;
     if (fermato) {
-      esito = ["neutro", "Operazione fermata", [creati.length ? `Prima di fermarmi ho creato: ${pronti}` : "Non è stato creato nessun file."], [riprova, altri]];
+      esito = ["neutro", t("Operazione fermata", "Stopped"), [creati.length ? `${t("Prima di fermarmi ho creato", "Created before stopping")}: ${pronti}` : t("Non è stato creato nessun file.", "No files were created.")], [riprova, altri]];
     } else if (errori.length && !creati.length) {
-      esito = ["errore", "Operazione non riuscita", [problema], [riprova, altri]];
+      esito = ["errore", t("Operazione non riuscita", "It didn't work"), [problema], [riprova, altri]];
     } else if (problemi.length) {
-      const titolo = errori.length ? `Finito, ma ${quanti(errori.length, "file non è riuscito", "file non sono riusciti")}` : "Finito, con qualche avviso";
+      const titolo = errori.length ? t("Finito, ma ", "Finished, but ") + quanti(errori.length, "file non è riuscito", "file non sono riusciti", "file") + t("", " failed")
+        : t("Finito, con qualche avviso", "Finished, with some warnings");
       esito = ["avviso", titolo, [problema, pronti], [altri]];
     } else if (creati.length) {
-      esito = ["ok", "Fatto!", [pronti], [altri]];
+      esito = ["ok", t("Fatto!", "Done!"), [pronti], [altri]];
       daSostituire = !s.ordinabile;
     } else {
-      esito = ["neutro", "Finito: non c'era niente da cambiare", ["I file vanno già bene così, non ne ho creati di nuovi."], [altri]];
+      esito = ["neutro", t("Finito: non c'era niente da cambiare", "Finished: there was nothing to change"), [t("I file vanno già bene così, non ne ho creati di nuovi.", "The files are already fine, so I didn't create new ones.")], [altri]];
       daSostituire = !s.ordinabile;
     }
     const riquadro = riquadroEsito(esito[0], esito[1], esito[2], creati, esito[3]);
@@ -378,7 +413,7 @@ function mostraStrumento(s) {
 
   riceviFile = aggiungi;
   chiudiSchermata = () => {
-    if (stato === "lavoro" && !confirm("Il lavoro non è ancora finito. Vuoi lasciarlo?")) return false;
+    if (stato === "lavoro" && !confirm(t("Il lavoro non è ancora finito. Vuoi lasciarlo?", "The work isn't finished yet. Leave anyway?"))) return false;
     if (stato === "lavoro") motore.spegni();
     return true;
   };
@@ -390,7 +425,7 @@ function mostraStrumento(s) {
 
 /* ------------------------------------------------------------ "Correggi testo" */
 function mostraCorreggi(s) {
-  const AIUTO = `${TELEFONO ? "Tocca" : "Clicca"} la parola da correggere.`;
+  const AIUTO = TELEFONO ? t("Tocca la parola da correggere.", "Tap the word to change.") : t("Clicca la parola da correggere.", "Click the word to change.");
   let doc = null;        // {nome, pagine, fatte, daSalvare}
   let n = 0, zoom = 1;
   let vista = null;      // l'ultima pagina disegnata
@@ -405,25 +440,28 @@ function mostraCorreggi(s) {
     doc = null;
     contenuto.classList.remove("aperto");
     corpo.replaceChildren(
-      el("div.zona.grande", {}, el("p", {}, TELEFONO ? "Scegli il PDF dal telefono" : "Trascina qui un PDF, oppure"),
-        pulsante("Scegli il PDF", () => scegli.click(), "principale")),
-      el("p.nota", {}, "Va bene per piccole correzioni: una data, un nome, un importo. L'originale non viene mai modificato."));
-    if (errore) corpo.prepend(riquadroEsito("errore", "Non riesco ad aprire il PDF", [errore], [], []));
+      el("div.zona.grande", {}, el("p", {}, TELEFONO ? t("Scegli il PDF dal telefono", "Choose the PDF from your phone") : t("Trascina qui un PDF, oppure", "Drag a PDF here, or")),
+        pulsante(t("Scegli il PDF", "Choose the PDF"), () => scegli.click(), "principale")),
+      el("p.nota", {}, t("Va bene per piccole correzioni: una data, un nome, un importo. L'originale non viene mai modificato.", "Good for small changes: a date, a name, an amount. The original is never changed.")));
+    if (errore) corpo.prepend(riquadroEsito("errore", t("Non riesco ad aprire il PDF", "I can't open the PDF"), [errore], [], []));
   }
 
-  const vaBene = () => !doc?.daSalvare || confirm("Ci sono correzioni non ancora salvate. Vuoi abbandonarle?");
+  const vaBene = () => !doc?.daSalvare || confirm(t("Ci sono correzioni non ancora salvate. Vuoi abbandonarle?", "Some changes aren't saved yet. Discard them?"));
 
   async function apri(file) {
     const pdf = file.find((f) => estensione(f.name) === ".pdf");
-    if (!pdf) return doc ? guida("Qui serve un file PDF.", true) : inizio("Qui serve un file PDF.");
+    if (!pdf) {
+      const serve = t("Qui serve un file PDF.", "You need a PDF file here.");
+      return doc ? guida(serve, true) : inizio(serve);
+    }
     if (occupato || !vaBene()) return;
-    const testo = el("p.guida", { role: "status" }, "Apro il PDF...");
+    const testo = el("p.guida", { role: "status" }, t("Apro il PDF...", "Opening the PDF..."));
     const barra = el("progress", { max: 1, ariaLabel: "Avanzamento" });
     corpo.replaceChildren(el("div.zona.grande", {}, el("div.avanza", {}, testo, barra)));
     motore.ascolta = (evento, dato) => {
       if (evento !== "carico") return;
       const manca = dato.arrivati < dato.attesi;
-      testo.textContent = manca ? `Scarico i componenti: ${Math.round(dato.arrivati / 1e6)} MB di ${Math.round(dato.attesi / 1e6)}. Serve solo la prima volta.` : "Apro il PDF...";
+      testo.textContent = manca ? scarico(dato) : t("Apro il PDF...", "Opening the PDF...");
       if (manca) barra.value = dato.arrivati / dato.attesi;
       else barra.removeAttribute("value");
     };
@@ -439,8 +477,8 @@ function mostraCorreggi(s) {
       costruisci();
       occupato = false;
       await disegna();
-      if (esito.firmato) guida(`Questo PDF ha una firma digitale: nella copia corretta la firma non sarà più valida. ${AIUTO}`, true);
-      else if (file.length > 1) guida(`Si corregge un PDF alla volta: ho aperto ${pdf.name}. ${AIUTO}`, true);
+      if (esito.firmato) guida(`${t("Questo PDF ha una firma digitale: nella copia corretta la firma non sarà più valida.", "This PDF is digitally signed: the signature won't be valid in the edited copy.")} ${AIUTO}`, true);
+      else if (file.length > 1) guida(`${t("Si corregge un PDF alla volta: ho aperto", "You can edit one PDF at a time: I opened")} ${pdf.name}. ${AIUTO}`, true);
     } catch (e) {
       if (!(e instanceof Fermato)) inizio(spiega(e));
     } finally {
@@ -452,21 +490,21 @@ function mostraCorreggi(s) {
   let tela, sopra, cornice, dove, indietro, avanti, pannello, azioni;
   function costruisci() {
     contenuto.classList.add("aperto");
-    tela = el("canvas", { role: "img", ariaLabel: "Pagina del PDF" });
+    tela = el("canvas", { role: "img", ariaLabel: t("Pagina del PDF", "PDF page") });
     sopra = el("div.righe", {});
     cornice = el("div.pagina", {}, el("div.foglio", {}, tela, sopra));
-    indietro = pulsante("◀", () => vai(n - 1), "icona", { ariaLabel: "Pagina precedente" });
-    avanti = pulsante("▶", () => vai(n + 1), "icona", { ariaLabel: "Pagina successiva" });
+    indietro = pulsante("◀", () => vai(n - 1), "icona", { ariaLabel: t("Pagina precedente", "Previous page") });
+    avanti = pulsante("▶", () => vai(n + 1), "icona", { ariaLabel: t("Pagina successiva", "Next page") });
     dove = el("span", {});
     pannello = el("div.pannello", {});
     azioni = el("div.azioni", {});
     corpo.replaceChildren(
       el("div.fila.barra", {},
         doc.pagine > 1 && el("div.fila", {}, indietro, dove, avanti),
-        el("div.fila", {}, pulsante("−", () => ingrandisci(1 / 1.35), "icona", { ariaLabel: "Rimpicciolisci" }),
-          pulsante("+", () => ingrandisci(1.35), "icona", { ariaLabel: "Ingrandisci" })),
+        el("div.fila", {}, pulsante("−", () => ingrandisci(1 / 1.35), "icona", { ariaLabel: t("Rimpicciolisci", "Zoom out") }),
+          pulsante("+", () => ingrandisci(1.35), "icona", { ariaLabel: t("Ingrandisci", "Zoom in") })),
         el("small.nome", {}, doc.nome),
-        pulsante("Altro PDF", () => scegli.click())),
+        pulsante(t("Altro PDF", "Other PDF"), () => scegli.click())),
       cornice, el("div.fondo", {}, pannello, azioni));
     guida(AIUTO);
     mostraSalva();
@@ -487,20 +525,21 @@ function mostraCorreggi(s) {
     const perc = (v, tot) => `${(v / tot) * 100}%`;
     sopra.replaceChildren(...vista.righe.map((r, i) => {
       const [x0, y0, x1, y1] = r.area;
-      const b = el("button.riga", { type: "button", ariaLabel: `Correggi: ${r.testo}`, onclick: (e) => scegliRiga(i, e) });
+      const b = el("button.riga", { type: "button", ariaLabel: `${t("Correggi", "Edit")}: ${r.testo}`, onclick: (e) => scegliRiga(i, e) });
       Object.assign(b.style, {
         left: perc(x0, vista.larghezza), top: perc(y0, vista.altezza),
         width: perc(x1 - x0, vista.larghezza), height: perc(y1 - y0, vista.altezza),
       });
       return b;
     }));
-    dove.textContent = `Pagina ${n + 1} di ${doc.pagine}`;
+    dove.textContent = t(`Pagina ${n + 1} di ${doc.pagine}`, `Page ${n + 1} of ${doc.pagine}`);
     indietro.disabled = !n;
     avanti.disabled = n === doc.pagine - 1;
     if (scelta != null) sopra.children[scelta]?.classList.add("scelta");
     else if (!vista.righe.length) {
-      guida(vista.scansione ? 'Questa pagina è una scansione o un\'immagine: qui il testo non si può correggere. Puoi usare "PDF in Word".'
-        : "In questa pagina non c'è testo da correggere.");
+      guida(vista.scansione ? t('Questa pagina è una scansione o un\'immagine: qui il testo non si può correggere. Puoi usare "PDF in Word".',
+        'This page is a scan or an image: its text can\'t be edited here. You can use "PDF to Word".')
+        : t("In questa pagina non c'è testo da correggere.", "There is no text to edit on this page."));
     }
   }
 
@@ -587,8 +626,8 @@ function mostraCorreggi(s) {
       },
     });
     pannello.replaceChildren(
-      el("label", { htmlFor: "nuovo-testo" }, "Riscrivi il testo e premi Correggi:"),
-      el("div.fila", {}, campo, pulsante("Correggi", applica, "principale"), pulsante("Lascia com'era", lascia)),
+      el("label", { htmlFor: "nuovo-testo" }, t("Riscrivi il testo e premi Correggi:", "Rewrite the text and press Replace:")),
+      el("div.fila", {}, campo, pulsante(t("Correggi", "Replace"), applica, "principale"), pulsante(t("Lascia com'era", "Leave as it was"), lascia)),
       errore ? el("p.errore", { role: "alert" }, errore) : "");
     campo.focus({ preventScroll: true });
     if (parola != null) {
@@ -625,7 +664,8 @@ function mostraCorreggi(s) {
       await disegna();
       mostraSalva();
     }
-    guida([cambiato && "Corretto.", ...esito.avvisi, `${TELEFONO ? "Tocca" : "Clicca"} un'altra parola per continuare.`].filter(Boolean).join(" "));
+    guida([cambiato && t("Corretto.", "Replaced."), ...esito.avvisi, TELEFONO
+      ? t("Tocca un'altra parola per continuare.", "Tap another word to continue.") : t("Clicca un'altra parola per continuare.", "Click another word to continue.")].filter(Boolean).join(" "));
     return true;
   }
 
@@ -635,17 +675,17 @@ function mostraCorreggi(s) {
     doc.fatte = esito.fatte;
     doc.daSalvare = esito.fatte > 0;
     scelta = null;
-    guida(`Ultima correzione annullata. ${AIUTO}`);
+    guida(`${t("Ultima correzione annullata.", "Last change undone.")} ${AIUTO}`);
     await disegna();
     mostraSalva();
   });
 
   function mostraSalva() {
-    const testo = !doc.fatte ? "Nessuna correzione, per ora."
-      : quanti(doc.fatte, "correzione", "correzioni") + (doc.daSalvare ? "" : " (già salvate)");
+    const testo = !doc.fatte ? t("Nessuna correzione, per ora.", "No changes yet.")
+      : quanti(doc.fatte, "correzione", "correzioni", "change") + (doc.daSalvare ? "" : t(" (già salvate)", " (already saved)"));
     azioni.replaceChildren(el("p.guida", {}, testo),
-      doc.fatte ? pulsante("Annulla l'ultima", annulla) : "",
-      pulsante("Salva una copia", salva, "principale", { disabled: !doc.daSalvare }));
+      doc.fatte ? pulsante(t("Annulla l'ultima", "Undo last"), annulla) : "",
+      pulsante(t("Salva una copia", "Save a copy"), salva, "principale", { disabled: !doc.daSalvare }));
   }
 
   const salva = () => lavora(async () => {
@@ -653,13 +693,13 @@ function mostraCorreggi(s) {
     lascia();
     const esito = await motore.chiedi("salva");
     if (esito.errore) {
-      azioni.replaceChildren(riquadroEsito("errore", "Copia non salvata", [esito.errore], [], [pulsante("Riprova", salva)]));
+      azioni.replaceChildren(riquadroEsito("errore", t("Copia non salvata", "Copy not saved"), [esito.errore], [], [pulsante(t("Riprova", "Try again"), salva)]));
       return;
     }
     doc.daSalvare = false;
-    guida(`Puoi continuare a correggere: ${TELEFONO ? "tocca" : "clicca"} un'altra parola.`);
-    const riquadro = riquadroEsito("ok", "Fatto!", [nomeEPeso(esito.creati[0])], esito.creati,
-      [pulsante("Correggi un altro PDF", () => scegli.click())]);
+    guida(`${t("Puoi continuare a correggere:", "You can keep editing:")} ${TELEFONO ? t("tocca", "tap") : t("clicca", "click")} ${t("un'altra parola", "another word")}.`);
+    const riquadro = riquadroEsito("ok", t("Fatto!", "Done!"), [nomeEPeso(esito.creati[0])], esito.creati,
+      [pulsante(t("Correggi un altro PDF", "Edit another PDF"), () => scegli.click())]);
     azioni.replaceChildren(riquadro);
     riquadro.focus({ preventScroll: true });
     riquadro.scrollIntoView({ block: "nearest" });
@@ -704,7 +744,8 @@ function vaiA() {
   const s = elenco.strumenti.find((t) => t.chiave === chiave);
   if (!s) mostraHome();
   else {
-    document.title = `${s.nome} - PDF Facile`;
+    document.title = `${mostra(s.nome)} - PDF Facile`;
+    document.body.classList.add("strumento");  // la lingua si cambia dalla pagina iniziale
     (s.schermata ? mostraCorreggi : mostraStrumento)(s);
   }
   scrollTo(0, 0);
@@ -719,7 +760,7 @@ fetch("elenco.json", { cache: "no-cache" }).then((r) => {
   elenco = dati;
   vaiA();
 }).catch(() => {
-  contenuto.replaceChildren(el("h1", {}, "PDF Facile non si è aperto"),
-    el("p.sotto", {}, "Controlla la connessione e ricarica la pagina."),
-    pulsante("Ricarica", () => location.reload(), "principale"));
+  contenuto.replaceChildren(el("h1", {}, t("PDF Facile non si è aperto", "PDF Facile didn't open")),
+    el("p.sotto", {}, t("Controlla la connessione e ricarica la pagina.", "Check your connection and reload the page.")),
+    pulsante(t("Ricarica", "Reload"), () => location.reload(), "principale"));
 });

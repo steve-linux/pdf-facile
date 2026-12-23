@@ -20,8 +20,10 @@ from tkinter import filedialog, messagebox, ttk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import lingua  # noqa: E402
 import linux  # noqa: E402
 from comune import Annullato, chiave_naturale, raccogli  # noqa: E402
+from lingua import mostra, quante, t  # noqa: E402
 from stile import BLU, BLU_SCURO, FONT, FONT_FISSO, GRIGIO, RIQUADRO, RIQUADRO_SOPRA, SFONDO, SPENTO  # noqa: E402
 import strumenti  # noqa: E402
 
@@ -41,19 +43,21 @@ ESITI = {
 }
 
 
-def quanti(n, singolare, plurale):
-    return f"{n} {singolare if n == 1 else plurale}"
+def quanti(n, singolare, plurale, inglese):
+    return t(f"{n} {singolare if n == 1 else plurale}", quante(n, inglese))
 
 
 def spiega(errore):
     """Messaggio comprensibile per gli errori più comuni del sistema."""
     testo = str(errore)
     if isinstance(errore, PermissionError) or "ermission denied" in testo:
-        return "non ho il permesso di leggere il file o di salvare in questa cartella"
+        return t("non ho il permesso di leggere il file o di salvare in questa cartella",
+                 "I don't have permission to read the file or to save in this folder")
     if getattr(errore, "errno", None) == 28 or "No space left" in testo:
-        return "lo spazio sul disco è finito"
+        return t("lo spazio sul disco è finito", "the disk is full")
     if isinstance(errore, FileNotFoundError):
-        return "il file non c'è più: è stato spostato o eliminato"
+        return t("il file non c'è più: è stato spostato o eliminato",
+                 "the file is no longer there: it was moved or deleted")
     return testo or type(errore).__name__
 
 
@@ -136,7 +140,8 @@ class App:
 
     def chiudi(self):
         if self.occupato() and not messagebox.askyesno(
-                "PDF Facile", "Il lavoro non è ancora finito. Vuoi chiudere lo stesso?"):
+                "PDF Facile", t("Il lavoro non è ancora finito. Vuoi chiudere lo stesso?",
+                                "The work isn't finished yet. Close anyway?")):
             return
         if self.lascia_schermata():
             self.root.destroy()
@@ -162,13 +167,17 @@ class App:
         c = self.contenitore
         tk.Label(c, text="PDF Facile", font=(FONT, 20, "bold"), bg=SFONDO, fg="#1a202c").pack(
             anchor="w", padx=24, pady=(20, 0))
-        tk.Label(c, text="Scegli cosa vuoi fare. Tutto resta sul tuo computer, niente viene caricato su internet.",
+        tk.Label(c, text=t("Scegli cosa vuoi fare. Tutto resta sul tuo computer, niente viene caricato su internet.",
+                           "Choose what to do. Everything stays on your computer, nothing is uploaded."),
                  font=(FONT, 10), bg=SFONDO, fg=GRIGIO).pack(anchor="w", padx=24, pady=(2, 10))
-        self.mostra_menu(c)
+        alto = tk.Frame(c, bg=SFONDO)
+        alto.place(relx=1, x=-24, y=26, anchor="ne")
+        ttk.Button(alto, text=lingua.LINGUE[lingua.altra()], command=self.cambia_lingua).pack(side="right")
+        self.mostra_menu(alto)
         if self.iniziali:
             n = len(self.iniziali)
-            tk.Label(c, text=f"Hai aperto {n} {'file' if n == 1 else 'file/cartelle'}: "
-                             f"clicca lo strumento da usare.",
+            tk.Label(c, text=t(f"Hai aperto {n} {'file' if n == 1 else 'file/cartelle'}: clicca lo strumento da usare.",
+                               f"You opened {n} {'file' if n == 1 else 'files/folders'}: click the tool to use."),
                      font=(FONT, 10, "bold"), bg="#fff8db", fg="#744210", padx=10, pady=6).pack(
                 fill="x", padx=24, pady=(0, 10))
 
@@ -180,37 +189,50 @@ class App:
         for i, s in enumerate(self.strumenti):
             self.riquadro(griglia, s).grid(row=i // colonne, column=i % colonne, sticky="nsew", padx=6, pady=4)
 
+    def cambia_lingua(self):
+        lingua.imposta(lingua.altra(), ricorda=True)
+        if linux.QUI:
+            linux.finestre_in_lingua(self.root)
+        self.mostra_home()
+
     def mostra_menu(self, padre):
         """Solo nell'AppImage per Linux: in alto a destra, per avere il programma nel menu delle applicazioni."""
         stato = linux.stato_menu()
         if stato is None:
             return
-        testo = {"assente": "Aggiungi al menu delle applicazioni", "presente": "Togli dal menu delle applicazioni",
-                 "altra": "Metti questa versione nel menu"}[stato]
-        ttk.Button(padre, text=testo, command=lambda: self.cambia_menu(stato)).place(relx=1, x=-24, y=26, anchor="ne")
+        testo = {"assente": t("Aggiungi al menu delle applicazioni", "Add to the applications menu"),
+                 "presente": t("Togli dal menu delle applicazioni", "Remove from the applications menu"),
+                 "altra": t("Metti questa versione nel menu", "Put this version in the menu")}[stato]
+        ttk.Button(padre, text=testo, command=lambda: self.cambia_menu(stato)).pack(
+            side="right", padx=(0, 8))
 
     def cambia_menu(self, stato):
         if stato == "presente" and not messagebox.askyesno(
-                "PDF Facile", "Vuoi togliere PDF Facile dal menu delle applicazioni? I tuoi documenti non vengono toccati."):
+                "PDF Facile", t(
+                    "Vuoi togliere PDF Facile dal menu delle applicazioni? I tuoi documenti non vengono toccati.",
+                    "Remove PDF Facile from the applications menu? Your documents won't be touched.")):
             return
         try:
             if stato == "presente":
                 linux.togli_dal_menu()
-                testo = "PDF Facile non è più nel menu delle applicazioni."
+                testo = t("PDF Facile non è più nel menu delle applicazioni.",
+                          "PDF Facile is no longer in the applications menu.")
             else:
                 linux.aggiungi_al_menu(ICONA)
-                testo = ("Fatto! Da adesso trovi PDF Facile nel menu delle applicazioni.\n\n"
-                         "Il file che hai scaricato non serve più: puoi cancellarlo.")
+                testo = t("Fatto! Da adesso trovi PDF Facile nel menu delle applicazioni.\n\n"
+                          "Il file che hai scaricato non serve più: puoi cancellarlo.",
+                          "Done! You can now find PDF Facile in the applications menu.\n\n"
+                          "You no longer need the file you downloaded: you can delete it.")
         except OSError as e:
             traceback.print_exc()
-            testo = f"Non ci sono riuscito: {spiega(e)}"
+            testo = t(f"Non ci sono riuscito: {spiega(e)}", f"It didn't work: {spiega(e)}")
         messagebox.showinfo("PDF Facile", testo)
         self.mostra_home()
 
     def riquadro(self, padre, s):
         f = tk.Frame(padre, bg=RIQUADRO, highlightbackground="#d5dbe3", highlightthickness=1, cursor="hand2")
-        nome = tk.Label(f, text=s.nome, font=(FONT, 12, "bold"), bg=RIQUADRO, fg=BLU_SCURO, anchor="w")
-        desc = tk.Label(f, text=s.descrizione, font=(FONT, 9), bg=RIQUADRO, fg=GRIGIO,
+        nome = tk.Label(f, text=mostra(s.nome), font=(FONT, 12, "bold"), bg=RIQUADRO, fg=BLU_SCURO, anchor="w")
+        desc = tk.Label(f, text=mostra(s.descrizione), font=(FONT, 9), bg=RIQUADRO, fg=GRIGIO,
                         anchor="w", justify="left", wraplength=225)
         nome.pack(fill="x", padx=14, pady=(7, 1))
         desc.pack(fill="x", padx=14, pady=(0, 7))
@@ -238,10 +260,11 @@ class App:
 
         testa = tk.Frame(c, bg=SFONDO)
         testa.pack(fill="x", padx=20, pady=(14, 4))
-        indietro = ttk.Button(testa, text="← Tutti gli strumenti", command=self.mostra_home)
+        indietro = ttk.Button(testa, text=t("← Tutti gli strumenti", "← All tools"), command=self.mostra_home)
         indietro.pack(side="left")
-        tk.Label(c, text=s.nome, font=(FONT, 18, "bold"), bg=SFONDO, fg="#1a202c").pack(anchor="w", padx=24)
-        tk.Label(c, text=s.descrizione, font=(FONT, 10), bg=SFONDO, fg=GRIGIO).pack(anchor="w", padx=24, pady=(0, 8))
+        tk.Label(c, text=mostra(s.nome), font=(FONT, 18, "bold"), bg=SFONDO, fg="#1a202c").pack(anchor="w", padx=24)
+        tk.Label(c, text=mostra(s.descrizione), font=(FONT, 10), bg=SFONDO, fg=GRIGIO).pack(
+            anchor="w", padx=24, pady=(0, 8))
         if s.schermata:
             iniziali, self.iniziali = self.iniziali, []
             self.comandi = []
@@ -261,12 +284,13 @@ class App:
         self.valori = {}
         opzioni, segreti = [], []
         if s.opzioni:
-            tk.Label(destra, text="Opzioni", font=(FONT, 10, "bold"), bg=SFONDO).pack(anchor="w")
+            tk.Label(destra, text=t("Opzioni", "Options"), font=(FONT, 10, "bold"), bg=SFONDO).pack(anchor="w")
         for o in s.opzioni:
-            tk.Label(destra, text=o.etichetta, font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(anchor="w", pady=(8, 1))
-            var = tk.StringVar(value=o.predefinito)
+            tk.Label(destra, text=mostra(o.etichetta), font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(
+                anchor="w", pady=(8, 1))
+            var = tk.StringVar(value=mostra(o.predefinito))
             if o.scelte:
-                campo = ttk.Combobox(destra, textvariable=var, values=o.scelte, state="readonly")
+                campo = ttk.Combobox(destra, textvariable=var, values=[mostra(v) for v in o.scelte], state="readonly")
             else:
                 campo = ttk.Entry(destra, textvariable=var)
                 campo.bind("<Return>", lambda e: self.avvia())
@@ -277,7 +301,7 @@ class App:
             opzioni.append(campo)
             var.trace_add("write", lambda *_: self.torna_pronto())
             if o.aiuto:
-                tk.Label(destra, text=o.aiuto, font=(FONT, 8), bg=SFONDO, fg=GRIGIO,
+                tk.Label(destra, text=mostra(o.aiuto), font=(FONT, 8), bg=SFONDO, fg=GRIGIO,
                          wraplength=280, justify="left").pack(anchor="w")
             self.valori[o.chiave] = var
         if segreti:
@@ -287,24 +311,25 @@ class App:
                 for campo in segreti:
                     campo.configure(show="" if self.mostra_segreti.get() else "•")
 
-            ttk.Checkbutton(destra, text="Mostra password", variable=self.mostra_segreti,
+            ttk.Checkbutton(destra, text=t("Mostra password", "Show password"), variable=self.mostra_segreti,
                             command=scopri).pack(anchor="w", pady=(6, 0))
         if s.ordinabile:
-            nota = "L'ordine dell'elenco è l'ordine nel risultato: trascina le righe o usa ▲ ▼."
+            nota = t("L'ordine dell'elenco è l'ordine nel risultato: trascina le righe o usa ▲ ▼.",
+                     "The order of the list is the order in the result: drag the rows or use ▲ ▼.")
             tk.Label(destra, text=nota, font=(FONT, 9), bg=SFONDO, fg=GRIGIO, wraplength=280,
                      justify="left").pack(anchor="w", pady=(14, 0))
         if s.nota:
-            tk.Label(destra, text=s.nota, font=(FONT, 9), bg=SFONDO, fg=GRIGIO, wraplength=280,
+            tk.Label(destra, text=mostra(s.nota), font=(FONT, 9), bg=SFONDO, fg=GRIGIO, wraplength=280,
                      justify="left").pack(anchor="w", pady=(10, 0))
-        tk.Label(destra, text="I risultati vengono salvati accanto ai file originali, "
-                              "che non vengono mai modificati.",
+        tk.Label(destra, text=t("I risultati vengono salvati accanto ai file originali, che non vengono mai modificati.",
+                                "Results are saved next to the original files, which are never changed."),
                  font=(FONT, 9), bg=SFONDO, fg=GRIGIO, wraplength=280, justify="left").pack(anchor="w", pady=(10, 0))
 
         # elenco file
         sinistra = tk.Frame(corpo, bg=SFONDO)
         sinistra.pack(side="left", fill="both", expand=True)
-        trascina = "Trascina qui i file" if TkinterDnD else "Aggiungi i file"
-        tk.Label(sinistra, text=f"File  ({trascina}, oppure usa i pulsanti)",
+        trascina = t("Trascina qui i file", "Drag files here") if TkinterDnD else t("Aggiungi i file", "Add files")
+        tk.Label(sinistra, text=t(f"File  ({trascina}, oppure usa i pulsanti)", f"Files  ({trascina}, or use the buttons)"),
                  font=(FONT, 10, "bold"), bg=SFONDO).pack(anchor="w")
         riquadro_lista = tk.Frame(sinistra, bg=SFONDO)
         riquadro_lista.pack(fill="both", expand=True, pady=4)
@@ -322,17 +347,18 @@ class App:
 
         pulsanti = tk.Frame(sinistra, bg=SFONDO)
         pulsanti.pack(fill="x")
-        ttk.Button(pulsanti, text="Aggiungi file...", command=self.scegli_file).pack(side="left")
-        ttk.Button(pulsanti, text="Aggiungi cartella...", command=self.scegli_cartella).pack(side="left", padx=4)
-        ttk.Button(pulsanti, text="Rimuovi", command=self.rimuovi).pack(side="left")
-        ttk.Button(pulsanti, text="Svuota", command=self.svuota_lista).pack(side="left", padx=4)
+        ttk.Button(pulsanti, text=t("Aggiungi file...", "Add files..."), command=self.scegli_file).pack(side="left")
+        ttk.Button(pulsanti, text=t("Aggiungi cartella...", "Add folder..."), command=self.scegli_cartella).pack(
+            side="left", padx=4)
+        ttk.Button(pulsanti, text=t("Rimuovi", "Remove"), command=self.rimuovi).pack(side="left")
+        ttk.Button(pulsanti, text=t("Svuota", "Clear"), command=self.svuota_lista).pack(side="left", padx=4)
         if s.ordinabile:
             ordine = tk.Frame(sinistra, bg=SFONDO)
             ordine.pack(fill="x", pady=(4, 0))
-            tk.Label(ordine, text="Ordine:", font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(side="left")
-            ttk.Button(ordine, text="▲ Su", command=lambda: self.sposta(-1)).pack(side="left", padx=(6, 0))
-            ttk.Button(ordine, text="▼ Giù", command=lambda: self.sposta(1)).pack(side="left", padx=4)
-            ttk.Button(ordine, text="Ordina per nome", command=self.ordina).pack(side="left")
+            tk.Label(ordine, text=t("Ordine:", "Order:"), font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(side="left")
+            ttk.Button(ordine, text=t("▲ Su", "▲ Up"), command=lambda: self.sposta(-1)).pack(side="left", padx=(6, 0))
+            ttk.Button(ordine, text=t("▼ Giù", "▼ Down"), command=lambda: self.sposta(1)).pack(side="left", padx=4)
+            ttk.Button(ordine, text=t("Ordina per nome", "Sort by name"), command=self.ordina).pack(side="left")
 
         # durante il lavoro questi comandi sono spenti (stato da ripristinare alla fine)
         self.comandi = [(w, "normal") for w in (indietro, *pulsanti.winfo_children())]
@@ -359,8 +385,10 @@ class App:
         if s.ordinabile and len(percorsi) > 1:
             nuovi.sort(key=chiave_naturale)
         if not nuovi:
-            messagebox.showinfo(s.nome, "Qui non ci sono file adatti a questo strumento.\n\n"
-                                        f"Tipi accettati: {', '.join(sorted(e[1:].upper() for e in s.estensioni))}")
+            tipi = ", ".join(sorted(e[1:].upper() for e in s.estensioni))
+            messagebox.showinfo(mostra(s.nome), t(
+                f"Qui non ci sono file adatti a questo strumento.\n\nTipi accettati: {tipi}",
+                f"There are no files here that this tool can use.\n\nAccepted types: {tipi}"))
             return
         if self.da_sostituire:  # i file di prima sono già stati fatti: si ricomincia con i nuovi
             self.file = []
@@ -371,7 +399,8 @@ class App:
         ignorati = [Path(p).name for p in percorsi
                     if Path(p).is_file() and Path(p).suffix.lower() not in s.estensioni]
         if ignorati:
-            self.scrivi(f"Ignorati (tipo di file non adatto a questo strumento): {', '.join(ignorati)}")
+            self.scrivi(t("Ignorati (tipo di file non adatto a questo strumento): ",
+                          "Skipped (this tool can't use this type of file): ") + ", ".join(ignorati))
 
     def aggiorna(self, seleziona=None):
         self.lista.delete(0, "end")
@@ -425,15 +454,15 @@ class App:
 
     def tipi_file(self):
         estensioni = " ".join(f"*{e}" for e in sorted(self.strumento.estensioni))
-        return [("File adatti", estensioni), ("Tutti i file", "*.*")]
+        return [(t("File adatti", "Supported files"), estensioni), (t("Tutti i file", "All files"), "*.*")]
 
     def scegli_file(self):
-        scelti = self.chiedi_file("Scegli i file", self.tipi_file(), piu_di_uno=True)
+        scelti = self.chiedi_file(t("Scegli i file", "Choose files"), self.tipi_file(), piu_di_uno=True)
         if scelti:
             self.aggiungi(list(scelti))
 
     def scegli_cartella(self):
-        titolo = "Scegli una cartella"
+        titolo = t("Scegli una cartella", "Choose a folder")
         scelta = linux.scegli(self.root, titolo, cartella=True) if linux.QUI else None
         if scelta is None:
             scelta = [c for c in [filedialog.askdirectory(title=titolo)] if c]
@@ -501,16 +530,18 @@ class App:
         self.nuova_zona()
         mancano = self.strumento.minimo_file - len(self.file)
         if mancano <= 0:
-            guida = f"{quanti(len(self.file), 'file pronto', 'file pronti')}: premi Avvia."
+            guida = (quanti(len(self.file), "file pronto", "file pronti", "file")
+                     + t(": premi Avvia.", " ready: press Start."))
         elif self.file:
-            guida = f"Aggiungi ancora {quanti(mancano, 'file', 'file')} per iniziare."
+            guida = t(f"Aggiungi ancora {mancano} file per iniziare.", f"Add {quante(mancano, 'more file')} to start.")
         elif self.strumento.minimo_file == 1:
-            guida = "Per iniziare aggiungi almeno un file."
+            guida = t("Per iniziare aggiungi almeno un file.", "To start, add at least one file.")
         else:
-            guida = f"Per iniziare aggiungi almeno {self.strumento.minimo_file} file."
+            guida = t(f"Per iniziare aggiungi almeno {self.strumento.minimo_file} file.",
+                      f"To start, add at least {self.strumento.minimo_file} files.")
         self.guida = tk.Label(self.azioni, text=guida, font=(FONT, 10), bg=SFONDO, fg=GRIGIO, anchor="w")
         self.guida.pack(side="left", fill="x", expand=True)
-        self.pulsante_avvia = self.pulsante(self.azioni, "Avvia", self.avvia)
+        self.pulsante_avvia = self.pulsante(self.azioni, t("Avvia", "Start"), self.avvia)
         self.pulsante_avvia.pack(side="right")
         if mancano > 0:
             self.pulsante_avvia.configure(state="disabled", bg=SPENTO, cursor="arrow")
@@ -518,10 +549,10 @@ class App:
     def mostra_lavoro(self):
         self.stato = "lavoro"
         self.nuova_zona()
-        self.pulsante_ferma = self.pulsante(self.azioni, "Ferma", self.ferma, "#c53030", "#9b2c2c")
+        self.pulsante_ferma = self.pulsante(self.azioni, t("Ferma", "Stop"), self.ferma, "#c53030", "#9b2c2c")
         self.pulsante_ferma.pack(side="right", padx=(12, 0))
-        self.guida = tk.Label(self.azioni, text="Sto lavorando, attendi...", font=(FONT, 10, "bold"),
-                              bg=SFONDO, fg=BLU_SCURO, anchor="w")
+        self.guida = tk.Label(self.azioni, text=t("Sto lavorando, attendi...", "Working, please wait..."),
+                              font=(FONT, 10, "bold"), bg=SFONDO, fg=BLU_SCURO, anchor="w")
         self.guida.pack(fill="x")
         # finché non si sa a che punto si è, la barra scorre: si vede che il programma è vivo
         self.barra = ttk.Progressbar(self.azioni, maximum=1.0, mode="indeterminate")
@@ -554,25 +585,25 @@ class App:
         riga.pack(fill="x", pady=(6, 0))
         voci = []
         if len(self.creati) == 1 and Path(self.creati[0]).is_file():
-            voci.append(("Apri il file", self.apri_file))
+            voci.append((t("Apri il file", "Open file"), self.apri_file))
         if self.creati:
-            voci.append(("Apri la cartella", self.apri_cartella))
+            voci.append((t("Apri la cartella", "Open folder"), self.apri_cartella))
         if riprova:
-            voci.append(("Riprova", self.avvia))
-        voci.append(altri or ("Lavora su altri file", self.svuota_lista))
+            voci.append((t("Riprova", "Try again"), self.avvia))
+        voci.append(altri or (t("Lavora su altri file", "Work on other files"), self.svuota_lista))
         for testo, comando in voci:
             ttk.Button(riga, text=testo, command=comando).pack(side="left", padx=(0, 6))
 
     def ferma(self):
         self.stop.set()
-        self.guida.configure(text="Mi fermo appena finisco questo passaggio...")
-        self.pulsante_ferma.configure(text="Fermo...", state="disabled", bg=SPENTO, cursor="arrow")
+        self.guida.configure(text=t("Mi fermo appena finisco questo passaggio...", "Stopping as soon as this step ends..."))
+        self.pulsante_ferma.configure(text=t("Fermo...", "Stopping..."), state="disabled", bg=SPENTO, cursor="arrow")
 
     def avvia(self):
         s = self.strumento
         if self.occupato() or len(self.file) < s.minimo_file:
             return
-        opzioni = {k: v.get() for k, v in self.valori.items()}
+        opzioni = {o.chiave: o.valore(self.valori[o.chiave].get()) for o in s.opzioni}
         self.stop.clear()
         self.creati = []
         self.pulisci_registro()
@@ -593,7 +624,8 @@ class App:
             else:
                 for i, f in enumerate(file):
                     if len(file) > 1:
-                        self.coda.put(("guida", f"Sto lavorando sul file {i + 1} di {len(file)}..."))
+                        self.coda.put(("guida", t(f"Sto lavorando sul file {i + 1} di {len(file)}...",
+                                                  f"Working on file {i + 1} of {len(file)}...")))
                     ctx = Contesto(self.coda, self.stop, i / len(file), 1 / len(file))
                     try:
                         creati += s.esegui([f], opzioni, ctx)
@@ -602,7 +634,7 @@ class App:
                     except Exception as e:
                         traceback.print_exc()
                         errori.append(f"{f.name}: {spiega(e)}")
-                        self.coda.put(("log", f"ERRORE con {errori[-1]}"))
+                        self.coda.put(("log", t(f"ERRORE con {errori[-1]}", f"ERROR with {errori[-1]}")))
                         ctx.avanzamento(1, 1)
                     avvisi += ctx.avvisi
         except Annullato:
@@ -641,26 +673,33 @@ class App:
         # nel riquadro solo il primo problema: gli altri sono nei messaggi sopra
         problema = problemi[0] if problemi else ""
         if len(problemi) > 1:
-            problema += f"  (e altri {len(problemi) - 1}, vedi sopra)"
+            problema += t(f"  (e altri {len(problemi) - 1}, vedi sopra)", f"  (and {len(problemi) - 1} more, see above)")
         if annullato:
-            self.mostra_finito("neutro", "Operazione fermata",
-                               f"Prima di fermarmi ho creato: {dove}" if creati else "Non è stato creato nessun file.",
+            self.mostra_finito("neutro", t("Operazione fermata", "Stopped"),
+                               t(f"Prima di fermarmi ho creato: {dove}", f"Created before stopping: {dove}") if creati
+                               else t("Non è stato creato nessun file.", "No files were created."),
                                riprova=True)
         elif errori and not creati:
-            self.mostra_finito("errore", "Operazione non riuscita", problema, riprova=True)
+            self.mostra_finito("errore", t("Operazione non riuscita", "It didn't work"), problema, riprova=True)
         elif problemi:
-            titolo = (f"Finito, ma {quanti(len(errori), 'file non è riuscito', 'file non sono riusciti')}"
-                      if errori else "Finito, con qualche avviso")
-            self.mostra_finito("avviso", titolo, "\n".join(t for t in (problema, f"Salvato: {dove}" if dove else "") if t))
+            titolo = (t("Finito, ma ", "Finished, but ")
+                      + quanti(len(errori), "file non è riuscito", "file non sono riusciti", "file") + t("", " failed")
+                      if errori else t("Finito, con qualche avviso", "Finished, with some warnings"))
+            self.mostra_finito("avviso", titolo, "\n".join(r for r in (problema, self.salvato(dove) if dove else "") if r))
         elif creati:
-            self.mostra_finito("ok", "Fatto!", f"Salvato: {dove}")
+            self.mostra_finito("ok", t("Fatto!", "Done!"), self.salvato(dove))
             self.da_sostituire = not self.strumento.ordinabile
         else:
-            self.mostra_finito("neutro", "Finito: non c'era niente da cambiare",
-                               "I file vanno già bene così, non ne ho creati di nuovi.")
+            self.mostra_finito("neutro", t("Finito: non c'era niente da cambiare", "Finished: there was nothing to change"),
+                               t("I file vanno già bene così, non ne ho creati di nuovi.",
+                                 "The files are already fine, so I didn't create new ones."))
             self.da_sostituire = not self.strumento.ordinabile
 
     spiega = staticmethod(spiega)
+
+    @staticmethod
+    def salvato(dove):
+        return t(f"Salvato: {dove}", f"Saved: {dove}")
 
     @staticmethod
     def descrivi(creati):
@@ -669,11 +708,14 @@ class App:
             return ""
         primo = Path(creati[0])
         if len(creati) == 1:
-            nome = f"la cartella \"{primo.name}\"" if primo.is_dir() else primo.name
+            nome = t(f"la cartella \"{primo.name}\"", f"the folder \"{primo.name}\"") if primo.is_dir() else primo.name
             return f"{nome}, in {primo.parent}"
         cartelle = {Path(c).parent for c in creati}
-        cosa = f"{len(creati)} {'cartelle' if primo.is_dir() else 'file'}"
-        return f"{cosa}, in {primo.parent}" if len(cartelle) == 1 else f"{cosa}, accanto agli originali"
+        cosa = t(f"{len(creati)} {'cartelle' if primo.is_dir() else 'file'}",
+                 f"{len(creati)} {'folders' if primo.is_dir() else 'files'}")
+        if len(cartelle) == 1:
+            return f"{cosa}, in {primo.parent}"
+        return t(f"{cosa}, accanto agli originali", f"{cosa}, next to the originals")
 
     def apri_file(self):
         self.apri_o_avvisa(Path(self.creati[0]))
@@ -684,9 +726,13 @@ class App:
 
     def apri_o_avvisa(self, percorso):
         if not percorso.exists():
-            messagebox.showinfo("PDF Facile", f"Non c'è più: è stato spostato o eliminato.\n{percorso}")
+            messagebox.showinfo("PDF Facile", t(
+                f"Non c'è più: è stato spostato o eliminato.\n{percorso}",
+                f"It's no longer there: it was moved or deleted.\n{percorso}"))
         elif not apri(percorso):
-            messagebox.showinfo("PDF Facile", f"Non riesco ad aprirlo da qui. Si trova in:\n{percorso}")
+            messagebox.showinfo("PDF Facile", t(
+                f"Non riesco ad aprirlo da qui. Si trova in:\n{percorso}",
+                f"I can't open it from here. You'll find it at:\n{percorso}"))
 
 
 def metti_icona(root):
@@ -731,7 +777,7 @@ def main():
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PDFFacile.PDFFacile")
     root = crea_finestra()
     if linux.QUI:
-        linux.in_italiano(root)
+        linux.finestre_in_lingua(root)
     metti_icona(root)
     App(root, [os.path.abspath(p) for p in sys.argv[1:]])
     root.mainloop()

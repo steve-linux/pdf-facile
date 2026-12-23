@@ -14,6 +14,7 @@ import pymupdf
 
 from caratteri import Caratteri, alleggerisci, senza_prefisso
 from comune import PDF, apri_pdf, nome_libero
+from lingua import Doppia, t
 from strumenti import Strumento
 
 RIDUZIONE_MINIMA = 0.7   # sotto, il testo diventa troppo piccolo: meglio dire che non ci sta
@@ -245,7 +246,8 @@ class Documento:
         bordi = self.pagine[n][3]
         pagina = self.doc[n]
         if any(a.type[0] == pymupdf.PDF_ANNOT_REDACT for a in pagina.annots() or []):
-            raise NonSiPuo("In questa pagina ci sono cancellazioni ancora da applicare, fatte con un altro programma.")
+            raise NonSiPuo(t("In questa pagina ci sono cancellazioni ancora da applicare, fatte con un altro programma.",
+                             "This page has redactions made with another program that were never applied."))
         voci, avvisi = self.prepara(pagina, riga, nuovo, righe, bordi)
         self.fatte.append((n, riga, voci))
         try:
@@ -272,7 +274,8 @@ class Documento:
         c = self.caratteri.scegli(pagina, pezzo.stile, testo)
         if c is None:
             manca = next((l for l in testo if self.caratteri.scegli(pagina, pezzo.stile, l) is None), testo)
-            raise NonSiPuo(f"Non ho un carattere adatto per scrivere \"{manca}\".")
+            raise NonSiPuo(t(f"Non ho un carattere adatto per scrivere \"{manca}\".",
+                             f"I have no suitable font to write \"{manca}\"."))
         return c
 
     def nuova_voce(self, pagina, testo, modello, spazio):
@@ -332,7 +335,8 @@ class Documento:
         if totale > disponibile + 0.5:
             scala = disponibile / totale
             if scala < RIDUZIONE_MINIMA:
-                raise NonSiPuo("Il testo nuovo è troppo lungo: non ci sta in questa riga. Prova ad accorciarlo.")
+                raise NonSiPuo(t("Il testo nuovo è troppo lungo: non ci sta in questa riga. Prova ad accorciarlo.",
+                                 "The new text is too long to fit on this line. Try making it shorter."))
             for v in voci:
                 v.larghezza *= scala
                 v.spazio *= scala
@@ -354,9 +358,11 @@ class Documento:
             v.pezzi = [(t, p, c, s, p.corpo * scala) for t, p, c, s in v.pezzi]
         avvisi = []
         if scala < 0.97:
-            avvisi.append("Per farlo stare nella riga l'ho scritto un po' più piccolo.")
+            avvisi.append(t("Per farlo stare nella riga l'ho scritto un po' più piccolo.",
+                            "I made it slightly smaller so it fits on the line."))
         if simili:
-            avvisi.append("Il carattere originale non è disponibile: ne ho usato uno simile.")
+            avvisi.append(t("Il carattere originale non è disponibile: ne ho usato uno simile.",
+                            "The original font is not available: I used a similar one."))
         return voci, avvisi
 
     @staticmethod
@@ -464,7 +470,8 @@ class Documento:
             via = Counter(c for p in riga.parole if id(p) not in ferme for c in normale(p.testo))
             if tolte is None or via - Counter(c for c, _ in tolte) or any(
                     c not in via or abs((p * riga.giro).y - riga.base) > riga.corpo * 0.5 for c, p in tolte):
-                raise NonSiPuo("Non riesco a togliere questo testo senza rovinare quello vicino.")
+                raise NonSiPuo(t("Non riesco a togliere questo testo senza rovinare quello vicino.",
+                                 "I can't remove this text without damaging the text next to it."))
 
             for i, v in enumerate(voci):
                 x = v.x
@@ -482,7 +489,8 @@ class Documento:
             attese = Counter(c for v in voci for t, *_ in v.pezzi or [] for c in normale(t))
             if self.mancano(restano, tutte[:len(restano)]) != [] or nuove != attese \
                     or not self.al_posto_giusto(tutte[len(restano):], riga, voci):
-                raise NonSiPuo("Non riesco a riscrivere bene questo testo.")
+                raise NonSiPuo(t("Non riesco a riscrivere bene questo testo.",
+                                 "I can't rewrite this text properly."))
         finally:
             if giro_pagina:
                 self.doc[n].set_rotation(giro_pagina)
@@ -555,7 +563,7 @@ class Documento:
     # ------------------------------------------------------------ salvataggio
     def salva(self):
         """Salva una copia accanto all'originale e ne restituisce il percorso."""
-        out = nome_libero(self.file.parent, f"{self.file.stem} (corretto)", ".pdf")
+        out = nome_libero(self.file.parent, t(f"{self.file.stem} (corretto)", f"{self.file.stem} (edited)"), ".pdf")
         with pymupdf.open("pdf", self.doc.tobytes()) as copia:
             alleggerisci(copia, self.primo_nuovo, self.scritte | {" "})
             copia.save(out, garbage=3, deflate=True)
@@ -569,8 +577,9 @@ def schermata(app, padre, iniziali):
 
 
 STRUMENTO = Strumento(
-    nome="Correggi testo",
-    descrizione="Clicca una parola nel PDF, riscrivila e salva una copia",
+    nome=Doppia("Correggi testo", "Edit text"),
+    descrizione=Doppia("Clicca una parola nel PDF, riscrivila e salva una copia",
+                       "Click a word in the PDF, rewrite it and save a copy"),
     estensioni=PDF,
     esegui=None,
     schermata=schermata,

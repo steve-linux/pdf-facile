@@ -1,7 +1,7 @@
 ; Installatore di PDF Facile (Inno Setup 6). Prima va creato il pacchetto con PyInstaller.
 ; Uso (dalla cartella principale): iscc installatore\pdf_facile.iss
 #define Nome "PDF Facile"
-#define Versione "1.2.0"
+#define Versione "1.3.0"
 #define Pacchetto "..\dist\PDF Facile"
 #define Icona "..\app\icona.ico"
 
@@ -24,6 +24,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 WizardStyle=modern
+; Lingua di Windows, senza chiederla
+ShowLanguageDialog=no
 UninstallDisplayName={#Nome}
 UninstallDisplayIcon={app}\{#Nome}.exe
 #if FileExists(AddBackslash(SourcePath) + Icona)
@@ -35,7 +37,13 @@ Compression=lzma2/max
 SolidCompression=yes
 
 [Languages]
+; La prima vale per chi ha Windows in una lingua che non c'è qui
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
+
+[CustomMessages]
+en.Descrizione=PDF tools that stay on your computer
+it.Descrizione=Strumenti PDF che restano sul tuo computer
 
 [InstallDelete]
 ; Aggiornamento: via i componenti della versione precedente
@@ -59,8 +67,8 @@ Type: files; Name: "{usersendto}\Unisci PDF.bat"
 Source: "{#Pacchetto}\*"; DestDir: "{app}"; Excludes: "prova_pacchetto.exe"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{userdesktop}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Comment: "Strumenti PDF che restano sul tuo computer"; AppUserModelID: "PDFFacile.PDFFacile"
-Name: "{userprograms}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Comment: "Strumenti PDF che restano sul tuo computer"; AppUserModelID: "PDFFacile.PDFFacile"
+Name: "{userdesktop}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Comment: "{cm:Descrizione}"; AppUserModelID: "PDFFacile.PDFFacile"
+Name: "{userprograms}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Comment: "{cm:Descrizione}"; AppUserModelID: "PDFFacile.PDFFacile"
 Name: "{usersendto}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; AppUserModelID: "PDFFacile.PDFFacile"
 
 [Run]
@@ -69,3 +77,4 @@ Filename: "{app}\{#Nome}.exe"; Description: "{cm:LaunchProgram,{#Nome}}"; Flags:
 [UninstallDelete]
 ; Creato dal programma, non dall'installatore
 Type: files; Name: "{app}\_internal\registro.txt"
+Type: filesandordirs; Name: "{userappdata}\{#Nome}"

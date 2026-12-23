@@ -8,11 +8,15 @@ from tkinter import messagebox, ttk
 import pymupdf
 
 from comune import PDF, raccogli
+from lingua import mostra, quante, t
 from stile import BLU, BLU_SCURO, FONT, GRIGIO, SFONDO, SPENTO
 from strumenti.correggi_testo import Documento, NonSiPuo
 
 INGRANDIMENTI = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0]
-AIUTO = "Clicca la parola da correggere."
+
+
+def aiuto():
+    return t("Clicca la parola da correggere.", "Click the word to change.")
 
 
 class SchermataCorreggi:
@@ -49,30 +53,34 @@ class SchermataCorreggi:
         riquadro.pack(fill="both", expand=True)
         dentro = tk.Frame(riquadro, bg="#ffffff")
         dentro.place(relx=0.5, rely=0.45, anchor="center")
-        tk.Label(dentro, text="Trascina qui un PDF, oppure", font=(FONT, 12), bg="#ffffff", fg=GRIGIO).pack(pady=(0, 10))
-        self.app.pulsante(dentro, "Scegli il PDF...", self.scegli).pack()
-        tk.Label(self.fondo, text="Va bene per piccole correzioni: una data, un nome, un importo. L'originale non viene "
-                                  "mai modificato.", font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(anchor="w")
+        tk.Label(dentro, text=t("Trascina qui un PDF, oppure", "Drag a PDF here, or"), font=(FONT, 12), bg="#ffffff",
+                 fg=GRIGIO).pack(pady=(0, 10))
+        self.app.pulsante(dentro, t("Scegli il PDF...", "Choose the PDF..."), self.scegli).pack()
+        tk.Label(self.fondo, text=t("Va bene per piccole correzioni: una data, un nome, un importo. L'originale non viene "
+                                    "mai modificato.", "Good for small changes: a date, a name, an amount. The original "
+                                    "is never changed."), font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(anchor="w")
 
     def scegli(self):
-        scelti = self.app.chiedi_file("Scegli il PDF", [("PDF", "*.pdf"), ("Tutti i file", "*.*")])
+        scelti = self.app.chiedi_file(t("Scegli il PDF", "Choose the PDF"),
+                                      [("PDF", "*.pdf"), (t("Tutti i file", "All files"), "*.*")])
         if scelti:
             self.apri(scelti)
 
     def apri(self, percorsi):
-        nome = self.app.strumento.nome
+        nome = mostra(self.app.strumento.nome)
         trovati = raccogli(percorsi, PDF)
         if not trovati:
-            messagebox.showinfo(nome, "Qui serve un file PDF.")
+            messagebox.showinfo(nome, t("Qui serve un file PDF.", "You need a PDF file here."))
             return
         if not self.conferma_abbandono():
             return
         try:
             nuovo = Documento(trovati[0])
             if not nuovo.doc.page_count:
-                raise ValueError("il PDF non ha pagine")
+                raise ValueError(t("il PDF non ha pagine", "the PDF has no pages"))
         except Exception as e:
-            messagebox.showinfo(nome, f"Non riesco ad aprire {trovati[0].name}: {e}")
+            messagebox.showinfo(nome, t(f"Non riesco ad aprire {trovati[0].name}: {e}",
+                                        f"I can't open {trovati[0].name}: {e}"))
             return
         if self.documento:
             self.documento.chiudi()
@@ -80,13 +88,17 @@ class SchermataCorreggi:
         self.numero, self.scala, self.adatta, self.da_salvare = 0, 1.0, True, False
         self.costruisci()
         if nuovo.firmato:
-            self.avvisa("Questo PDF ha una firma digitale: nella copia corretta la firma non sarà più valida.")
+            self.avvisa(t("Questo PDF ha una firma digitale: nella copia corretta la firma non sarà più valida.",
+                          "This PDF is digitally signed: the signature won't be valid in the edited copy."))
         elif len(trovati) > 1:
-            self.avvisa(f"Si corregge un PDF alla volta: ho aperto {trovati[0].name}.")
+            self.avvisa(t(f"Si corregge un PDF alla volta: ho aperto {trovati[0].name}.",
+                          f"You can edit one PDF at a time: I opened {trovati[0].name}."))
 
     def conferma_abbandono(self):
         return not self.da_salvare or messagebox.askyesno(
-            self.app.strumento.nome, "Ci sono correzioni non ancora salvate. Vuoi abbandonarle?")
+            mostra(self.app.strumento.nome),
+            t("Ci sono correzioni non ancora salvate. Vuoi abbandonarle?",
+              "Some changes aren't saved yet. Discard them?"))
 
     def chiudi(self):
         """Chiamata prima di lasciare la schermata. False = l'utente vuole restare."""
@@ -114,7 +126,7 @@ class SchermataCorreggi:
             self.avanti.pack(side="left", padx=(0, 16))
         ttk.Button(barra, text="−", width=3, command=lambda: self.ingrandisci(-1)).pack(side="left")
         ttk.Button(barra, text="+", width=3, command=lambda: self.ingrandisci(1)).pack(side="left", padx=4)
-        ttk.Button(barra, text="Altro PDF...", command=self.scegli).pack(side="right")
+        ttk.Button(barra, text=t("Altro PDF...", "Other PDF..."), command=self.scegli).pack(side="right")
         tk.Label(barra, text=self.documento.file.name, font=(FONT, 9), bg=SFONDO, fg=GRIGIO, anchor="e").pack(
             side="right", padx=8, fill="x", expand=True)
 
@@ -140,7 +152,7 @@ class SchermataCorreggi:
         self.pannello.pack(fill="x")
         self.app.azioni = tk.Frame(self.fondo, bg=SFONDO)
         self.app.azioni.pack(fill="x", pady=(8, 0))
-        self.mostra_guida(AIUTO)
+        self.mostra_guida(aiuto())
         self.mostra_salva()
         self.root.update_idletasks()
         self.disegna()
@@ -173,15 +185,18 @@ class SchermataCorreggi:
         self.righe, self.invisibile, self.inclinato = self.documento.leggi(self.numero)
         self.sopra = None
         totale = doc.page_count
-        self.dove.configure(text=f"Pagina {self.numero + 1} di {totale}")
+        self.dove.configure(text=t(f"Pagina {self.numero + 1} di {totale}", f"Page {self.numero + 1} of {totale}"))
         self.indietro.configure(state="normal" if self.numero else "disabled")
         self.avanti.configure(state="normal" if self.numero < totale - 1 else "disabled")
         if self.scelta:
             self.segna_scelta()
         elif not self.righe:
-            self.mostra_guida("Questa pagina è una scansione o un'immagine: qui il testo non si può correggere. "
-                              "Puoi usare \"PDF in Word\"." if self.invisibile or pagina.get_images()
-                              else "In questa pagina non c'è testo da correggere.")
+            self.mostra_guida(t("Questa pagina è una scansione o un'immagine: qui il testo non si può correggere. "
+                                "Puoi usare \"PDF in Word\".",
+                                "This page is a scan or an image: its text can't be edited here. "
+                                "You can use \"PDF to Word\".") if self.invisibile or pagina.get_images()
+                              else t("In questa pagina non c'è testo da correggere.",
+                                     "There is no text to edit on this page."))
 
     def vai(self, n):
         if 0 <= n < self.documento.doc.page_count and n != self.numero:
@@ -238,8 +253,10 @@ class SchermataCorreggi:
         riga, parola = self.trova(evento)
         if riga is None:
             if self.righe and not self.scelta:
-                self.mostra_guida("Qui non c'è testo che si può correggere: potrebbe essere un'immagine, "
-                                  "un modulo o una scritta inclinata. " + AIUTO)
+                self.mostra_guida(t("Qui non c'è testo che si può correggere: potrebbe essere un'immagine, "
+                                    "un modulo o una scritta inclinata. ",
+                                    "There is no text you can edit here: it could be an image, "
+                                    "a form or slanted text. ") + aiuto())
             return
         if self.scelta and riga is not self.scelta and self.campo.get().strip() != self.scelta.testo:
             self.applica()  # la correzione lasciata a metà non va persa
@@ -255,14 +272,14 @@ class SchermataCorreggi:
         self.segna_scelta()
         self.evidenzia(None)
         self.svuota_pannello()
-        tk.Label(self.pannello, text="Riscrivi il testo e premi Correggi:", font=(FONT, 10, "bold"), bg=SFONDO).pack(
-            anchor="w")
+        tk.Label(self.pannello, text=t("Riscrivi il testo e premi Correggi:", "Rewrite the text and press Replace:"),
+                 font=(FONT, 10, "bold"), bg=SFONDO).pack(anchor="w")
         fila = tk.Frame(self.pannello, bg=SFONDO)
         fila.pack(fill="x", pady=(2, 0))
         self.campo = tk.StringVar(master=self.root, value=riga.testo)
         self.scritto = tk.Entry(fila, textvariable=self.campo, font=(FONT, 12), relief="solid", borderwidth=1)
-        ttk.Button(fila, text="Lascia com'era", command=self.lascia_riga).pack(side="right")
-        self.app.pulsante(fila, "Correggi", self.applica).pack(side="right", padx=6)
+        ttk.Button(fila, text=t("Lascia com'era", "Leave as it was"), command=self.lascia_riga).pack(side="right")
+        self.app.pulsante(fila, t("Correggi", "Replace"), self.applica).pack(side="right", padx=6)
         self.scritto.pack(side="left", fill="x", expand=True, ipady=3)
         self.scritto.bind("<Return>", lambda e: self.applica())
         self.scritto.bind("<Escape>", lambda e: self.lascia_riga())
@@ -280,7 +297,7 @@ class SchermataCorreggi:
     def lascia_riga(self):
         self.scelta = None
         self.tela.delete("scelta")
-        self.mostra_guida(AIUTO)
+        self.mostra_guida(aiuto())
 
     def applica(self):
         riga = self.scelta
@@ -295,7 +312,8 @@ class SchermataCorreggi:
         except Exception as e:
             if not isinstance(e, NonSiPuo):
                 traceback.print_exc(file=sys.stderr)
-            testo = str(e) if isinstance(e, NonSiPuo) else "Non riesco a correggere questo testo."
+            testo = str(e) if isinstance(e, NonSiPuo) else t("Non riesco a correggere questo testo.",
+                                                             "I can't edit this text.")
             self.righe = self.documento.leggi(self.numero)[0]
             # il documento è tornato com'era, ma le righe sono state rilette
             self.scelta = min(self.righe, key=lambda r: abs(r.x0 - riga.x0) + abs(r.base - riga.base)
@@ -312,14 +330,15 @@ class SchermataCorreggi:
             self.mostra_salva()
         else:
             self.tela.delete("scelta")
-        self.mostra_guida(" ".join(["Corretto."] * (len(self.documento.fatte) > prima) + avvisi
-                                   + ["Puoi cliccare un'altra parola." if avvisi or self.da_salvare else AIUTO]))
+        self.mostra_guida(" ".join([t("Corretto.", "Replaced.")] * (len(self.documento.fatte) > prima) + avvisi
+                                   + [t("Puoi cliccare un'altra parola.", "You can click another word.")
+                                      if avvisi or self.da_salvare else aiuto()]))
 
     def annulla(self):
         self.numero = self.documento.annulla()
         self.da_salvare = bool(self.documento.fatte)
         self.scelta = None
-        self.mostra_guida("Ultima correzione annullata. " + AIUTO)
+        self.mostra_guida(t("Ultima correzione annullata. ", "Last change undone. ") + aiuto())
         self.disegna()
         self.mostra_salva()
 
@@ -336,7 +355,7 @@ class SchermataCorreggi:
         self.guida.bind("<Configure>", lambda e: e.widget.configure(wraplength=max(e.width - 8, 200)))
 
     def avvisa(self, testo):
-        self.mostra_guida(f"{testo} {AIUTO}", "#7a4a0b")
+        self.mostra_guida(f"{testo} {aiuto()}", "#7a4a0b")
 
     def documento_salvato(self):
         return self.app.stato == "finito"
@@ -347,13 +366,15 @@ class SchermataCorreggi:
         app.nuova_zona()
         n = len(self.documento.fatte)
         if not n:
-            testo = "Nessuna correzione, per ora."
+            testo = t("Nessuna correzione, per ora.", "No changes yet.")
         else:
-            testo = f"{n} {'correzione' if n == 1 else 'correzioni'}" + ("" if self.da_salvare else " (già salvate)")
+            testo = t(f"{n} {'correzione' if n == 1 else 'correzioni'}", quante(n, "change"))
+            testo += "" if self.da_salvare else t(" (già salvate)", " (already saved)")
         tk.Label(app.azioni, text=testo, font=(FONT, 10), bg=SFONDO, fg=GRIGIO).pack(side="left")
         if n:
-            ttk.Button(app.azioni, text="Annulla l'ultima", command=self.annulla).pack(side="left", padx=10)
-        self.pulsante_salva = app.pulsante(app.azioni, "Salva una copia", self.salva)
+            ttk.Button(app.azioni, text=t("Annulla l'ultima", "Undo last"), command=self.annulla).pack(
+                side="left", padx=10)
+        self.pulsante_salva = app.pulsante(app.azioni, t("Salva una copia", "Save a copy"), self.salva)
         self.pulsante_salva.pack(side="right")
         if not self.da_salvare:
             self.pulsante_salva.configure(state="disabled", bg=SPENTO, cursor="arrow")
@@ -365,23 +386,24 @@ class SchermataCorreggi:
                 return
         self.lascia_riga()
         self.root.configure(cursor="watch")
-        self.pulsante_salva.configure(text="Salvo...", state="disabled")
+        self.pulsante_salva.configure(text=t("Salvo...", "Saving..."), state="disabled")
         self.root.update_idletasks()
         try:
             creato = self.documento.salva()
         except Exception as e:
             traceback.print_exc(file=sys.stderr)
             self.app.creati = []
-            self.app.mostra_finito("errore", "Copia non salvata", self.app.spiega(e),
-                                   altri=("Riprova", self.salva_di_nuovo))
+            self.app.mostra_finito("errore", t("Copia non salvata", "Copy not saved"), self.app.spiega(e),
+                                   altri=(t("Riprova", "Try again"), self.salva_di_nuovo))
             return
         finally:
             self.root.configure(cursor="")
         self.da_salvare = False
         self.app.creati = [Path(creato)]
-        self.mostra_guida("Puoi continuare a correggere: clicca un'altra parola.")
-        self.app.mostra_finito("ok", "Fatto!", f"Salvato: {self.app.descrivi(self.app.creati)}",
-                               altri=("Correggi un altro PDF", self.scegli))
+        self.mostra_guida(t("Puoi continuare a correggere: clicca un'altra parola.",
+                            "You can keep editing: click another word."))
+        self.app.mostra_finito("ok", t("Fatto!", "Done!"), self.app.salvato(self.app.descrivi(self.app.creati)),
+                               altri=(t("Correggi un altro PDF", "Edit another PDF"), self.scegli))
 
     def salva_di_nuovo(self):
         self.mostra_salva()

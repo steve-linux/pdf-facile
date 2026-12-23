@@ -8,10 +8,19 @@ from PIL import Image, ImageDraw, ImageFont
 APP = Path(__file__).resolve().parent.parent / "app"
 sys.path.insert(0, str(APP))
 
+import lingua  # noqa: E402
 from comune import Annullato  # noqa: E402
 
 FONT = next((f for f in (Path("C:/Windows/Fonts/arial.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
              if f.exists()), None)
+
+
+@pytest.fixture(autouse=True)
+def in_italiano():
+    """Le prove controllano le scritte italiane, qualunque sia la lingua del computer."""
+    lingua.imposta("it")
+    yield
+    lingua.imposta("it")
 
 
 class CtxProva:

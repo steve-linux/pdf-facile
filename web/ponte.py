@@ -261,3 +261,43 @@ class Correzione:
 
 
 correzione = Correzione()
+
+
+class Rotazione:
+    """Lo strumento "Ruota pagine" visto dalla pagina: i PDF aperti, per disegnarne le miniature."""
+
+    def __init__(self):
+        self.aperti = {}
+
+    def apri(self, percorso):
+        from strumenti.ruota import Pagine
+
+        try:
+            self.aperti[percorso] = Pagine(Path(percorso))
+        except Exception as e:
+            return {"errore": testo_errore(e)}
+        return {"errore": None, "percorso": percorso, "misure": [list(m) for m in self.aperti[percorso].misure]}
+
+    def miniatura(self, percorso, n, lato):
+        dati = self.aperti[percorso].miniatura(n, lato).tobytes("jpeg", jpg_quality=80)
+        pymupdf.TOOLS.store_shrink(100)  # le immagini grandi delle scansioni non devono restare in memoria
+        return dati
+
+    def scegli(self, gruppo, testo, totale):
+        from strumenti.ruota import scegli_pagine
+
+        try:
+            return {"errore": None, "pagine": scegli_pagine(gruppo, testo, totale)}
+        except ValueError as e:
+            return {"errore": str(e), "pagine": []}
+
+    def chiudi(self):
+        """Lascia i PDF aperti e ne restituisce i percorsi."""
+        percorsi = list(self.aperti)
+        for p in self.aperti.values():
+            p.chiudi()
+        self.aperti.clear()
+        return percorsi
+
+
+rotazione = Rotazione()

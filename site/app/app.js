@@ -729,6 +729,309 @@ function mostraCorreggi(s) {
   motore.chiedi("prepara", { chiave: s.chiave }).catch(() => {});
 }
 
+/* ------------------------------------------------------------ "Ruota pagine" */
+function mostraRuota(s) {
+  const LATI = [84, 110, 140, 220, 330];  // larghezza minima di una miniatura
+  // le scelte come le conosce app/strumenti/ruota.py
+  const GRUPPI = [["Tutte le pagine", "All pages"], ["Solo le pagine pari", "Even pages only"],
+    ["Solo le pagine dispari", "Odd pages only"], ["Queste pagine:", "These pages:"]];
+  const AIUTO = TELEFONO ? t("Tocca le pagine storte: ogni tocco le gira a destra di un quarto di giro.", "Tap the pages that are wrong: each tap turns them a quarter turn to the right.")
+    : t("Clicca le pagine storte: ogni clic le gira a destra di un quarto di giro.", "Click the pages that are wrong: each click turns them a quarter turn to the right.");
+  let documenti = [];    // {nome, file, percorso, pagine: [{giro, ...}]}
+  let grandezza = 2;
+  let daSalvare = false, salvato = false, occupato = false, chiuso = false;
+
+  const scegli = sceltaFile(s, (f) => apri(f));
+  const corpo = el("div", {});
+  contenuto.replaceChildren(...testata(s), scegli, corpo);
+
+  const tutte = () => documenti.flatMap((d) => d.pagine);
+  const girata = (p) => ((p.giro % 360) + 360) % 360;
+
+  /* ---- miniature: una alla volta, solo quelle che si vedono */
+  const inVista = new Set();
+  let disegna = false;
+  const osserva = new IntersectionObserver((voci) => {
+    for (const v of voci) {
+      if (v.isIntersecting) inVista.add(v.target.pagina);
+      else inVista.delete(v.target.pagina);
+    }
+    prepara();
+  }, { rootMargin: "300px 0px" });
+
+  async function prepara() {
+    if (disegna || occupato) return;
+    disegna = true;
+    try {
+      while (!occupato && !chiuso) {
+        const lato = Math.round(latoVero() * Math.min(devicePixelRatio || 1, 2));
+        const p = [...inVista].find((q) => q.lato < lato);
+        if (!p) break;
+        p.lato = lato;
+        const dati = await motore.chiedi("miniatura", { percorso: p.documento.percorso, n: p.n, lato });
+        if (chiuso || !documenti.includes(p.documento)) continue;
+        if (p.immagine.src) URL.revokeObjectURL(p.immagine.src);
+        p.immagine.src = URL.createObjectURL(dati);
+      }
+    } catch (e) {
+      if (!(e instanceof Fermato) && !motore.worker) inizio([spiega(e)]);
+    } finally {
+      disegna = false;
+    }
+  }
+  const latoVero = () => corpo.querySelector(".quadro")?.clientWidth || LATI[grandezza];
+
+  function libera() {
+    osserva.disconnect();
+    inVista.clear();
+    for (const p of tutte()) if (p.immagine.src) URL.revokeObjectURL(p.immagine.src);
+    documenti = [];
+    daSalvare = salvato = false;
+    if (motore.worker) motore.chiedi("lasciaPagine").catch(() => {});
+  }
+
+  /* ---- apertura */
+  function inizio(errori = []) {
+    libera();
+    corpo.replaceChildren(
+      ...(errori.length ? [riquadroEsito("errore", t("Non riesco ad aprire il PDF", "I can't open the PDF"), errori, [], [])] : []),
+      el("div.zona.grande", {}, el("p", {}, TELEFONO ? t("Scegli il PDF dal telefono", "Choose the PDF from your phone") : t("Trascina qui un PDF, oppure", "Drag a PDF here, or")),
+        pulsante(t("Scegli il PDF", "Choose the PDF"), () => scegli.click(), "principale")),
+      el("p.nota", {}, TELEFONO ? t("Vedrai tutte le pagine e toccherai quelle da girare. L'originale non viene mai modificato.", "You'll see every page and tap the ones to turn. The original is never changed.")
+        : t("Vedrai tutte le pagine e cliccherai quelle da girare. L'originale non viene mai modificato.", "You'll see every page and click the ones to turn. The original is never changed.")));
+  }
+
+  const vaBene = () => !daSalvare || confirm(t("Ci sono pagine girate non ancora salvate. Vuoi abbandonarle?", "Some turned pages aren't saved yet. Discard them?"));
+
+  async function apri(file) {
+    if (occupato) return;
+    if (salvato && !daSalvare) libera();  // quelli già salvati lasciano il posto ai nuovi
+    const uguale = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+    const pdf = file.filter((f) => estensione(f.name) === ".pdf" && !documenti.some((d) => uguale(d.file, f)));
+    if (!pdf.length) {
+      if (documenti.length) return;
+      return inizio([t("Qui serve un file PDF.", "You need a PDF file here.")]);
+    }
+    occupato = true;
+    const testo = el("p.guida", { role: "status" }, t("Apro il PDF...", "Opening the PDF..."));
+    const barra = el("progress", { max: 1, ariaLabel: t("Avanzamento", "Progress") });
+    const avanza = el("div.avanza", {}, testo, barra);
+    if (documenti.length) azioni.replaceChildren(avanza);
+    else corpo.replaceChildren(el("div.zona.grande", {}, avanza));
+    motore.ascolta = (evento, dato) => {
+      if (evento !== "carico") return;
+      const manca = dato.arrivati < dato.attesi;
+      testo.textContent = manca ? scarico(dato) : t("Apro il PDF...", "Opening the PDF...");
+      if (manca) barra.value = dato.arrivati / dato.attesi;
+      else barra.removeAttribute("value");
+    };
+    if (motore.carico) motore.ascolta("carico", motore.carico);
+    const nuovi = [], errori = [];
+    try {
+      for (const f of pdf) {
+        const esito = await motore.chiedi("apriPagine", { file: f });
+        if (chiuso) return;
+        if (esito.errore) errori.push(pdf.length > 1 ? `${f.name}: ${esito.errore}` : esito.errore);
+        else nuovi.push({ nome: f.name, file: f, percorso: esito.percorso, misure: esito.misure });
+      }
+    } catch (e) {
+      if (e instanceof Fermato || chiuso) return;
+      occupato = false;
+      motore.ascolta = null;
+      return inizio([spiega(e)]);
+    } finally {
+      occupato = false;
+    }
+    motore.ascolta = null;
+    if (!nuovi.length && !documenti.length) return inizio(errori);
+    if (!documenti.length) costruisci();
+    for (const d of nuovi) aggiungi(d);
+    for (const d of documenti) d.titolo.hidden = documenti.length === 1;
+    mostraSalva();
+    if (errori.length) guida(errori.join(" "), true);
+    if (nuovi.length && documenti.length > nuovi.length) nuovi[0].titolo.scrollIntoView({ block: "start" });
+    prepara();
+  }
+
+  /* ---- griglia */
+  let griglie, pannello, azioni, quali, gruppo;
+  function costruisci() {
+    griglie = el("div.pagine", {});
+    pannello = el("div.pannello", {});
+    azioni = el("div.azioni", {});
+    quali = el("input.quali", {
+      type: "text", hidden: true, autocomplete: "off", placeholder: "2, 5-6", ariaLabel: t("Pagine da girare", "Pages to turn"),
+      onkeydown: (e) => { if (e.key === "Enter") giraInsieme(90); },
+    });
+    gruppo = el("select", {
+      ariaLabel: t("Gira insieme", "Turn together"),
+      onchange() {
+        quali.hidden = this.value !== GRUPPI[3][0];
+        if (!quali.hidden) quali.focus();
+      },
+    }, ...GRUPPI.map((g) => el("option", { value: g[0] }, mostra(g))));
+    corpo.replaceChildren(
+      el("div.fila.barra.gira", {},
+        gruppo, quali,
+        el("div.fila", {}, pulsante(t("↺ A sinistra", "↺ Left"), () => giraInsieme(-90)), pulsante(t("↻ A destra", "↻ Right"), () => giraInsieme(90))),
+        el("div.fila.zoom", {}, pulsante("−", () => ingrandisci(-1), "icona", { ariaLabel: t("Miniature più piccole", "Smaller thumbnails") }),
+          pulsante("+", () => ingrandisci(1), "icona", { ariaLabel: t("Miniature più grandi", "Larger thumbnails") }))),
+      griglie, el("div.fondo.fisso", {}, pannello, azioni));
+    ingrandisci(0);
+  }
+
+  function aggiungi(d) {
+    d.titolo = el("h2", {}, d.nome);
+    d.pagine = d.misure.map(([larga, alta], n) => {
+      const p = { documento: d, n, giro: 0, lato: 0 };
+      p.immagine = el("img", { alt: "", draggable: false });
+      const lungo = Math.max(larga, alta);
+      p.immagine.style.width = `${(larga / lungo) * 100}%`;
+      p.immagine.style.height = `${(alta / lungo) * 100}%`;
+      p.numero = el("span", {});
+      p.bottone = el("button.miniatura", { type: "button", onclick: () => gira([p], 90) }, el("span.quadro", {}, p.immagine), p.numero);
+      p.bottone.pagina = p;
+      scriviPagina(p);
+      osserva.observe(p.bottone);
+      return p;
+    });
+    documenti.push(d);
+    griglie.append(d.titolo, el("div.miniature", {}, ...d.pagine.map((p) => p.bottone)));
+  }
+
+  function scriviPagina(p) {
+    const g = girata(p);
+    p.immagine.style.transform = p.giro ? `rotate(${p.giro}deg)` : "";
+    p.numero.textContent = p.n + 1 + { 0: "", 90: " · 90° ↻", 180: " · 180°", 270: " · 90° ↺" }[g];
+    p.bottone.classList.toggle("girata", g !== 0);
+    p.bottone.ariaLabel = `${t("Pagina", "Page")} ${p.n + 1}${{
+      0: "", 90: t(", girata a destra", ", turned right"), 180: t(", capovolta", ", turned upside down"), 270: t(", girata a sinistra", ", turned left"),
+    }[g]}. ${t("Gira a destra", "Turn right")}`;
+  }
+
+  function ingrandisci(verso) {
+    grandezza = Math.min(Math.max(grandezza + verso, 0), LATI.length - 1);
+    griglie.style.setProperty("--lato-pagina", `${LATI[grandezza]}px`);
+    prepara();
+  }
+
+  /* ---- girare */
+  function gira(pagine, gradi) {
+    if (occupato) return;
+    for (const p of pagine) {
+      p.giro += gradi;
+      scriviPagina(p);
+    }
+    daSalvare = tutte().some(girata);
+    mostraSalva();
+  }
+
+  async function giraInsieme(gradi) {
+    if (occupato) return;
+    let scelte = [], errore;
+    try {
+      for (const d of documenti) {
+        const esito = await motore.chiedi("scegliPagine", { gruppo: gruppo.value, testo: quali.value, totale: d.pagine.length });
+        errore ||= esito.errore;
+        scelte.push(...esito.pagine.map((n) => d.pagine[n]));
+      }
+    } catch (e) {
+      if (!(e instanceof Fermato)) guida(spiega(e), true);
+      return;
+    }
+    if (chiuso) return;
+    if (scelte.length) gira(scelte, gradi);
+    else if (errore) guida(`${errore[0].toUpperCase()}${errore.slice(1)}.`, true);
+  }
+
+  function comErano() {
+    for (const p of tutte()) {
+      p.giro = 0;
+      scriviPagina(p);
+    }
+    daSalvare = false;
+    mostraSalva();
+  }
+
+  /* ---- parte in basso */
+  function guida(testo, attenzione = false) {
+    pannello.replaceChildren(el(`p.guida${attenzione ? ".attenzione" : ""}`, { role: "status" }, testo));
+  }
+
+  function mostraSalva() {
+    const pagine = tutte(), girate = pagine.filter(girata).length;
+    guida(girate ? t(`${girate} ${girate === 1 ? "pagina girata" : "pagine girate"} su ${pagine.length}`, `${girate} of ${quanti(pagine.length, "", "", "page")} turned`) : AIUTO);
+    azioni.replaceChildren(
+      girate ? pulsante(t("Rimetti com'erano", "Put them back"), comErano)
+        : pulsante(t("Svuota", "Clear"), () => inizio()),
+      pulsante(t("Aggiungi PDF", "Add PDFs"), () => scegli.click()),
+      pulsante(t("Salva una copia", "Save a copy"), () => salva(), "principale", { disabled: !girate }));
+  }
+
+  async function salva(quelli = documenti) {
+    if (occupato) return;
+    occupato = true;
+    corpo.classList.add("attesa");
+    azioni.replaceChildren(el("p.guida", { role: "status" }, t("Salvo...", "Saving...")));
+    const creati = [], errori = [], falliti = [];
+    try {
+      for (const d of quelli) {
+        const giri = d.pagine.map(girata);
+        if (!giri.some(Boolean)) continue;
+        const esito = await motore.chiedi("salvaPagine", { percorso: d.percorso, giri });
+        if (chiuso) return;
+        creati.push(...esito.creati);
+        if (esito.errore) {
+          errori.push(`${d.nome}: ${esito.errore}`);
+          falliti.push(d);
+        }
+      }
+    } catch (e) {
+      if (e instanceof Fermato || chiuso) return;
+      if (!motore.worker) return inizio([spiega(e)]);
+      errori.push(spiega(e));
+      falliti.push(...quelli);
+    } finally {
+      occupato = false;
+      corpo.classList.remove("attesa");
+    }
+    const pronti = creati.length === 1 ? nomeEPeso(creati[0]) : creati.length ? t(`${creati.length} file pronti da scaricare`, `${creati.length} files ready to download`) : "";
+    let riquadro;
+    if (errori.length) {
+      riquadro = riquadroEsito(creati.length ? "avviso" : "errore", creati.length ? t("Non tutto è stato salvato", "Not everything was saved") : t("Copia non salvata", "Copy not saved"),
+        [...errori, pronti], creati, [pulsante(t("Riprova", "Try again"), () => salva(falliti))]);
+    } else {
+      daSalvare = false;
+      salvato = true;
+      guida(TELEFONO ? t("Puoi continuare: tocca un'altra pagina.", "You can keep going: tap another page.") : t("Puoi continuare: clicca un'altra pagina.", "You can keep going: click another page."));
+      riquadro = riquadroEsito("ok", t("Fatto!", "Done!"), [pronti], creati, [pulsante(t("Ruota altri PDF", "Rotate other PDFs"), () => scegli.click())]);
+    }
+    azioni.replaceChildren(riquadro);
+    riquadro.focus({ preventScroll: true });
+    prepara();
+  }
+
+  let attesa;
+  const ridimensiona = () => {
+    clearTimeout(attesa);
+    attesa = setTimeout(prepara, 250);
+  };
+  addEventListener("resize", ridimensiona);
+
+  riceviFile = apri;
+  chiudiSchermata = () => {
+    if (!vaBene()) return false;
+    removeEventListener("resize", ridimensiona);
+    chiuso = true;
+    if (occupato) motore.spegni();
+    libera();
+    return true;
+  };
+  chiudiSchermata.occupata = () => daSalvare;
+  inizio();
+  motore.chiedi("prepara", { chiave: s.chiave }).catch(() => {});
+}
+
 /* ------------------------------------------------------------ navigazione */
 let attuale = null;
 function vaiA() {
@@ -746,7 +1049,7 @@ function vaiA() {
   else {
     document.title = `${mostra(s.nome)} - PDF Facile`;
     document.body.classList.add("strumento");  // la lingua si cambia dalla pagina iniziale
-    (s.schermata ? mostraCorreggi : mostraStrumento)(s);
+    ({ correggi_testo: mostraCorreggi, ruota: mostraRuota }[s.chiave] || mostraStrumento)(s);
   }
   scrollTo(0, 0);
 }

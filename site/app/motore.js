@@ -166,6 +166,7 @@ async function metti(file) {
 }
 
 const GRUPPO = { pdf_word: "word", pdf_excel: "excel", correggi_testo: "correggi" };
+const rotazione = (nome, ...dati) => senzaProxy(ponte.rotazione[nome](...dati));
 const correzione = (nome, ...dati) => senzaProxy(ponte.correzione[nome](...dati));
 
 const azioni = {
@@ -201,6 +202,22 @@ const azioni = {
   salva() {
     const esito = correzione("salva");
     return { ...esito, creati: esito.creati.map(ritira) };
+  },
+  async apriPagine({ file }) {
+    await serve("base");
+    const percorso = await metti(file);
+    const esito = rotazione("apri", percorso);
+    if (esito.errore) ponte.pulisci(percorso.slice(0, percorso.lastIndexOf("/")));
+    return esito;
+  },
+  miniatura: ({ percorso, n, lato }) => new Blob([rotazione("miniatura", percorso, n, lato)], { type: "image/jpeg" }),
+  scegliPagine: ({ gruppo, testo, totale }) => rotazione("scegli", gruppo, testo, totale),
+  salvaPagine({ percorso, giri }) {
+    const esito = senzaProxy(ponte.esegui("ruota", py.toPy([percorso]), py.toPy({ giri }), manda));
+    return { ...esito, creati: esito.creati.map(ritira) };
+  },
+  lasciaPagine() {
+    for (const p of rotazione("chiudi")) ponte.pulisci(p.slice(0, p.lastIndexOf("/")));
   },
 };
 

@@ -39,6 +39,7 @@ class Strumento:
     minimo_file: int = 1
     opzioni: list = field(default_factory=list)
     nota: str = ""               # suggerimento mostrato sotto le opzioni
+    dopo: str = ""               # cosa fare con il risultato, mostrato a lavoro riuscito
     schermata: Callable = None   # per chi non usa elenco + Avvia: schermata(app, padre, file)
 
 

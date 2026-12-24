@@ -670,6 +670,7 @@ class App:
         self.creati = creati
         dove = self.descrivi(creati)
         problemi = errori + avvisi
+        dopo = mostra(self.strumento.dopo)
         # nel riquadro solo il primo problema: gli altri sono nei messaggi sopra
         problema = problemi[0] if problemi else ""
         if len(problemi) > 1:
@@ -685,14 +686,15 @@ class App:
             titolo = (t("Finito, ma ", "Finished, but ")
                       + quanti(len(errori), "file non è riuscito", "file non sono riusciti", "file") + t("", " failed")
                       if errori else t("Finito, con qualche avviso", "Finished, with some warnings"))
-            self.mostra_finito("avviso", titolo, "\n".join(r for r in (problema, self.salvato(dove) if dove else "") if r))
+            self.mostra_finito("avviso", titolo, "\n".join(r for r in (problema, self.salvato(dove) if dove else "", dopo if dove else "") if r))
         elif creati:
-            self.mostra_finito("ok", t("Fatto!", "Done!"), self.salvato(dove))
+            self.mostra_finito("ok", t("Fatto!", "Done!"), "\n".join(r for r in (self.salvato(dove), dopo) if r))
             self.da_sostituire = not self.strumento.ordinabile
         else:
             self.mostra_finito("neutro", t("Finito: non c'era niente da cambiare", "Finished: there was nothing to change"),
-                               t("I file vanno già bene così, non ne ho creati di nuovi.",
-                                 "The files are already fine, so I didn't create new ones."))
+                               "\n".join(r for r in (
+                                   t("I file vanno già bene così, non ne ho creati di nuovi.",
+                                     "The files are already fine, so I didn't create new ones."), dopo) if r))
             self.da_sostituire = not self.strumento.ordinabile
 
     spiega = staticmethod(spiega)

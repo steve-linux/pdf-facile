@@ -61,27 +61,43 @@ def test_avvia_acceso_solo_quando_serve(finestra, crea_pdf):
 
 
 def test_a_fine_lavoro_avvia_non_c_e_piu(finestra, crea_pdf):
-    apri(finestra, "Ruota pagine", [crea_pdf()])
+    apri(finestra, "Numeri di pagina", [crea_pdf()])
     finestra.avvia()
     aspetta(finestra)
     visibili = leggi_scritte(finestra.contenitore)
     assert finestra.esito == "ok"
     assert "Fatto!" in visibili and "Apri il file" in visibili and "Apri la cartella" in visibili
     assert "Avvia" not in visibili and "Ferma" not in visibili
-    assert "prova (ruotato).pdf" in finestra.dettaglio_esito.cget("text")
+    assert "prova (numerato).pdf" in finestra.dettaglio_esito.cget("text")
+
+
+def test_ricercabile_dice_dove_cercare(finestra, crea_pdf, monkeypatch):
+    s = next(s for s in finestra.strumenti if s.nome == "Rendi PDF ricercabile")
+    # senza file creati: il testo c'era già, e si può cercare nell'originale
+    for creati, esito in (lambda file: [], "neutro"), (lambda file: file, "ok"):
+        monkeypatch.setattr(s, "esegui", lambda file, opzioni, ctx: creati(file))
+        apri(finestra, "Rendi PDF ricercabile", [crea_pdf()])
+        finestra.avvia()
+        aspetta(finestra)
+        assert finestra.esito == esito and "Ctrl+F" in finestra.dettaglio_esito.cget("text")
+        finestra.mostra_home()
+    apri(finestra, "Numeri di pagina", [crea_pdf()])
+    finestra.avvia()
+    aspetta(finestra)
+    assert "Ctrl+F" not in finestra.dettaglio_esito.cget("text")
 
 
 def test_dopo_la_fine_cambiare_opzione_riaccende_avvia(finestra, crea_pdf):
-    apri(finestra, "Ruota pagine", [crea_pdf()])
+    apri(finestra, "Numeri di pagina", [crea_pdf()])
     finestra.avvia()
     aspetta(finestra)
-    finestra.valori["angolo"].set("180° (capovolgi)")
+    finestra.valori["posizione"].set("In basso a destra")
     finestra.root.update()
     assert finestra.stato == "pronto" and "Avvia" in leggi_scritte(finestra.contenitore)
 
 
 def test_nuovi_file_dopo_la_fine_sostituiscono_i_vecchi(finestra, crea_pdf):
-    apri(finestra, "Ruota pagine", [crea_pdf("a.pdf")])
+    apri(finestra, "Numeri di pagina", [crea_pdf("a.pdf")])
     finestra.avvia()
     aspetta(finestra)
     finestra.aggiungi([crea_pdf("b.pdf")])
@@ -92,7 +108,7 @@ def test_nuovi_file_dopo_la_fine_sostituiscono_i_vecchi(finestra, crea_pdf):
 def test_errore_su_un_file_solo(finestra, crea_pdf, tmp_path):
     rotto = tmp_path / "rotto.pdf"
     rotto.write_bytes(b"x")
-    apri(finestra, "Ruota pagine", [crea_pdf(), rotto])
+    apri(finestra, "Numeri di pagina", [crea_pdf(), rotto])
     finestra.avvia()
     aspetta(finestra)
     assert finestra.esito == "avviso"
@@ -104,7 +120,7 @@ def test_errore_su_un_file_solo(finestra, crea_pdf, tmp_path):
 def test_tutto_non_riuscito(finestra, tmp_path):
     rotto = tmp_path / "rotto.pdf"
     rotto.write_bytes(b"x")
-    apri(finestra, "Ruota pagine", [rotto])
+    apri(finestra, "Numeri di pagina", [rotto])
     finestra.avvia()
     aspetta(finestra)
     visibili = leggi_scritte(finestra.azioni)
@@ -152,7 +168,7 @@ def test_icona(finestra, capsys):
 
 
 def test_file_non_adatti(finestra, tmp_path):
-    apri(finestra, "Ruota pagine")
+    apri(finestra, "Numeri di pagina")
     finestra.aggiungi([tmp_path])  # cartella vuota
     assert finestra.file == [] and "PDF" in finestra.avvisi_mostrati[0]
 
@@ -164,7 +180,7 @@ def test_apri_la_cartella_su_linux(finestra, crea_pdf, monkeypatch):
     monkeypatch.setattr(modulo.shutil, "which", lambda c: f"/usr/bin/{c}")
     monkeypatch.setattr(modulo.subprocess, "Popen", lambda c, **k: lanciati.append(c))
     f = crea_pdf()
-    apri(finestra, "Ruota pagine", [f])
+    apri(finestra, "Numeri di pagina", [f])
     finestra.avvia()
     aspetta(finestra)
     finestra.apri_cartella()
@@ -194,7 +210,7 @@ def test_password_nascosta_finche_non_si_chiede(finestra):
     assert all(c.cget("show") == "" for c in campi)
     casella.invoke()
     assert all(c.cget("show") == "•" for c in campi)
-    apri(finestra, "Ruota pagine")
+    apri(finestra, "Numeri di pagina")
     assert all(c.cget("show") == "" for c in campi_testo(finestra.contenitore))
 
 
@@ -241,16 +257,16 @@ def test_cambiare_lingua(finestra, crea_pdf, monkeypatch, tmp_path):
     pulsante_con(finestra.contenitore, "English").invoke()
     assert lingua.iniziale() == "en"  # la scelta resta anche alla prossima apertura
     assert "Merge PDF" in leggi_scritte(finestra.contenitore)
-    apri(finestra, "Ruota pagine", [crea_pdf()])
+    apri(finestra, "Numeri di pagina", [crea_pdf()])
     assert finestra.guida.cget("text") == "1 file ready: press Start."
-    assert finestra.valori["angolo"].get() == "90° clockwise"
-    finestra.valori["angolo"].set("180° (upside down)")
+    assert finestra.valori["posizione"].get() == "Bottom centre"
+    finestra.valori["formato"].set("Page 1 of 10")
     finestra.avvia()
     aspetta(finestra)
     assert finestra.titolo_esito.cget("text") == "Done!"
-    assert finestra.creati[0].name == "prova (rotated).pdf"
+    assert finestra.creati[0].name == "prova (numbered).pdf"
     with modulo.strumenti.importlib.import_module("comune").apri_pdf(finestra.creati[0]) as doc:
-        assert doc[0].rotation == 180
+        assert "Page 1 of 3" in doc[0].get_text()
     finestra.mostra_home()
     pulsante_con(finestra.contenitore, "Italiano").invoke()
     assert lingua.iniziale() == "it" and "Unisci PDF" in leggi_scritte(finestra.contenitore)

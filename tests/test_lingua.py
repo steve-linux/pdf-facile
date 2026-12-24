@@ -20,7 +20,7 @@ def inglese():
 
 def test_ogni_strumento_ha_le_due_lingue():
     for s in strumenti.tutti():
-        testi = [s.nome, s.descrizione, s.nota]
+        testi = [s.nome, s.descrizione, s.nota, s.dopo]
         for o in s.opzioni:
             testi += [o.etichetta, o.aiuto]
             assert not o.scelte or o.predefinito in o.scelte

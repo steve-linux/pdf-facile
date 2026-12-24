@@ -57,11 +57,13 @@ class SchermataFirma(SchermataOggetti):
 
     def aperti(self, documenti):
         if not self.posti:  # si comincia sempre da qui
-            self.root.after_idle(self.comincia)
+            self.root.after(1, self.comincia)
         super().aperti(documenti)
 
     def comincia(self):
-        if self.firme and self.documenti:
+        if not self.documenti:  # intanto si è usciti
+            return
+        if self.firme:
             self.metti_firma(len(self.firme) - 1)
         else:
             self.prepara()

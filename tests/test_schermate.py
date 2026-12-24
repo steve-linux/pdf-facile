@@ -1,4 +1,5 @@
 """Le schermate di organizza, firma, filigrana e ritaglia."""
+import time
 from types import SimpleNamespace
 
 import pymupdf
@@ -255,6 +256,26 @@ def test_compila_un_modulo(finestra, tmp_path):  # noqa: F811
     assert valori == {"nome": "Mario", "note": "uno\ndue", "cf": "x" * 16, "accetto": "Yes", "citta": "", "paese": "fr",
                       "sesso": uomo["stato"]}
     assert f.exists() and not s.da_salvare
+
+
+def test_avviso_appena_aperto(finestra, tmp_path):  # noqa: F811
+    """Con la finestra già disegnata l'avviso resta: non lo copre la guida, e il primo campo è pronto."""
+    f = crea_modulo(tmp_path / "firmato.pdf")
+    with pymupdf.open(f) as d:
+        d.xref_set_key(d.pdf_catalog(), "AcroForm/SigFlags", "3")
+        d.saveIncr()
+    for nome in ("Firma PDF", "Compila moduli", "Oscura dati riservati"):
+        apri(finestra, nome)
+        finestra.root.update()
+        s = finestra.schermata
+        s.apri([f])
+        time.sleep(.05)
+        finestra.root.update()
+        assert "firma digitale" in s.guida.cget("text"), nome
+        if nome == "Compila moduli":
+            assert s.campo[1]["nome"] == "nome" and s.area
+        s.libera()
+        finestra.schermata = None
 
 
 def test_modulo_senza_campi(finestra, crea_pdf):  # noqa: F811

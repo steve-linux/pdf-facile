@@ -90,7 +90,8 @@ class SchermataFoglio(SchermataPagine):
 
     def avvisa(self, testo):
         """Qualcosa da sapere appena aperto il PDF, al posto della guida."""
-        self.root.after_idle(lambda: self.documenti and self.mostra_guida(testo, "#7a4a0b"))
+        # after e non after_idle: disponi() lo eseguirebbe prima di mostra_salva(), che riscrive la guida
+        self.root.after(1, lambda: self.documenti and self.mostra_guida(testo, "#7a4a0b"))
 
     def avvisa_se_firmato(self, documenti):
         if any(d.doc.get_sigflags() == 3 for d in documenti):

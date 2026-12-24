@@ -120,7 +120,7 @@ class App:
         root.geometry("900x640")
         root.minsize(860, 600)
         root.configure(bg=SFONDO)
-        stile = ttk.Style()
+        stile = ttk.Style(root)
         for tema in ("vista", "clam"):  # Windows, Linux
             if tema in stile.theme_names():
                 stile.theme_use(tema)
@@ -288,7 +288,7 @@ class App:
         for o in s.opzioni:
             tk.Label(destra, text=mostra(o.etichetta), font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(
                 anchor="w", pady=(8, 1))
-            var = tk.StringVar(value=mostra(o.predefinito))
+            var = tk.StringVar(master=self.root, value=mostra(o.predefinito))
             if o.scelte:
                 campo = ttk.Combobox(destra, textvariable=var, values=[mostra(v) for v in o.scelte], state="readonly")
             else:
@@ -305,7 +305,7 @@ class App:
                          wraplength=280, justify="left").pack(anchor="w")
             self.valori[o.chiave] = var
         if segreti:
-            self.mostra_segreti = tk.BooleanVar(value=False)
+            self.mostra_segreti = tk.BooleanVar(master=self.root, value=False)
 
             def scopri():
                 for campo in segreti:
@@ -760,6 +760,8 @@ def crea_finestra():
         except Exception:  # componente presente ma non utilizzabile: si va avanti senza trascinamento
             traceback.print_exc()
             globals()["TkinterDnD"] = None
+            if tk._default_root is not None:  # la finestra rimasta a metà
+                tk._default_root.destroy()
     return tk.Tk(**nome)
 
 

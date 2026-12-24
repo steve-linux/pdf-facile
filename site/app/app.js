@@ -743,15 +743,12 @@ function mostraCorreggi(s) {
   motore.chiedi("prepara", { chiave: s.chiave }).catch(() => {});
 }
 
-/* ------------------------------------------------------------ "Ruota pagine" */
-function mostraRuota(s) {
+/* ------------------------------------------------------------ pagine in piccolo */
+/* Base di "Ruota pagine" e "Dividi / estrai pagine", come app/schermata_pagine.py.
+   crea(g) dice cosa succede toccando una pagina, come si segna e cosa si salva; g è quello che può usare. */
+function mostraPagine(s, crea) {
   const LATI = [84, 110, 140, 220, 330];  // larghezza minima di una miniatura
-  // le scelte come le conosce app/strumenti/ruota.py
-  const GRUPPI = [["Tutte le pagine", "All pages"], ["Solo le pagine pari", "Even pages only"],
-    ["Solo le pagine dispari", "Odd pages only"], ["Queste pagine:", "These pages:"]];
-  const AIUTO = TELEFONO ? t("Tocca le pagine storte: ogni tocco le gira a destra di un quarto di giro.", "Tap the pages that are wrong: each tap turns them a quarter turn to the right.")
-    : t("Clicca le pagine storte: ogni clic le gira a destra di un quarto di giro.", "Click the pages that are wrong: each click turns them a quarter turn to the right.");
-  let documenti = [];    // {nome, file, percorso, pagine: [{giro, ...}]}
+  let documenti = [];    // {nome, file, percorso, pagine: [{n, bottone, immagine, numero, ...}]}
   let grandezza = 2;
   let daSalvare = false, salvato = false, occupato = false, chiuso = false;
 
@@ -760,7 +757,6 @@ function mostraRuota(s) {
   contenuto.replaceChildren(...testata(s), scegli, corpo);
 
   const tutte = () => documenti.flatMap((d) => d.pagine);
-  const girata = (p) => ((p.giro % 360) + 360) % 360;
 
   /* ---- miniature: una alla volta, solo quelle che si vedono */
   const inVista = new Set();
@@ -811,11 +807,10 @@ function mostraRuota(s) {
       ...(errori.length ? [riquadroEsito("errore", t("Non riesco ad aprire il PDF", "I can't open the PDF"), errori, [], [])] : []),
       el("div.zona.grande", {}, el("p", {}, TELEFONO ? t("Scegli il PDF dal telefono", "Choose the PDF from your phone") : t("Trascina qui un PDF, oppure", "Drag a PDF here, or")),
         pulsante(t("Scegli il PDF", "Choose the PDF"), () => scegli.click(), "principale")),
-      el("p.nota", {}, TELEFONO ? t("Vedrai tutte le pagine e toccherai quelle da girare. L'originale non viene mai modificato.", "You'll see every page and tap the ones to turn. The original is never changed.")
-        : t("Vedrai tutte le pagine e cliccherai quelle da girare. L'originale non viene mai modificato.", "You'll see every page and click the ones to turn. The original is never changed.")));
+      el("p.nota", {}, tipo.nota));
   }
 
-  const vaBene = () => !daSalvare || confirm(t("Ci sono pagine girate non ancora salvate. Vuoi abbandonarle?", "Some turned pages aren't saved yet. Discard them?"));
+  const vaBene = () => !daSalvare || confirm(tipo.abbandona);
 
   async function apri(file) {
     if (occupato) return;
@@ -860,6 +855,7 @@ function mostraRuota(s) {
     if (!nuovi.length && !documenti.length) return inizio(errori);
     if (!documenti.length) costruisci();
     for (const d of nuovi) aggiungi(d);
+    tipo.aperti(nuovi);
     for (const d of documenti) d.titolo.hidden = documenti.length === 1;
     mostraSalva();
     if (errori.length) guida(errori.join(" "), true);
@@ -868,26 +864,14 @@ function mostraRuota(s) {
   }
 
   /* ---- griglia */
-  let griglie, pannello, azioni, quali, gruppo;
+  let griglie, pannello, azioni;
   function costruisci() {
     griglie = el("div.pagine", {});
     pannello = el("div.pannello", {});
     azioni = el("div.azioni", {});
-    quali = el("input.quali", {
-      type: "text", hidden: true, autocomplete: "off", placeholder: "2, 5-6", ariaLabel: t("Pagine da girare", "Pages to turn"),
-      onkeydown: (e) => { if (e.key === "Enter") giraInsieme(90); },
-    });
-    gruppo = el("select", {
-      ariaLabel: t("Gira insieme", "Turn together"),
-      onchange() {
-        quali.hidden = this.value !== GRUPPI[3][0];
-        if (!quali.hidden) quali.focus();
-      },
-    }, ...GRUPPI.map((g) => el("option", { value: g[0] }, mostra(g))));
     corpo.replaceChildren(
       el("div.fila.barra.gira", {},
-        gruppo, quali,
-        el("div.fila", {}, pulsante(t("↺ A sinistra", "↺ Left"), () => giraInsieme(-90)), pulsante(t("↻ A destra", "↻ Right"), () => giraInsieme(90))),
+        ...tipo.comandi(),
         el("div.fila.zoom", {}, pulsante("−", () => ingrandisci(-1), "icona", { ariaLabel: t("Miniature più piccole", "Smaller thumbnails") }),
           pulsante("+", () => ingrandisci(1), "icona", { ariaLabel: t("Miniature più grandi", "Larger thumbnails") }))),
       griglie, el("div.fondo.fisso", {}, pannello, azioni));
@@ -897,30 +881,20 @@ function mostraRuota(s) {
   function aggiungi(d) {
     d.titolo = el("h2", {}, d.nome);
     d.pagine = d.misure.map(([larga, alta], n) => {
-      const p = { documento: d, n, giro: 0, lato: 0 };
+      const p = { documento: d, n, giro: 0, lato: 0 };  // giro: i gradi in più, solo per "Ruota pagine"
       p.immagine = el("img", { alt: "", draggable: false });
       const lungo = Math.max(larga, alta);
       p.immagine.style.width = `${(larga / lungo) * 100}%`;
       p.immagine.style.height = `${(alta / lungo) * 100}%`;
       p.numero = el("span", {});
-      p.bottone = el("button.miniatura", { type: "button", onclick: () => gira([p], 90) }, el("span.quadro", {}, p.immagine), p.numero);
+      p.bottone = el("button.miniatura", { type: "button", onclick: (e) => { if (!occupato) tipo.tocca(p, e); } }, el("span.quadro", {}, p.immagine), p.numero);
       p.bottone.pagina = p;
-      scriviPagina(p);
       osserva.observe(p.bottone);
       return p;
     });
     documenti.push(d);
-    griglie.append(d.titolo, el("div.miniature", {}, ...d.pagine.map((p) => p.bottone)));
-  }
-
-  function scriviPagina(p) {
-    const g = girata(p);
-    p.immagine.style.transform = p.giro ? `rotate(${p.giro}deg)` : "";
-    p.numero.textContent = p.n + 1 + { 0: "", 90: " · 90° ↻", 180: " · 180°", 270: " · 90° ↺" }[g];
-    p.bottone.classList.toggle("girata", g !== 0);
-    p.bottone.ariaLabel = `${t("Pagina", "Page")} ${p.n + 1}${{
-      0: "", 90: t(", girata a destra", ", turned right"), 180: t(", capovolta", ", turned upside down"), 270: t(", girata a sinistra", ", turned left"),
-    }[g]}. ${t("Gira a destra", "Turn right")}`;
+    d.griglia = el("div.miniature", {}, ...d.pagine.map((p) => p.bottone));
+    griglie.append(d.titolo, d.griglia);
   }
 
   function ingrandisci(verso) {
@@ -929,70 +903,33 @@ function mostraRuota(s) {
     prepara();
   }
 
-  /* ---- girare */
-  function gira(pagine, gradi) {
-    if (occupato) return;
-    for (const p of pagine) {
-      p.giro += gradi;
-      scriviPagina(p);
-    }
-    daSalvare = tutte().some(girata);
-    mostraSalva();
-  }
-
-  async function giraInsieme(gradi) {
-    if (occupato) return;
-    let scelte = [], errore;
-    try {
-      for (const d of documenti) {
-        const esito = await motore.chiedi("scegliPagine", { gruppo: gruppo.value, testo: quali.value, totale: d.pagine.length });
-        errore ||= esito.errore;
-        scelte.push(...esito.pagine.map((n) => d.pagine[n]));
-      }
-    } catch (e) {
-      if (!(e instanceof Fermato)) guida(spiega(e), true);
-      return;
-    }
-    if (chiuso) return;
-    if (scelte.length) gira(scelte, gradi);
-    else if (errore) guida(`${errore[0].toUpperCase()}${errore.slice(1)}.`, true);
-  }
-
-  function comErano() {
-    for (const p of tutte()) {
-      p.giro = 0;
-      scriviPagina(p);
-    }
-    daSalvare = false;
-    mostraSalva();
-  }
-
   /* ---- parte in basso */
   function guida(testo, attenzione = false) {
     pannello.replaceChildren(el(`p.guida${attenzione ? ".attenzione" : ""}`, { role: "status" }, testo));
   }
 
   function mostraSalva() {
-    const pagine = tutte(), girate = pagine.filter(girata).length;
-    guida(girate ? t(`${girate} ${girate === 1 ? "pagina girata" : "pagine girate"} su ${pagine.length}`, `${girate} of ${quanti(pagine.length, "", "", "page")} turned`) : AIUTO);
+    const { testo, attenzione, scritta, pronto, azzera } = tipo.stato();
+    guida(testo, attenzione);
     azioni.replaceChildren(
-      girate ? pulsante(t("Rimetti com'erano", "Put them back"), comErano)
-        : pulsante(t("Svuota", "Clear"), () => inizio()),
+      azzera || pulsante(t("Svuota", "Clear"), () => inizio()),
       pulsante(t("Aggiungi PDF", "Add PDFs"), () => scegli.click()),
-      pulsante(t("Salva una copia", "Save a copy"), () => salva(), "principale", { disabled: !girate }));
+      pulsante(scritta, () => salva(), "principale", { disabled: !pronto }));
   }
 
   async function salva(quelli = documenti) {
     if (occupato) return;
     occupato = true;
     corpo.classList.add("attesa");
-    azioni.replaceChildren(el("p.guida", { role: "status" }, t("Salvo...", "Saving...")));
+    const barra = el("progress", { max: 1, ariaLabel: t("Avanzamento", "Progress") });
+    azioni.replaceChildren(el("div.avanza", {}, el("p.guida", { role: "status" }, t("Salvo...", "Saving...")), barra));
+    motore.ascolta = (evento, dato) => { if (evento === "avanzamento") barra.value = dato; };
     const creati = [], errori = [], falliti = [];
     try {
       for (const d of quelli) {
-        const giri = d.pagine.map(girata);
-        if (!giri.some(Boolean)) continue;
-        const esito = await motore.chiedi("salvaPagine", { percorso: d.percorso, giri });
+        const opzioni = tipo.opzioni(d);
+        if (!opzioni) continue;
+        const esito = await motore.chiedi("salvaPagine", { chiave: s.chiave, percorso: d.percorso, opzioni });
         if (chiuso) return;
         creati.push(...esito.creati);
         if (esito.errore) {
@@ -1007,6 +944,7 @@ function mostraRuota(s) {
       falliti.push(...quelli);
     } finally {
       occupato = false;
+      motore.ascolta = null;
       corpo.classList.remove("attesa");
     }
     const pronti = creati.length === 1 ? nomeEPeso(creati[0]) : creati.length ? t(`${creati.length} file pronti da scaricare`, `${creati.length} files ready to download`) : "";
@@ -1017,8 +955,8 @@ function mostraRuota(s) {
     } else {
       daSalvare = false;
       salvato = true;
-      guida(TELEFONO ? t("Puoi continuare: tocca un'altra pagina.", "You can keep going: tap another page.") : t("Puoi continuare: clicca un'altra pagina.", "You can keep going: click another page."));
-      riquadro = riquadroEsito("ok", t("Fatto!", "Done!"), [pronti], creati, [pulsante(t("Ruota altri PDF", "Rotate other PDFs"), () => scegli.click())]);
+guida(tipo.continua);
+      riquadro = riquadroEsito("ok", t("Fatto!", "Done!"), [pronti], creati, [pulsante(tipo.altri, () => scegli.click())]);
     }
     azioni.replaceChildren(riquadro);
     riquadro.focus({ preventScroll: true });
@@ -1042,8 +980,294 @@ function mostraRuota(s) {
     return true;
   };
   chiudiSchermata.occupata = () => daSalvare;
+  const tipo = crea({
+    tutte, guida, mostraSalva,
+    documenti: () => documenti,
+    occupato: () => occupato,
+    chiuso: () => chiuso,
+    daSalvare(si) { daSalvare = si; },
+  });
   inizio();
   motore.chiedi("prepara", { chiave: s.chiave }).catch(() => {});
+}
+
+/* ------------------------------------------------------------ "Ruota pagine" */
+function ruota(g) {
+  // le scelte come le conosce app/strumenti/ruota.py
+  const GRUPPI = [["Tutte le pagine", "All pages"], ["Solo le pagine pari", "Even pages only"],
+    ["Solo le pagine dispari", "Odd pages only"], ["Queste pagine:", "These pages:"]];
+  const girata = (p) => ((p.giro % 360) + 360) % 360;
+  let quali, gruppo;
+
+  function comandi() {
+    quali = el("input.quali", {
+      type: "text", hidden: true, autocomplete: "off", placeholder: "2, 5-6", ariaLabel: t("Pagine da girare", "Pages to turn"),
+      onkeydown: (e) => { if (e.key === "Enter") giraInsieme(90); },
+    });
+    gruppo = el("select", {
+      ariaLabel: t("Gira insieme", "Turn together"),
+      onchange() {
+        quali.hidden = this.value !== GRUPPI[3][0];
+        if (!quali.hidden) quali.focus();
+      },
+    }, ...GRUPPI.map((v) => el("option", { value: v[0] }, mostra(v))));
+    return [gruppo, quali,
+      el("div.fila", {}, pulsante(t("↺ A sinistra", "↺ Left"), () => giraInsieme(-90)), pulsante(t("↻ A destra", "↻ Right"), () => giraInsieme(90)))];
+  }
+
+  function scriviPagina(p) {
+    const giro = girata(p);
+    p.immagine.style.transform = p.giro ? `rotate(${p.giro}deg)` : "";
+    p.numero.textContent = p.n + 1 + { 0: "", 90: " · 90° ↻", 180: " · 180°", 270: " · 90° ↺" }[giro];
+    p.bottone.classList.toggle("segnata", giro !== 0);
+    p.bottone.ariaLabel = `${t("Pagina", "Page")} ${p.n + 1}${{
+      0: "", 90: t(", girata a destra", ", turned right"), 180: t(", capovolta", ", turned upside down"), 270: t(", girata a sinistra", ", turned left"),
+    }[giro]}. ${t("Gira a destra", "Turn right")}`;
+  }
+
+  function gira(pagine, gradi) {
+    if (g.occupato()) return;
+    for (const p of pagine) {
+      p.giro += gradi;
+      scriviPagina(p);
+    }
+    g.daSalvare(g.tutte().some(girata));
+    g.mostraSalva();
+  }
+
+  async function giraInsieme(gradi) {
+    if (g.occupato()) return;
+    let scelte = [], errore;
+    try {
+      for (const d of g.documenti()) {
+        const esito = await motore.chiedi("scegliPagine", { gruppo: gruppo.value, testo: quali.value, totale: d.pagine.length });
+        errore ||= esito.errore;
+        scelte.push(...esito.pagine.map((n) => d.pagine[n]));
+      }
+    } catch (e) {
+      if (!(e instanceof Fermato)) g.guida(spiega(e), true);
+      return;
+    }
+    if (g.chiuso()) return;
+    if (scelte.length) gira(scelte, gradi);
+    else if (errore) g.guida(`${errore[0].toUpperCase()}${errore.slice(1)}.`, true);
+  }
+
+  function comErano() {
+    for (const p of g.tutte()) {
+      p.giro = 0;
+      scriviPagina(p);
+    }
+    g.daSalvare(false);
+    g.mostraSalva();
+  }
+
+  return {
+    comandi,
+    nota: TELEFONO ? t("Vedrai tutte le pagine e toccherai quelle da girare. L'originale non viene mai modificato.", "You'll see every page and tap the ones to turn. The original is never changed.")
+      : t("Vedrai tutte le pagine e cliccherai quelle da girare. L'originale non viene mai modificato.", "You'll see every page and click the ones to turn. The original is never changed."),
+    abbandona: t("Ci sono pagine girate non ancora salvate. Vuoi abbandonarle?", "Some turned pages aren't saved yet. Discard them?"),
+    continua: TELEFONO ? t("Puoi continuare: tocca un'altra pagina.", "You can keep going: tap another page.") : t("Puoi continuare: clicca un'altra pagina.", "You can keep going: click another page."),
+    altri: t("Ruota altri PDF", "Rotate other PDFs"),
+    aperti(documenti) { for (const d of documenti) d.pagine.forEach(scriviPagina); },
+    tocca: (p) => gira([p], 90),
+    opzioni(d) {
+      const giri = d.pagine.map(girata);
+      return giri.some(Boolean) && { giri };
+    },
+    stato() {
+      const pagine = g.tutte(), girate = pagine.filter(girata).length;
+      return {
+        testo: girate ? t(`${girate} ${girate === 1 ? "pagina girata" : "pagine girate"} su ${pagine.length}`, `${girate} of ${quanti(pagine.length, "", "", "page")} turned`)
+          : TELEFONO ? t("Tocca le pagine storte: ogni tocco le gira a destra di un quarto di giro.", "Tap the pages that are wrong: each tap turns them a quarter turn to the right.")
+            : t("Clicca le pagine storte: ogni clic le gira a destra di un quarto di giro.", "Click the pages that are wrong: each click turns them a quarter turn to the right."),
+        scritta: t("Salva una copia", "Save a copy"), pronto: girate > 0,
+        azzera: girate > 0 && pulsante(t("Rimetti com'erano", "Put them back"), comErano),
+      };
+    },
+  };
+}
+
+/* ------------------------------------------------------------ "Dividi / estrai pagine" */
+function dividi(g) {
+  let modo = "estrai";
+  let ultima = null;   // l'ultima pagina cliccata, per Maiusc + clic
+  let errore = "";
+  let lettura = 0, leggo = false;  // il campo Pagine lo legge il motore
+  let quali, zona, modi;
+
+  /* ---- comandi */
+  function comandi() {
+    modo = "estrai";
+    quali = el("input.quali", {
+      type: "text", autocomplete: "off", placeholder: "1-3, 7", ariaLabel: t("Pagine da tenere", "Pages to keep"), oninput: leggi,
+      onkeydown(e) { if (e.key === "Enter") this.blur(); },
+    });
+    const scelta = (chiave, testo) => pulsante(testo, () => cambiaModo(chiave), "modo");
+    modi = { estrai: scelta("estrai", t("Estrai pagine", "Extract pages")), dividi: scelta("dividi", t("Dividi in più PDF", "Split the PDF")) };
+    zona = el("div.fila.scelte", {});
+    mostraComandi();
+    return [el("div.modi", { role: "group", ariaLabel: t("Cosa fare", "What to do") }, modi.estrai, modi.dividi), zona];
+  }
+
+  function mostraComandi() {
+    for (const [chiave, b] of Object.entries(modi)) b.setAttribute("aria-pressed", chiave === modo);
+    zona.replaceChildren(...(modo === "estrai"
+      ? [quali, pulsante(t("Tutte", "All"), () => scegliOgni(true)), pulsante(t("Nessuna", "None"), () => scegliOgni(false))]
+      : [pulsante(t("Un PDF per pagina", "One PDF per page"), () => tagliaOgni(true)), pulsante(t("Togli i tagli", "Remove the cuts"), () => tagliaOgni(false))]));
+  }
+
+  function cambiaModo(nuovo) {
+    if (g.occupato() || nuovo === modo) return;
+    modo = nuovo;
+    mostraComandi();
+    cambiato();
+  }
+
+  function cambiato() {
+    for (const d of g.documenti()) {
+      let parte = 0;
+      for (const p of d.pagine) {
+        const scelta = modo === "estrai" && d.scelte.includes(p.n);
+        const taglio = modo === "dividi" && d.tagli.has(p.n);
+        if (taglio) parte++;
+        const comincia = modo === "dividi" && d.tagli.size > 0 && (taglio || !p.n);
+        p.bottone.classList.toggle("segnata", scelta);
+        p.bottone.classList.toggle("scelta", scelta);
+        p.bottone.classList.toggle("taglio", taglio);
+        p.bottone.classList.toggle("fascia", modo === "dividi" && d.tagli.size > 0);
+        p.bottone.classList.toggle("altra", parte % 2 === 1);
+        p.numero.textContent = comincia ? `PDF ${parte + 1} · ${p.n + 1}` : p.n + 1;
+        p.bottone.ariaLabel = `${t("Pagina", "Page")} ${p.n + 1}` + (comincia ? `. ${t("Qui comincia il PDF", "Start of PDF")} ${parte + 1}` : "");
+        if (modo === "estrai") p.bottone.setAttribute("aria-pressed", scelta);
+        else p.bottone.removeAttribute("aria-pressed");
+      }
+      d.griglia.classList.toggle("tagliabile", modo === "dividi");
+    }
+    if (!g.occupato()) g.mostraSalva();
+  }
+
+  /* ---- estrarre */
+  /* Il contrario del campo Pagine, come scrivi_pagine in app/comune.py: [0, 1, 2, 6] -> "1-3, 7" */
+  function scrivi(pagine) {
+    const tratti = [];
+    for (const n of pagine) {
+      if (tratti.length && n === tratti.at(-1)[1] + 1) tratti.at(-1)[1] = n;
+      else tratti.push([n, n]);
+    }
+    return tratti.map(([a, b]) => (a === b ? `${a + 1}` : `${a + 1}-${b + 1}`)).join(", ");
+  }
+
+  /* Nel campo si vedono le pagine toccate. Con più PDF, solo se sono le stesse in tutti. */
+  function scriviCampo() {
+    const testi = new Set(g.documenti().map((d) => scrivi(d.scelte)));
+    lettura++;  // quello che si stava leggendo non vale più
+    leggo = false;
+    errore = "";
+    quali.value = testi.size === 1 ? [...testi][0] : "";
+  }
+
+  /* Il campo è stato cambiato a mano: vale per tutti i PDF aperti. */
+  async function leggi() {
+    if (g.occupato()) return;
+    const questa = ++lettura, testo = quali.value;
+    const documenti = g.documenti(), trovate = [];
+    leggo = true;
+    g.mostraSalva();
+    let sbaglio = "";
+    try {
+      for (const d of documenti) {
+        const esito = testo.trim() ? await motore.chiedi("scegliPagine", { gruppo: "Queste pagine:", testo, totale: d.pagine.length }) : { pagine: [] };
+        if (esito.errore) sbaglio = `${esito.errore[0].toUpperCase()}${esito.errore.slice(1)}.`;
+        trovate.push(esito.pagine);
+      }
+    } catch (e) {
+      if (e instanceof Fermato) return;
+      sbaglio = spiega(e);
+    }
+    if (questa !== lettura || g.chiuso()) return;
+    leggo = false;
+    documenti.forEach((d, i) => { d.scelte = trovate[i] || []; });
+    errore = trovate.some((p) => p.length) ? "" : sbaglio;  // con più file, le pagine possono esserci solo in alcuni
+    cambiato();
+  }
+
+  function scegliPagine(d, pagine, tieni) {
+    const inOrdine = d.scelte.every((n, i) => !i || d.scelte[i - 1] < n);
+    if (!tieni) {
+      d.scelte = d.scelte.filter((n) => !pagine.includes(n));
+      return;
+    }
+    d.scelte = [...d.scelte, ...pagine.filter((n) => !d.scelte.includes(n))];
+    if (inOrdine) d.scelte.sort((a, b) => a - b);  // altrimenti l'ordine l'ha scritto l'utente, e le nuove vanno in fondo
+  }
+
+  function scegliOgni(tieni) {
+    if (g.occupato()) return;
+    for (const d of g.documenti()) d.scelte = tieni ? d.pagine.map((p) => p.n) : [];
+    scriviCampo();
+    cambiato();
+  }
+
+  /* ---- dividere */
+  function tagliaOgni(taglia) {
+    if (g.occupato()) return;
+    for (const d of g.documenti()) d.tagli = new Set(taglia ? d.pagine.slice(1).map((p) => p.n) : []);
+    cambiato();
+  }
+
+  function tocca(p, evento) {
+    const d = p.documento;
+    if (modo === "dividi") {
+      if (p.n && !d.tagli.delete(p.n)) d.tagli.add(p.n);  // la prima comincia sempre un PDF
+    } else {
+      const da = evento.shiftKey && ultima?.documento === d ? ultima.n : p.n;
+      const [a, b] = [Math.min(da, p.n), Math.max(da, p.n)];
+      scegliPagine(d, d.pagine.slice(a, b + 1).map((q) => q.n), da !== p.n || !d.scelte.includes(p.n));
+      ultima = p;
+      scriviCampo();
+    }
+    cambiato();
+  }
+
+  return {
+    comandi, tocca,
+    nota: TELEFONO ? t("Vedrai tutte le pagine: toccherai quelle da tenere, o quelle da cui deve cominciare un altro PDF. L'originale non viene mai modificato.",
+      "You'll see every page and tap the ones to keep, or the ones where another PDF should start. The original is never changed.")
+      : t("Vedrai tutte le pagine: cliccherai quelle da tenere, o quelle da cui deve cominciare un altro PDF. L'originale non viene mai modificato.",
+        "You'll see every page and click the ones to keep, or the ones where another PDF should start. The original is never changed."),
+    continua: TELEFONO ? t("Puoi continuare con lo stesso PDF: tocca un'altra pagina.", "You can keep going with the same PDF: tap another page.")
+      : t("Puoi continuare con lo stesso PDF: clicca un'altra pagina.", "You can keep going with the same PDF: click another page."),
+    altri: t("Lavora su altri PDF", "Work on other PDFs"),
+    aperti(documenti) {
+      for (const d of documenti) {
+        d.scelte = [];         // le pagine da tenere, nell'ordine in cui andranno nel nuovo PDF
+        d.tagli = new Set();   // le pagine da cui comincia un altro PDF
+      }
+      scriviCampo();
+      cambiato();
+    },
+    opzioni: (d) => (modo === "dividi" ? d.tagli.size > 0 && { tagli: [...d.tagli] } : d.scelte.length > 0 && { pagine: d.scelte }),
+    stato() {
+      const documenti = g.documenti(), totale = g.tutte().length;
+      if (modo === "dividi") {
+        const pdf = documenti.reduce((n, d) => n + (d.tagli.size && d.tagli.size + 1), 0);
+        return {
+          testo: TELEFONO ? t("Tocca la pagina da cui deve cominciare un altro PDF. Toccala di nuovo per togliere il taglio.", "Tap the page where another PDF should start. Tap it again to remove the cut.")
+            : t("Clicca la pagina da cui deve cominciare un altro PDF. Cliccala di nuovo per togliere il taglio.", "Click the page where another PDF should start. Click it again to remove the cut."),
+          scritta: pdf ? t(`Crea ${pdf} PDF`, `Create ${pdf} PDFs`) : t("Dividi", "Split"), pronto: pdf > 0,
+        };
+      }
+      const scelte = documenti.reduce((n, d) => n + d.scelte.length, 0), nuovi = documenti.filter((d) => d.scelte.length).length;
+      return {
+        testo: errore || (scelte ? t(`${scelte} ${scelte === 1 ? "pagina scelta" : "pagine scelte"} su ${totale}`, `${scelte} of ${quanti(totale, "", "", "page")} chosen`)
+          : TELEFONO ? t("Tocca le pagine da tenere. Per toglierne solo qualcuna, premi Tutte e tocca quelle che non vuoi.", "Tap the pages to keep. To remove just a few, press All and tap the ones you don't want.")
+            : t("Clicca le pagine da tenere. Per toglierne solo qualcuna, premi Tutte e clicca quelle che non vuoi.", "Click the pages to keep. To remove just a few, press All and click the ones you don't want.")),
+        attenzione: Boolean(errore),
+        scritta: nuovi > 1 ? t(`Crea ${nuovi} PDF`, `Create ${nuovi} PDFs`) : t("Crea il PDF", "Create the PDF"), pronto: scelte > 0 && !leggo,
+      };
+    },
+  };
 }
 
 /* ------------------------------------------------------------ navigazione */
@@ -1063,7 +1287,9 @@ function vaiA() {
   else {
     document.title = `${mostra(s.nome)} - PDF Facile`;
     document.body.classList.add("strumento");  // la lingua si cambia dalla pagina iniziale
-    ({ correggi_testo: mostraCorreggi, ruota: mostraRuota }[s.chiave] || mostraStrumento)(s);
+    const pagine = { ruota, dividi }[s.chiave];
+    if (pagine) mostraPagine(s, pagine);
+    else (s.chiave === "correggi_testo" ? mostraCorreggi : mostraStrumento)(s);
   }
   scrollTo(0, 0);
 }

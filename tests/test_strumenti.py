@@ -9,7 +9,7 @@ from conftest import CtxProva
 from PIL import Image
 
 import strumenti
-from comune import Annullato, leggi_pagine
+from comune import Annullato, leggi_pagine, scrivi_pagine
 from ocr import ocr_disponibile
 from strumenti import (comprimi, dividi, immagini_pdf, numeri_pagina, pdf_excel, pdf_immagini, pdf_testo,
                        pdf_word, proteggi, ricercabile, sblocca, unisci)
@@ -79,7 +79,7 @@ def test_pdf_in_immagini(crea_pdf, ctx):
     assert sorted(f.name for f in cartella.iterdir()) == ["prova - pagina 1.jpg", "prova - pagina 3.jpg"]
 
 
-@pytest.mark.parametrize("modulo, extra", [(pdf_immagini, {}), (dividi, {"modo": dividi.SEPARATI})])
+@pytest.mark.parametrize("modulo, extra", [(pdf_immagini, {}), (dividi, {"tagli": [1, 2]})])
 def test_se_fermato_non_lascia_cartelle_a_meta(crea_pdf, tmp_path, modulo, extra):
     f = crea_pdf()
     with pytest.raises(Annullato):
@@ -88,20 +88,37 @@ def test_se_fermato_non_lascia_cartelle_a_meta(crea_pdf, tmp_path, modulo, extra
 
 
 # ---------------------------------------------------------------- pagine
-def test_dividi_unico(crea_pdf, ctx):
-    [out] = dividi.esegui([crea_pdf(pagine=5)], predefinite(dividi, pagine="2-3, 5"), ctx)
-    assert [t.split()[-1] for t in leggi_testo(out)] == ["2", "3", "5"]
+def test_scrivi_pagine():
+    assert scrivi_pagine([0, 1, 2, 6]) == "1-3, 7" and scrivi_pagine([6, 0, 1]) == "7, 1-2" and scrivi_pagine([]) == ""
+    for testo in ("1-3, 7", "10, 9, 1-4"):
+        assert scrivi_pagine(leggi_pagine(testo, 12)) == testo
 
 
-def test_dividi_con_elenco_lunghissimo(crea_pdf, ctx):
-    pagine = ", ".join(str(n) for n in range(1, 200, 2))
-    [out] = dividi.esegui([crea_pdf(pagine=200)], predefinite(dividi, pagine=pagine), ctx)
-    assert len(leggi_testo(out)) == 100
+def test_estrai_nell_ordine_voluto(crea_pdf, ctx):
+    [out] = dividi.esegui([crea_pdf(pagine=5)], {"pagine": [4, 1, 2]}, ctx)
+    assert [t.split()[-1] for t in leggi_testo(out)] == ["5", "2", "3"]
+    assert out.name == "prova (pagine 5, 2-3).pdf"
+    [out] = dividi.esegui([crea_pdf(pagine=5)], {"pagine": [3]}, ctx)
+    assert out.name == "prova (pagina 4).pdf"
 
 
-def test_dividi_separati(crea_pdf, ctx):
-    [cartella] = dividi.esegui([crea_pdf()], predefinite(dividi, modo=dividi.SEPARATI), ctx)
-    assert len(list(cartella.iterdir())) == 3
+def test_estrai_con_elenco_lunghissimo(crea_pdf, ctx):
+    [out] = dividi.esegui([crea_pdf(pagine=200)], {"pagine": list(range(0, 200, 2))}, ctx)
+    assert len(leggi_testo(out)) == 100 and len(out.name) < 80
+
+
+def test_dividi_dove_si_taglia(crea_pdf, ctx):
+    [cartella] = dividi.esegui([crea_pdf(pagine=6)], {"tagli": [5, 2]}, ctx)
+    trovati = {f.name: [t.split()[-1] for t in leggi_testo(f)] for f in cartella.iterdir()}
+    assert cartella.name == "prova - diviso" and trovati == {
+        "prova - 1 (pagine 1-2).pdf": ["1", "2"], "prova - 2 (pagine 3-5).pdf": ["3", "4", "5"],
+        "prova - 3 (pagina 6).pdf": ["6"]}
+
+
+def test_dividi_una_per_pagina(crea_pdf, ctx):
+    [cartella] = dividi.esegui([crea_pdf(pagine=10)], {"tagli": list(range(1, 10))}, ctx)
+    nomi = sorted(f.name for f in cartella.iterdir())
+    assert len(nomi) == 10 and nomi[0] == "prova - pagina 01.pdf" and nomi[9] == "prova - pagina 10.pdf"
 
 
 @pytest.mark.parametrize("rotazione", [0, 90, 180, 270])

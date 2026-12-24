@@ -1,6 +1,4 @@
 """Ruota le pagine di un PDF, ognuna nel suo verso."""
-import pymupdf
-
 from comune import PDF, apri_pdf, leggi_pagine, nome_libero
 from lingua import Doppia, quante, t
 from strumenti import Strumento
@@ -22,42 +20,6 @@ def scegli_pagine(gruppo, testo, totale):
         raise ValueError(t("scrivi quali pagine girare (esempio: 2, 5-6)",
                            "write which pages to turn (example: 2, 5-6)"))
     return leggi_pagine(testo if gruppo == ALCUNE else "", totale)
-
-
-class Pagine:
-    """Le pagine di un PDF da mostrare in piccolo. Il file non viene mai modificato."""
-
-    def __init__(self, file):
-        self.file = file
-        self.doc = apri_pdf(file)
-        if not self.doc.page_count:
-            self.doc.close()
-            raise ValueError(t("il PDF non ha pagine", "the PDF has no pages"))
-        self.misure = [self._misura(n) for n in range(self.doc.page_count)]
-
-    def _misura(self, n):
-        try:
-            r = self.doc[n].rect
-            if r.width > 0 and r.height > 0:
-                return r.width, r.height
-        except Exception:  # pagina rovinata: resta un foglio bianco
-            pass
-        return 595, 842
-
-    def miniatura(self, n, lato):
-        """La pagina n disegnata in un quadrato di 'lato' punti dello schermo."""
-        larga, alta = self.misure[n]
-        scala = lato / max(larga, alta)
-        try:
-            return self.doc[n].get_pixmap(matrix=pymupdf.Matrix(scala, scala), alpha=False)
-        except Exception:
-            bianca = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, max(round(larga * scala), 1),
-                                                                 max(round(alta * scala), 1)), False)
-            bianca.clear_with(255)
-            return bianca
-
-    def chiudi(self):
-        self.doc.close()
 
 
 def esegui(file, opzioni, ctx):

@@ -21,14 +21,21 @@ def _campi(pagina):
     for w in pagina.widgets() or ():
         if w.field_type not in TIPI or w.field_flags & SOLO_LETTURA or w.field_display in (1, 2):
             continue
-        if w.field_type in (SCELTA, ELENCO) and not any(_scelte(w)):  # elenco scritto in un modo che non si legge
+        if w.field_type in (SCELTA, ELENCO) and not any(scritta for _, scritta in _scelte(w)):  # elenco scritto in un modo che non si legge
             continue
         yield w
 
 
 def _scelte(w):
-    """[(valore, scritta)]"""
-    return [[v, v] if isinstance(v, str) else list(v) for v in w.choice_values or [] if v]
+    """[[valore, scritta]]. Si leggono qui: PyMuPDF non trova quelle scritte nel campo padre o da sole in un elenco."""
+    voci = mupdf.pdf_dict_get_inheritable(mupdf.pdf_annot_obj(w._annot.this), mupdf.pdf_new_name("Opt"))
+    trovate = []
+    for i in range(mupdf.pdf_array_len(voci)):
+        voce = mupdf.pdf_array_get(voci, i)
+        parti = [mupdf.pdf_array_get(voce, k) for k in range(mupdf.pdf_array_len(voce))] or [voce]
+        testi = [mupdf.pdf_to_text_string(x) for x in parti[:2]]
+        trovate.append([testi[0], testi[-1]])
+    return trovate
 
 
 def _nome(w):
@@ -116,8 +123,13 @@ def _scrivi(doc, w, valore):
             doc.xref_set_key(w.xref, "DA", pymupdf.get_pdf_str(re.sub(r"\s0(\.0+)?\s+Tf", f" {corpo:.1f} Tf", aspetto)))
         mupdf.pdf_set_text_field_value(annot, valore)
     else:
+        scelte = _scelte(w)
+        if any(scelte) and not any(w.choice_values or []):  # neanche MuPDF le troverebbe: disegnerebbe un elenco vuoto
+            doc.xref_set_key(w.xref, "Opt", "[" + "".join(
+                pymupdf.get_pdf_str(v) if v == scritta else f"[{pymupdf.get_pdf_str(v)}{pymupdf.get_pdf_str(scritta)}]"
+                for v, scritta in scelte) + "]")
         mupdf.pdf_set_choice_field_value(annot, valore)
-        quale = next((i for i, v in enumerate(_scelte(w)) if v[0] == valore), None)
+        quale = next((i for i, v in enumerate(scelte) if v[0] == valore), None)
         doc.xref_set_key(w.xref, "I", "null" if quale is None else f"[{quale}]")
     mupdf.pdf_annot_request_resynthesis(annot)  # altrimenti in certi moduli si vede ancora la scritta di prima
     mupdf.pdf_update_annot(annot)

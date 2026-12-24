@@ -937,7 +937,10 @@ function mostraPagine(s, crea) {
     zoom = 1;
     const immagine = el("img", { alt: t("Pagina del PDF", "PDF page"), draggable: false });
     const segni = el("div.segni", {});
-    const carta = el("div.foglio", {}, immagine, segni);
+    const carta = el("div.foglio", {
+      // tenendo premuto col dito il telefono offrirebbe di scaricare l'immagine della pagina
+      oncontextmenu: (e) => { if (e.pointerType !== "mouse") e.preventDefault(); },
+    }, immagine, segni);
     foglio = {
       immagine, segni, carta, cornice: el("div.pagina", {}, carta), dove: el("span", {}),
       indietro: pulsante("◀", () => vai(qui - 1), "icona", { ariaLabel: t("Pagina precedente", "Previous page") }),

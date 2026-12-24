@@ -367,15 +367,38 @@ function ritaglia(g) {
   };
 }
 
+/* La tastiera del telefono copre la pagina senza rimpicciolirla: la parte che si vede la dice visualViewport */
+const tastieraAperta = () => visualViewport.scale < 1.05 && visualViewport.height < innerHeight - 100;
+
 /* ------------------------------------------------------------ "Filigrana" */
 function filigrana(g, s) {
   const valori = Object.fromEntries(s.opzioni.map((o) => [o.chiave, predefinito(o)]));
-  let errore = "", attesa, nomeLogo = "";
+  let errore = "", attesa, vicino, campi, nomeLogo = "";
 
   function cambiato() {
     g.daSalvare(true);
     clearTimeout(attesa);
     attesa = setTimeout(g.disegnaFoglio, 250);
+  }
+
+  /* Con la tastiera aperta l'anteprima resta in cima alla parte visibile, e il campo in cui si scrive subito sotto */
+  function seguiTastiera(evento) {
+    if (!campi.isConnected) {
+      for (const e of ["resize", "scroll"]) visualViewport.removeEventListener(e, seguiTastiera);
+      return;
+    }
+    campi.previousElementSibling.style.top = tastieraAperta() ? `${visualViewport.offsetTop}px` : "";
+    if (evento.type === "resize") avvicina();
+  }
+
+  function avvicina() {
+    clearTimeout(vicino);
+    vicino = setTimeout(() => {  // dopo che il browser ha spostato la pagina per conto suo
+      const attivo = document.activeElement, foglio = campi.previousElementSibling;
+      if (!campi.isConnected || !tastieraAperta() || attivo.type !== "text" || !campi.contains(attivo)) return;
+      if (getComputedStyle(foglio).position !== "sticky") return;
+      scrollBy(0, attivo.closest(".campo").getBoundingClientRect().top - visualViewport.offsetTop - foglio.offsetHeight - 8);
+    }, 150);
   }
 
   function campo(o) {
@@ -423,7 +446,14 @@ function filigrana(g, s) {
     continua: t("Puoi cambiare le scelte e salvare un'altra copia.", "You can change the choices and save another copy."),
     altri: t("Metti la filigrana ad altri PDF", "Watermark other PDFs"),
     comandi: () => [],
-    fianco: () => el("fieldset.opzioni.filigrana", {}, ...s.opzioni.map(campo)),
+    fianco() {
+      campi = el("fieldset.opzioni.filigrana", {}, ...s.opzioni.map(campo));
+      if (window.visualViewport) {
+        for (const e of ["resize", "scroll"]) visualViewport.addEventListener(e, seguiTastiera);
+        campi.addEventListener("focusin", avvicina);
+      }
+      return campi;
+    },
     aperti() {},
     async disegno(p, lato) {
       const esito = await motore.chiedi("anteprima", { percorso: p.documento.percorso, n: p.n, lato, opzioni: { ...valori } });
@@ -635,10 +665,8 @@ function finestraFirma() {
     cambia("disegna");
 
     function chiudi() { finestra.close(); }
-    // la tastiera del telefono copre la pagina senza rimpicciolirla
     function sopraTastiera() {
-      const { height, offsetTop, scale } = visualViewport;
-      const aperta = scale < 1.05 && height < innerHeight - 100;
+      const { height, offsetTop } = visualViewport, aperta = tastieraAperta();
       finestra.style.maxHeight = aperta ? `${height - 16}px` : "";
       finestra.style.marginTop = aperta ? `${offsetTop + 8}px` : "";
     }

@@ -239,6 +239,7 @@ const azioni = {
     return { ...esito, creati: esito.creati.map(ritira) };
   },
   lasciaPagine() {
+    if (!ponte) return;  // si è usciti prima che il programma fosse caricato
     for (const p of rotazione("chiudi")) ponte.pulisci(p.slice(0, p.lastIndexOf("/")));
   },
 };

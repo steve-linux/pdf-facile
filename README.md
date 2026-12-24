@@ -24,7 +24,7 @@ un pulsante **Avvia**.
 | **Immagini in PDF** | Mette foto e immagini in un PDF, una per pagina A4 |
 | **Comprimi PDF** | Rende i PDF più leggeri, per esempio da mandare via email |
 | **Dividi / estrai pagine** | Tiene solo alcune pagine (`1-3, 7`) o crea un PDF per pagina |
-| **Ruota pagine** | Raddrizza pagine storte o capovolte |
+| **Ruota pagine** | Vedi tutte le pagine e clicchi quelle storte o capovolte: ognuna si gira nel suo verso |
 | **PDF in immagini** | Salva ogni pagina come JPG o PNG |
 | **Rendi PDF ricercabile** | Nelle scansioni si potrà cercare (Ctrl+F) e copiare il testo |
 | **Numeri di pagina** | Scrive "Pagina 1 di 10" in fondo a ogni pagina |

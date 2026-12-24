@@ -12,7 +12,7 @@ import strumenti
 from comune import Annullato, leggi_pagine
 from ocr import ocr_disponibile
 from strumenti import (comprimi, dividi, immagini_pdf, numeri_pagina, pdf_excel, pdf_immagini, pdf_testo,
-                       pdf_word, proteggi, ricercabile, ruota, sblocca, unisci)
+                       pdf_word, proteggi, ricercabile, sblocca, unisci)
 
 serve_ocr = pytest.mark.skipif(not ocr_disponibile(), reason="dati OCR non installati")
 
@@ -102,12 +102,6 @@ def test_dividi_con_elenco_lunghissimo(crea_pdf, ctx):
 def test_dividi_separati(crea_pdf, ctx):
     [cartella] = dividi.esegui([crea_pdf()], predefinite(dividi, modo=dividi.SEPARATI), ctx)
     assert len(list(cartella.iterdir())) == 3
-
-
-def test_ruota(crea_pdf, ctx):
-    [out] = ruota.esegui([crea_pdf()], predefinite(ruota, pagine="2"), ctx)
-    with pymupdf.open(out) as d:
-        assert [p.rotation for p in d] == [0, 90, 0]
 
 
 @pytest.mark.parametrize("rotazione", [0, 90, 180, 270])

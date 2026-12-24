@@ -1,7 +1,7 @@
 ; Installatore di PDF Facile (Inno Setup 6). Prima va creato il pacchetto con PyInstaller.
 ; Uso (dalla cartella principale): iscc installatore\pdf_facile.iss
 #define Nome "PDF Facile"
-#define Versione "1.3.0"
+#define Versione "1.4.0"
 #define Pacchetto "..\dist\PDF Facile"
 #define Icona "..\app\icona.ico"
 

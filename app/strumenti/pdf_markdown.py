@@ -128,8 +128,8 @@ def _inizio_protetto(testo):
 
 
 def _griglia(pagina):
-    """I disegni che possono formare una tabella. Cercarla fra tutti è molto lungo nella versione web,
-    e tante pagine hanno solo cornici e icone."""
+    """Le linee che possono formare una tabella. Se le cerca PyMuPDF fra tutti i disegni, nella versione web
+    una pagina piena di cornici e icone richiede anche mezzo minuto."""
     orizzontali, verticali = set(), set()
     for disegno in pagina.get_cdrawings():
         for voce in disegno["items"]:
@@ -146,7 +146,7 @@ def _griglia(pagina):
                 x0, x1, y0, y1 = min(xa, xb), max(xa, xb), min(ya, yb), max(ya, yb)
             else:
                 continue
-            x0, y0, x1, y1 = (round(v) for v in (x0, y0, x1, y1))
+            x0, y0, x1, y1 = (round(v, 1) for v in (x0, y0, x1, y1))
             if x1 - x0 >= 10:
                 orizzontali |= {(y0, x0, x1), (y1, x0, x1)}
             if y1 - y0 >= 6:
@@ -165,7 +165,8 @@ def _griglia(pagina):
     if zona.is_empty:
         return []
     zona += (-4, -4, 4, 4)
-    return [d for d in pagina.get_drawings() if d["rect"] in zona and (d["rect"].width >= 10 or d["rect"].height >= 6)]
+    return ([((x0, y), (x1, y)) for y, x0, x1 in orizzontali if pymupdf.Point(x0, y) in zona and pymupdf.Point(x1, y) in zona]
+            + [((x, y0), (x, y1)) for x, y0, y1 in verticali if pymupdf.Point(x, y0) in zona and pymupdf.Point(x, y1) in zona])
 
 
 def _tabella(righe, pronte=False):
@@ -349,7 +350,7 @@ def converti(doc, ctx, cartella=None):
             righe = _righe(pagina)
             griglia = [] if pagina.rotation else _griglia(pagina)
             if griglia:
-                for tab in pagina.find_tables(paths=griglia).tables:
+                for tab in pagina.find_tables(paths=[], add_lines=griglia).tables:
                     if tab.col_count > 1 and tab.row_count > 1:
                         area = pymupdf.Rect(tab.bbox)
                         scritta = _tabella(tab.extract())

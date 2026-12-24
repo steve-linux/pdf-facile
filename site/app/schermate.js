@@ -234,10 +234,11 @@ function trascinabile(segni, premuto) {
     segni.setPointerCapture(e.pointerId);
   };
   segni.onpointermove = (e) => presa?.mosso(...punto(e));
-  segni.onpointerup = segni.onpointercancel = () => {
+  // annullato: il dito stava scorrendo la pagina
+  segni.onpointerup = segni.onpointercancel = (e) => {
     const prima = presa;
     presa = null;
-    prima?.lasciato?.();
+    prima?.lasciato?.(e.type === "pointercancel");
   };
 }
 
@@ -519,12 +520,15 @@ function firma(g) {
     if (g.occupato()) return null;
     const angolo = evento.target.classList.contains("angolo");
     const q = evento.target.closest(".firma")?.posto || null;
-    if (q !== scelto) {
+    const scegli = () => {
+      if (q === scelto) return;
       scelto = q;
       ridisegna();
       g.mostraSalva();
-    }
-    if (!q) return null;
+    };
+    // si lascia la firma con un tocco fermo: chi scorre la pagina col dito la tiene scelta
+    if (!q) return { mosso() {}, lasciato(annullato) { if (!annullato) scegli(); } };
+    scegli();
     const a = [...q.area];
     let mossa = false;
     return {
@@ -626,15 +630,24 @@ function finestraFirma() {
       el("div.fila.fine", {}, pulsante(t("Annulla", "Cancel"), () => finestra.close()), usa));
     document.body.append(finestra);
     addEventListener("hashchange", chiudi);
+    visualViewport?.addEventListener("resize", sopraTastiera);
     finestra.showModal();
     cambia("disegna");
 
     function chiudi() { finestra.close(); }
+    // la tastiera del telefono copre la pagina senza rimpicciolirla
+    function sopraTastiera() {
+      const { height, offsetTop, scale } = visualViewport;
+      const aperta = scale < 1.05 && height < innerHeight - 100;
+      finestra.style.maxHeight = aperta ? `${height - 16}px` : "";
+      finestra.style.marginTop = aperta ? `${offsetTop + 8}px` : "";
+    }
     function fine(risultato) {
       if (finita) return;
       finita = true;
       clearTimeout(attesa);
       removeEventListener("hashchange", chiudi);
+      visualViewport?.removeEventListener("resize", sopraTastiera);
       for (const u of url) if (u !== risultato?.url) URL.revokeObjectURL(u);
       finestra.remove();
       risolvi(risultato);

@@ -230,7 +230,7 @@ def test_markdown_cerca_tabelle_solo_dove_serve(crea_pdf, relazione):
             d[0].draw_rect((x, 200, x + 20, 220))
         assert not pdf_markdown._griglia(d[0])
     with pymupdf.open(relazione) as d:
-        assert len(pdf_markdown._griglia(d[0])) == 7
+        assert len(pdf_markdown._griglia(d[0])) == 7  # quattro righe e tre colonne
 
 
 def test_markdown_da_foto(crea_scansione, tmp_path, ctx):

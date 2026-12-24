@@ -960,9 +960,10 @@ function mostraPagine(s, crea) {
     if (!foglio || !documenti.length || chiuso) return;
     const pagine = tutte(), p = pagine[qui], questa = ++richiesta;
     const [larga, alta] = p.misura;
-    const spazio = foglio.cornice.clientWidth - 2;
-    // sul computer si vede la pagina intera, sul telefono riempie la larghezza
-    const altezza = matchMedia("(max-width: 760px)").matches ? Infinity : Math.max(innerHeight - 370, 280);
+    const spazio = foglio.cornice.clientWidth - 2 * parseFloat(getComputedStyle(foglio.cornice).paddingLeft) - 2;
+    // sul computer si vede la pagina intera; sul telefono riempie la larghezza, ma lascia posto alle opzioni se ci sono
+    const altezza = !matchMedia("(max-width: 760px)").matches ? Math.max(innerHeight - 370, 280)
+      : tipo.fianco ? Math.max(innerHeight * 0.38, 200) : Infinity;
     const base = Math.min(spazio, altezza * larga / alta, larga * 3);
     foglio.carta.style.width = `${Math.round(base * zoom)}px`;
     foglio.carta.style.aspectRatio = `${larga} / ${alta}`;

@@ -4,7 +4,7 @@
 const maiuscola = (testo) => testo[0].toUpperCase() + testo.slice(1);
 const senzaFuoco = { onmousedown: (e) => e.preventDefault() };  // premendolo la tastiera del telefono resta aperta
 
-/* La tastiera del telefono copre la pagina senza rimpicciolirla: la parte in basso le sta sopra. */
+/* Con la tastiera del telefono aperta la parte in basso le sta sopra. */
 function sopraTastiera(fondo, cambiata) {
   if (!window.visualViewport) return;
   const sistema = () => {
@@ -13,8 +13,8 @@ function sopraTastiera(fondo, cambiata) {
       visualViewport.removeEventListener("scroll", sistema);
       return;
     }
-    const { height, offsetTop, scale } = visualViewport;
-    const coperto = scale < 1.05 && height < innerHeight - 100 ? Math.max(innerHeight - height - offsetTop, 0) : 0;
+    const { height, offsetTop } = visualViewport;
+    const coperto = tastieraAperta() ? Math.max(innerHeight - height - offsetTop, 0) : 0;
     const prima = fondo.style.bottom;
     fondo.style.bottom = coperto ? `${Math.round(coperto)}px` : "";
     if (coperto && fondo.style.bottom !== prima) cambiata();

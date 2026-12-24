@@ -4,23 +4,25 @@
 const maiuscola = (testo) => testo[0].toUpperCase() + testo.slice(1);
 const senzaFuoco = { onmousedown: (e) => e.preventDefault() };  // premendolo la tastiera del telefono resta aperta
 
-/* Con la tastiera del telefono aperta la parte in basso le sta sopra. */
-function sopraTastiera(fondo, cambiata) {
+/* Con la tastiera del telefono aperta la parte in basso le sta sopra, e sotto la pagina c'è spazio per
+   scorrerla fino in fondo. mostra() rimette in vista quello che si sta scrivendo. */
+function sopraTastiera(fondo, mostra) {
   if (!window.visualViewport) return;
-  const sistema = () => {
+  let attesa;
+  const sistema = (evento) => {
     if (!fondo.isConnected) {
-      visualViewport.removeEventListener("resize", sistema);
-      visualViewport.removeEventListener("scroll", sistema);
+      for (const e of ["resize", "scroll"]) visualViewport.removeEventListener(e, sistema);
       return;
     }
-    const { height, offsetTop } = visualViewport;
-    const coperto = tastieraAperta() ? Math.max(innerHeight - height - offsetTop, 0) : 0;
-    const prima = fondo.style.bottom;
-    fondo.style.bottom = coperto ? `${Math.round(coperto)}px` : "";
-    if (coperto && fondo.style.bottom !== prima) cambiata();
+    const { height, offsetTop } = visualViewport, aperta = tastieraAperta();
+    const corpo = fondo.parentElement, sotto = document.documentElement.getBoundingClientRect().bottom - corpo.getBoundingClientRect().bottom;
+    corpo.style.paddingBottom = aperta ? `${Math.max(Math.round(innerHeight - height - sotto), 0)}px` : "";
+    fondo.style.bottom = aperta ? `${Math.max(Math.round(innerHeight - height - offsetTop), 0)}px` : "";
+    if (evento.type !== "resize" || !aperta) return;  // chi scorre col dito va dove vuole
+    clearTimeout(attesa);
+    attesa = setTimeout(() => { if (tastieraAperta()) mostra(); }, 150);  // dopo che il browser ha spostato la pagina per conto suo
   };
-  visualViewport.addEventListener("resize", sistema);
-  visualViewport.addEventListener("scroll", sistema);
+  for (const e of ["resize", "scroll"]) visualViewport.addEventListener(e, sistema);
 }
 
 /* La parte di finestra dove si vede la pagina: [da, a] in verticale. */
@@ -114,9 +116,15 @@ function oggetti(g, cosa) {
     /* Il centro della parte di pagina che si vede, per le cose che non si mettono con un tocco. */
     centro(larga, alta) {
       const r = segni.getBoundingClientRect(), c = segni.closest(".pagina").getBoundingClientRect(), [su, giu] = finestraLibera();
-      const y = (Math.max(r.top, c.top, su) + Math.min(r.bottom, c.bottom, giu)) / 2;
-      const alto = stringi((y - r.top) / r.height - alta / 2, 0, 1 - alta);
-      return [0.5 - larga / 2, alto, 0.5 + larga / 2, alto + alta];
+      const da = [Math.max(r.left, c.left), Math.max(r.top, c.top, su)], a = [Math.min(r.right, c.right), Math.min(r.bottom, c.bottom, giu)];
+      const entra = Math.min(1, 0.8 * (a[0] - da[0]) / (larga * r.width));  // la pagina può essere ingrandita
+      larga *= entra;
+      alta *= entra;
+      const x = stringi(((da[0] + a[0]) / 2 - r.left) / r.width - larga / 2, 0, 1 - larga);
+      let y = stringi(((da[1] + a[1]) / 2 - r.top) / r.height - alta / 2, 0, 1 - alta);
+      const occupato = () => o.qui().some((q) => Math.abs(q.area[0] - x) < 0.01 && Math.abs(q.area[1] - y) < alta * 0.9);
+      while (occupato() && y + 2.2 * alta < 1) y += alta * 1.2;  // non sopra quello appena messo
+      return [x, y, x + larga, y + alta];
     },
     svuota() {
       o.posti = [];
@@ -145,18 +153,25 @@ function oggetti(g, cosa) {
     q.area = [a[0] + dx, a[1] + dy, a[2] + dx, a[3] + dy];
   }
 
+  /* Quanti punti dello schermo c'è da qui all'oggetto: 0 = proprio sopra. */
+  function distanza({ area: [x0, y0, x1, y1] }, x, y) {
+    return Math.hypot(Math.max(x0 - x, 0, x - x1) * segni.clientWidth, Math.max(y0 - y, 0, y - y1) * segni.clientHeight);
+  }
+
   /* Un tocco o un clic; chi scorre la pagina col dito non arriva qui. */
-  function toccata(e) {
+  async function toccata(e) {
     if (g.occupato() || ignora) return;
+    const r = segni.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     const q = premuto || e.target.closest(".oggetto")?.posto;
-    if (q) {
+    // il bordo in più per il dito e l'angolo blu stanno sopra alle parole vicine, che si devono poter toccare
+    if (q && (distanza(q, x, y) < 1 || !cosa.parole?.() || !await parolaIn(g.pagina(), x, y, r, o.qui()))) {
       o.scegli(q);
       if (cosa.fuoco) cosa.fuoco(q);
       else segni.focus({ preventScroll: true });
       return;
     }
+    if (g.chiuso() || g.occupato()) return;
     o.scegli(null);
-    const r = segni.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     if (x >= 0 && x <= 1 && y >= 0 && y <= 1) cosa.toccato(x, y, r);
   }
 
@@ -169,7 +184,9 @@ function oggetti(g, cosa) {
     if (!q) return tira(x, y);
     premuto = q;
     o.scegli(q);
-    const a = [...q.area], tiraAngolo = e.target === angolo;
+    const a = [...q.area];
+    // una spunta sta tutta sotto il dito: l'angolo vale solo se si preme proprio fuori
+    const tiraAngolo = e.target === angolo && (x - a[2]) * segni.clientWidth > 7 && (y - a[3]) * segni.clientHeight > 7;
     let mossa = false;
     return {
       mosso(x1, y1) {
@@ -217,15 +234,16 @@ function oggetti(g, cosa) {
   return o;
 }
 
-/* L'area della parola toccata, o null. Il dito può mancarla di poco. */
-async function parolaIn(p, x, y, r) {
+/* L'area della parola toccata, o null. Il dito può mancarla di poco. Non quelle dove c'è già qualcosa di messi. */
+async function parolaIn(p, x, y, r, messi) {
   try {
     p.parole ||= await motore.chiedi("parole", { percorso: p.documento.percorso, n: p.n });
   } catch {
     return null;
   }
   const lontana = ([x0, y0, x1, y1]) => Math.hypot(Math.max(x0 - x, 0, x - x1) * r.width, Math.max(y0 - y, 0, y - y1) * r.height);
-  const vicina = p.parole.reduce((m, a) => (!m || lontana(a) < lontana(m) ? a : m), null);
+  const libere = p.parole.filter((a) => !messi.some((q) => String(q.area) === String(a)));
+  const vicina = libere.reduce((m, a) => (!m || lontana(a) < lontana(m) ? a : m), null);
   return vicina && lontana(vicina) <= tocca(10, 2) ? [...vicina] : null;
 }
 
@@ -240,9 +258,10 @@ function oscura(g) {
   const o = oggetti(g, {
     crea: (q) => q.e.append(el("div.nero", {})),
     libero: () => true,
+    parole: () => true,
     traccia: () => ({}),
     async toccato(x, y, r) {
-      const p = g.pagina(), area = await parolaIn(p, x, y, r);
+      const p = g.pagina(), area = await parolaIn(p, x, y, r, o.qui());
       if (g.chiuso() || g.occupato() || p !== g.pagina()) return;
       if (area) o.metti(area);
       else g.guida(tocca(t("Qui non trovo parole. Per coprire una zona premi Nuovo riquadro.", "I can't find a word here. To cover an area, press New box."),
@@ -353,6 +372,7 @@ function aggiungi(g) {
     libero: (q) => q.segno.tipo === "evidenzia",
     traccia: () => modo === "evidenzia" && { segno: { tipo: modo, colore: colori.evidenzia } },
     toccato,
+    parole: () => modo === "evidenzia",
     pieni: () => o.posti.filter((q) => !vuoto(q)),
     cresciuto(q, quanto) {
       if (q.segno.tipo === "testo") cambiaMisura(q, q.segno.misura * quanto);
@@ -375,7 +395,7 @@ function aggiungi(g) {
       casella.focus({ preventScroll: true });  // subito: più tardi il telefono non aprirebbe la tastiera
       portaInVista(q.e);
     } else if (modo === "evidenzia") {
-      const area = await parolaIn(p, x, y, r);
+      const area = await parolaIn(p, x, y, r, o.qui());
       if (g.chiuso() || g.occupato() || p !== g.pagina()) return;
       if (area) o.metti(area, { segno: { tipo: modo, colore: colori.evidenzia } });
       else {

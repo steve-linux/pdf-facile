@@ -177,3 +177,27 @@ def test_immagini(crea_pdf, tmp_path):
 def test_testo_vuoto(crea_pdf):
     with pytest.raises(ValueError, match="scrivi il testo"):
         aggiunge(crea_pdf(), ({"tipo": "testo", "testo": " \n", "misura": 12, "colore": "Nero"}, 0, [0, 0, 1, 1]))
+
+
+def test_scelte_scritte_nel_campo_padre(tmp_path):
+    """Certi programmi le mettono lì, una per elenco: PyMuPDF le legge vuote."""
+    f = tmp_path / "padre.pdf"
+    with pymupdf.open() as d:
+        w = pymupdf.Widget()
+        w.field_type, w.field_name, w.rect = pymupdf.PDF_WIDGET_TYPE_LISTBOX, "pianeta", pymupdf.Rect(72, 72, 200, 150)
+        w.choice_values, w.field_value = ["Terra", "Marte"], "Terra"
+        pagina = d.new_page()
+        pagina.add_widget(w)
+        x = next(pagina.widgets()).xref
+        padre = d.get_new_xref()
+        d.update_object(padre, f"<</FT/Ch/T(pianeta)/V(Terra)/Opt[[(Terra)][(Marte)]]/Kids[{x} 0 R]>>")
+        for chiave in ("T", "V", "Opt"):
+            d.xref_set_key(x, chiave, "null")
+        d.xref_set_key(x, "Parent", f"{padre} 0 R")
+        d.save(f)
+    with pymupdf.open(f) as d:
+        trovati, valori = moduli.campi(d)
+        assert [c["scelte"] for c in trovati] == [[["Terra", "Terra"], ["Marte", "Marte"]]] and valori == {"pianeta": "Terra"}
+        moduli.riempi(d, {"pianeta": "Marte"})
+        assert moduli.campi(d)[1] == {"pianeta": "Marte"}
+        assert "Marte" in d[0].get_text() and "Terra" in d[0].get_text()

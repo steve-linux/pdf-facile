@@ -214,6 +214,29 @@ def test_password_nascosta_finche_non_si_chiede(finestra):
     assert all(c.cget("show") == "" for c in campi_testo(finestra.contenitore))
 
 
+@pytest.mark.skipif(modulo.TkinterDnD is None, reason="tkinterdnd2 non installato")
+def test_senza_trascinamento_non_resta_una_finestra_a_meta(monkeypatch):
+    class Difettosa(tk.Tk):
+        def __init__(self, **nome):
+            super().__init__(**nome)
+            raise RuntimeError("tkdnd non si carica")
+
+    try:
+        tk.Tk().destroy()
+    except tk.TclError:
+        pytest.skip("nessuno schermo disponibile")
+    monkeypatch.setattr(modulo, "TkinterDnD", type("Finto", (), {"Tk": Difettosa}))
+    root = modulo.crea_finestra()
+    try:
+        assert tk._default_root is root
+        a = modulo.App(root, [])
+        apri(a, "Metti password")
+        pulsante_con(a.contenitore, "Mostra password").invoke()
+        assert all(c.cget("show") == "" for c in campi_testo(a.contenitore))
+    finally:
+        root.destroy()
+
+
 def test_password_mai_nei_messaggi(finestra, crea_pdf, capfd):
     """Quello che va su stdout e stderr è ciò che finisce in registro.txt."""
     apri(finestra, "Metti password", [crea_pdf()])

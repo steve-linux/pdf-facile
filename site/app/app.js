@@ -3,6 +3,8 @@
 "use strict";
 const contenuto = document.getElementById("contenuto");
 const TELEFONO = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 820;
+altezzaPiena();
+addEventListener("resize", altezzaPiena);
 const MB = 1048576;
 let elenco;
 let chiudiSchermata = null;  // () => false se l'utente vuole restare
@@ -640,7 +642,7 @@ function mostraCorreggi(s) {
     const lontana = ([x0, y0, x1, y1]) => Math.max(x0 - x, x - x1, 0) + Math.max(y0 - y, y - y1, 0);
     const area = vista.righe[i].area;
     lavora(async () => {
-      if (scelta === i) return;
+      if (scelta === i) return scritto().focus({ preventScroll: true });  // col tocco la tastiera si sta chiudendo
       if (scelta != null) {
         const prima = scelta;
         if (!await tieni()) return;
@@ -1010,7 +1012,7 @@ function mostraPagine(s, crea) {
     const spazio = foglio.cornice.clientWidth - 2 * parseFloat(getComputedStyle(foglio.cornice).paddingLeft) - 2;
     // sul computer si vede la pagina intera, o larga abbastanza da leggerla se ci si lavora sopra; sul telefono riempie la larghezza, ma lascia posto alle opzioni se ci sono
     const altezza = !matchMedia("(max-width: 760px)").matches && !tipo.larga ? Math.max(innerHeight - 370, 280)
-      : tipo.fianco ? Math.max(innerHeight * 0.38, 200) : Infinity;
+      : tipo.fianco ? Math.max(altezzaPiena() * 0.38, 200) : Infinity;
     const base = Math.min(spazio, altezza * larga / alta, larga * (tipo.larga && !TELEFONO ? 1.4 : 3));
     foglio.carta.style.width = `${Math.round(base * zoom)}px`;
     foglio.carta.style.aspectRatio = `${larga} / ${alta}`;

@@ -291,7 +291,7 @@ textarea{font:inherit;color:inherit;padding:8px 12px;border:1px solid #9aa5b4;bo
   .gira>select{order:1;flex:1 1 140px}
 }
 @media(pointer:coarse){.riquadro-taglio{touch-action:auto}}  /* col dito si tirano i bordi, il resto scorre la pagina */
-@media(max-height:480px){  /* telefono in orizzontale: si firma vedendo tutto il foglio */
+@media(max-height:480px) and (min-width:500px){  /* telefono in orizzontale: si firma vedendo tutto il foglio */
   .prepara-firma{width:min(820px,calc(100vw - 24px));padding-top:8px}
   .prepara-firma .dentro{margin:8px 0 0}
   .prepara-firma canvas{width:auto;max-width:100%;height:max(120px,calc(100dvh - 210px));margin-inline:auto}
@@ -306,8 +306,10 @@ textarea{font:inherit;color:inherit;padding:8px 12px;border:1px solid #9aa5b4;bo
 .fondo.fisso{z-index:2}  /* quello che si sposta sulla pagina passa sotto */
 @media(pointer:coarse){
   .barra:has(.cerca input:focus)~.fondo{position:static}  /* la tastiera lascia poco spazio */
+  main:has(.fondo :is(input,select,textarea):focus){padding-bottom:0}  /* niente sotto la casella dove si scrive */
+  main:has(.fondo :is(input,select,textarea):focus)~footer{display:none}
 }
-@media(max-height:480px) and (pointer:coarse){  /* telefono in orizzontale: una riga sola, il resto alla pagina */
+@media(max-height:480px) and (min-width:500px) and (pointer:coarse){  /* telefono in orizzontale: una riga sola, il resto alla pagina */
   .fondo:has(.scrivere :is(input,select,textarea)){padding-block:4px}
   .fondo:has(.scrivere :is(input,select,textarea))>:not(.scrivere){display:none}
   .scrivere:has(:is(input,select,textarea)){flex-wrap:nowrap;margin:0}

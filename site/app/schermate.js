@@ -408,8 +408,21 @@ function ritaglia(g) {
   };
 }
 
-/* La tastiera del telefono copre la pagina senza rimpicciolirla: la parte che si vede la dice visualViewport */
-const tastieraAperta = () => visualViewport.scale < 1.05 && visualViewport.height < innerHeight - 100;
+/* La tastiera del telefono: Chrome rimpicciolisce la pagina (interactive-widget in index.html), e quello che sta
+   in basso finisce da solo sopra la tastiera. Non si usa visualViewport.height: con le barre di Chrome in alto e in
+   basso sbaglia di una barra. Safari invece copre la pagina, e la parte che si vede la dice solo visualViewport. */
+const tastieraCopre = () => !("virtualKeyboard" in navigator) && visualViewport.scale < 1.05 && visualViewport.height < innerHeight - 100;
+const tastieraAperta = () => tastieraCopre() || TELEFONO && visualViewport.scale < 1.05
+  && document.activeElement.matches("input,select,textarea") && innerHeight < altezzaPiena() - 160;  // più delle barre del browser
+
+/* L'altezza della finestra senza tastiera. app.js la chiama all'inizio e a ogni resize. */
+let piena = 0, pienaLarga = 0;
+function altezzaPiena() {
+  if (!TELEFONO) return innerHeight;
+  piena = pienaLarga === innerWidth ? Math.max(piena, innerHeight) : innerHeight;
+  pienaLarga = innerWidth;
+  return piena;
+}
 
 /* ------------------------------------------------------------ "Filigrana" */
 function filigrana(g, s) {
@@ -428,7 +441,7 @@ function filigrana(g, s) {
       for (const e of ["resize", "scroll"]) visualViewport.removeEventListener(e, seguiTastiera);
       return;
     }
-    campi.previousElementSibling.style.top = tastieraAperta() ? `${visualViewport.offsetTop}px` : "";
+    campi.previousElementSibling.style.top = tastieraCopre() ? `${visualViewport.offsetTop}px` : "";
     if (evento.type === "resize") avvicina();
   }
 
@@ -707,7 +720,7 @@ function finestraFirma() {
 
     function chiudi() { finestra.close(); }
     function sopraTastiera() {
-      const { height, offsetTop } = visualViewport, aperta = tastieraAperta();
+      const { height, offsetTop } = visualViewport, aperta = tastieraCopre();
       finestra.style.maxHeight = aperta ? `${height - 16}px` : "";
       finestra.style.marginTop = aperta ? `${offsetTop + 8}px` : "";
     }

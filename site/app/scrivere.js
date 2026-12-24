@@ -4,26 +4,38 @@
 const maiuscola = (testo) => testo[0].toUpperCase() + testo.slice(1);
 const senzaFuoco = { onmousedown: (e) => e.preventDefault() };  // premendolo la tastiera del telefono resta aperta
 
-/* Con la tastiera del telefono aperta la parte in basso le sta sopra, e sotto la pagina c'è spazio per
-   scorrerla fino in fondo. mostra() rimette in vista quello che si sta scrivendo. */
+let ultimoDito = -Infinity;
+addEventListener("touchmove", () => { ultimoDito = performance.now(); }, { passive: true });
+
+/* Con la tastiera del telefono aperta la parte in basso le sta sopra. Dove la tastiera copre la pagina va spostata,
+   e sotto la pagina serve spazio per scorrerla fino in fondo. mostra() rimette in vista quello che si sta scrivendo. */
 function sopraTastiera(fondo, mostra) {
   if (!window.visualViewport) return;
-  let attesa;
-  // anche quelli della finestra: quando la barra di Chrome compare o sparisce arrivano solo loro
+  let attesa, alta = innerHeight, eraAperta = false, daMostrare = false;
+  // anche quelli della finestra: quando la barra del browser compare o sparisce arrivano solo loro
   const ascolta = (cosa) => { for (const dove of [visualViewport, window]) for (const e of ["resize", "scroll"]) dove[cosa](e, sistema); };
   const sistema = (evento) => {
     if (!fondo.isConnected) return ascolta("removeEventListener");
-    const { height, offsetTop } = visualViewport, aperta = tastieraAperta();
+    const { height, offsetTop } = visualViewport, aperta = tastieraCopre();
     const corpo = fondo.parentElement, sotto = document.documentElement.getBoundingClientRect().bottom - corpo.getBoundingClientRect().bottom;
     corpo.style.paddingBottom = aperta ? `${Math.max(Math.round(innerHeight - height - sotto), 0)}px` : "";
     fondo.style.bottom = aperta ? `${Math.max(Math.round(innerHeight - height - offsetTop), 0)}px` : "";
-    // il conto può non tornare, per la barra di Chrome o in fondo alla pagina: si guarda dov'è finita davvero
+    // il conto può non tornare, per la barra del browser o in fondo alla pagina: si guarda dov'è finita davvero
     fondo.style.transform = "";
     const manca = aperta ? Math.round(offsetTop + height - fondo.getBoundingClientRect().bottom) : 0;
     if (manca) fondo.style.transform = `translateY(${manca}px)`;
-    if (evento.type !== "resize" || !aperta) return;  // chi scorre col dito va dove vuole
+    if (evento.type !== "resize") return;
+    const ora = tastieraAperta();
+    if (ora !== eraAperta) daMostrare = eraAperta = ora;
+    // cresciuta, per esempio con le emoji; ma se è la barra del browser, chi scorre col dito va dove vuole
+    else if (ora && innerHeight < alta && performance.now() - ultimoDito > 2000) daMostrare = true;
+    alta = innerHeight;
+    if (!daMostrare) return;
     clearTimeout(attesa);
-    attesa = setTimeout(() => { if (tastieraAperta()) mostra(); }, 150);  // dopo che il browser ha spostato la pagina per conto suo
+    attesa = setTimeout(() => {  // dopo che il browser ha spostato la pagina per conto suo
+      daMostrare = false;
+      if (tastieraAperta()) mostra();
+    }, 150);
   };
   ascolta("addEventListener");
 }
@@ -529,18 +541,23 @@ function aggiungi(g) {
   }
 
   async function mettiImmagine(file) {
+    const avvisa = (testo) => {
+      if (g.chiuso()) return;
+      o.scegli(null);  // mentre si scrive, sul telefono la guida non si vede
+      g.guida(testo, true);
+    };
     g.guida(t("Preparo l'immagine...", "Preparing the image..."));
     try {
       const segno = { tipo: "immagine", file: await motore.chiedi("mettiImmagine", { file }) };
       const esito = await motore.chiedi("segno", { segno, scala: 20 });
       if (g.chiuso() || g.occupato() || !g.documenti().length) return;
-      if (esito.errore) return g.guida(`${maiuscola(esito.errore)}.`, true);
+      if (esito.errore) return avvisa(`${maiuscola(esito.errore)}.`);
       const [larga, alta] = g.pagina().misura, rapporto = larga * esito.alta / esito.larga / alta;
       const w = Math.min(0.35, 0.35 / rapporto);  // al massimo un terzo della pagina
       o.scegli(null);
       o.metti(o.centro(w, w * rapporto), { segno });
     } catch (e) {
-      if (!(e instanceof Fermato)) g.guida(spiega(e), true);
+      if (!(e instanceof Fermato)) avvisa(spiega(e));
     }
   }
 

@@ -9,25 +9,28 @@ const senzaFuoco = { onmousedown: (e) => e.preventDefault() };  // premendolo la
 function sopraTastiera(fondo, mostra) {
   if (!window.visualViewport) return;
   let attesa;
+  // anche quelli della finestra: quando la barra di Chrome compare o sparisce arrivano solo loro
+  const ascolta = (cosa) => { for (const dove of [visualViewport, window]) for (const e of ["resize", "scroll"]) dove[cosa](e, sistema); };
   const sistema = (evento) => {
-    if (!fondo.isConnected) {
-      for (const e of ["resize", "scroll"]) visualViewport.removeEventListener(e, sistema);
-      return;
-    }
+    if (!fondo.isConnected) return ascolta("removeEventListener");
     const { height, offsetTop } = visualViewport, aperta = tastieraAperta();
     const corpo = fondo.parentElement, sotto = document.documentElement.getBoundingClientRect().bottom - corpo.getBoundingClientRect().bottom;
     corpo.style.paddingBottom = aperta ? `${Math.max(Math.round(innerHeight - height - sotto), 0)}px` : "";
     fondo.style.bottom = aperta ? `${Math.max(Math.round(innerHeight - height - offsetTop), 0)}px` : "";
+    // il conto può non tornare, per la barra di Chrome o in fondo alla pagina: si guarda dov'è finita davvero
+    fondo.style.transform = "";
+    const manca = aperta ? Math.round(offsetTop + height - fondo.getBoundingClientRect().bottom) : 0;
+    if (manca) fondo.style.transform = `translateY(${manca}px)`;
     if (evento.type !== "resize" || !aperta) return;  // chi scorre col dito va dove vuole
     clearTimeout(attesa);
     attesa = setTimeout(() => { if (tastieraAperta()) mostra(); }, 150);  // dopo che il browser ha spostato la pagina per conto suo
   };
-  for (const e of ["resize", "scroll"]) visualViewport.addEventListener(e, sistema);
+  ascolta("addEventListener");
 }
 
 /* La parte di finestra dove si vede la pagina: [da, a] in verticale. */
 function finestraLibera() {
-  const fondo = document.querySelector(".fondo.fisso");
+  const fondo = document.querySelector(".fondo");
   return [visualViewport?.offsetTop || 0, fondo ? fondo.getBoundingClientRect().top : innerHeight];
 }
 

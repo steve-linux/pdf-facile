@@ -111,6 +111,7 @@ function spiega(errore) {
       : t("Prova con meno pagine per volta, o con il programma per computer.", "Try fewer pages at a time, or use the desktop program."));
   }
   if (errore.tipo === "rete") return t("Non riesco a scaricare i componenti: controlla la connessione e riprova.", "I can't download the components: check your connection and try again.");
+  if (errore.tipo === "file") return t("Il browser non riesce più a leggere questo file: sceglilo di nuovo.", "The browser can no longer read this file: choose it again.");
   if (errore.tipo === "avvio") return t("Questo browser non riesce ad avviare PDF Facile. Aggiornalo, oppure prova con un altro.", "This browser can't start PDF Facile. Update it, or try another one.");
   if (errore.tipo) {
     console.error(errore);
@@ -540,6 +541,7 @@ function mostraCorreggi(s) {
     dove = el("span", {});
     pannello = el("div.pannello", {});
     azioni = el("div.azioni", {});
+    const fondo = el("div.fondo", {}, pannello, azioni);
     corpo.replaceChildren(
       el("div.fila.barra", {},
         doc.pagine > 1 && el("div.fila", {}, indietro, dove, avanti),
@@ -547,7 +549,8 @@ function mostraCorreggi(s) {
           pulsante("+", () => ingrandisci(1.35), "icona", { ariaLabel: t("Ingrandisci", "Zoom in") })),
         el("small.nome", {}, doc.nome),
         pulsante(t("Altro PDF", "Other PDF"), () => scegli.click())),
-      cornice, el("div.fondo", {}, pannello, azioni));
+      cornice, fondo);
+    sopraTastiera(fondo, mostraRiga);
     guida(AIUTO);
     mostraSalva();
   }
@@ -621,6 +624,7 @@ function mostraCorreggi(s) {
     pannello.replaceChildren(el(`p.guida${attenzione ? ".attenzione" : ""}`, { role: "status" }, testo));
   }
 
+  const mostraRiga = () => portaInVista(sopra.querySelector(".scelta"));
   const scritto = () => pannello.querySelector("input");
 
   /* La correzione lasciata a metà non va persa. False se non è riuscita. */
@@ -678,6 +682,7 @@ function mostraCorreggi(s) {
       campo.setSelectionRange(da, da + parole[parola].testo.length);
     }
     if (azioni.querySelector(".esito")) mostraSalva();
+    if (window.visualViewport && tastieraAperta()) mostraRiga();  // il pannello è cresciuto e può coprirla
   }
 
   function lascia() {
@@ -1384,8 +1389,11 @@ function dividi(g) {
       "You'll see every page and tap the ones to keep, or the ones where another PDF should start. The original is never changed.")
       : t("Vedrai tutte le pagine: cliccherai quelle da tenere, o quelle da cui deve cominciare un altro PDF. L'originale non viene mai modificato.",
         "You'll see every page and click the ones to keep, or the ones where another PDF should start. The original is never changed."),
-    continua: TELEFONO ? t("Puoi continuare con lo stesso PDF: tocca un'altra pagina.", "You can keep going with the same PDF: tap another page.")
-      : t("Puoi continuare con lo stesso PDF: clicca un'altra pagina.", "You can keep going with the same PDF: click another page."),
+    get continua() {
+      if (modo === "peso") return t("Puoi dividere di nuovo lo stesso PDF: scrivi un altro peso.", "You can split the same PDF again: enter a different size.");
+      return TELEFONO ? t("Puoi continuare con lo stesso PDF: tocca un'altra pagina.", "You can keep going with the same PDF: tap another page.")
+      : t("Puoi continuare con lo stesso PDF: clicca un'altra pagina.", "You can keep going with the same PDF: click another page.");
+    },
     altri: t("Lavora su altri PDF", "Work on other PDFs"),
     aperti(documenti) {
       for (const d of documenti) {

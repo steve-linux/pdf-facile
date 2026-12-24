@@ -112,6 +112,7 @@ def test_dividi_per_peso(finestra, tmp_path):  # noqa: F811
     assert finestra.esito == "ok"
     file = list(finestra.creati[0].iterdir())
     assert len(file) > 1 and all(f.stat().st_size <= 500_000 for f in file)
+    assert "un altro peso" in s.guida.cget("text")  # qui le pagine non si cliccano
     s.cambia_modo(ESTRAI)
     assert spento(s)
 

@@ -32,10 +32,6 @@ footer{padding:16px var(--lato) 20px;border-top:1px solid var(--bordo);font-size
 .sotto{margin-top:6px;color:var(--grigio)}
 .indietro{display:inline-flex;align-items:center;min-height:44px;margin-top:-12px;font-weight:600;text-decoration:none}
 
-.griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;margin-top:20px}
-.riquadro{display:block;height:100%;padding:14px 18px 16px;background:#fff;border:1px solid var(--bordo);border-radius:8px;text-decoration:none;color:var(--grigio);line-height:1.4}
-.riquadro strong{display:block;margin-bottom:3px;font-size:19px;color:var(--blu-scuro)}
-.riquadro:hover{background:var(--sopra);border-color:var(--blu)}
 
 button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--bordo);background:#fff;font-weight:600;cursor:pointer;touch-action:manipulation}
 @media(hover:hover){button:hover:not(:disabled){background:var(--sopra);border-color:var(--blu)}}  /* dopo un tocco resterebbe acceso */
@@ -74,6 +70,7 @@ input[type=text],input[type=password],select{width:100%;min-height:46px;padding:
 .attenzione{color:#7a4a0b}
 .nota.attenzione{padding:10px 12px;border-radius:8px;background:#fff4d6}
 section>.nota{margin-top:10px}
+.resta{font-size:16px;color:var(--grigio)}
 
 .registro{max-height:150px;overflow:auto;margin-top:20px;padding:10px 14px;background:#fff;border-radius:8px;font-size:15px;color:#2d3748;overflow-wrap:anywhere}
 .azioni{display:flex;align-items:center;gap:12px;margin-top:20px}

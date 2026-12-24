@@ -120,14 +120,35 @@ function spiega(errore) {
 }
 
 /* ------------------------------------------------------------ pagina iniziale */
+/* I riquadri sono quelli della home del sito (strumenti.css): chi cambia qui cambi anche là, lo controlla tests/test_sito.py */
+const GRUPPI = {
+  pagine: [["Pagine", "Pages"], "unisci dividi organizza ruota ritaglia uniforma piu_per_foglio numeri_pagina comprimi"],
+  converti: [["Converti", "Convert"], "pdf_word pdf_excel pdf_testo pdf_markdown immagini_pdf pdf_immagini estrai_immagini ricercabile"],
+  scrivi: [["Scrivi e firma", "Write and sign"], "correggi_testo aggiungi moduli firma filigrana"],
+  proteggi: [["Proteggi e ripara", "Protect and repair"], "oscura pulisci proteggi sblocca ripara"],
+};
+const gruppo = (chiave) => Object.keys(GRUPPI).find((g) => GRUPPI[g][1].split(" ").includes(chiave));
+
+function segno(chiave) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "segno");
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(document.createElementNS(svg.namespaceURI, "use"));
+  svg.firstChild.setAttribute("href", `/img/strumenti.svg#${chiave}`);
+  return svg;
+}
+
 function mostraHome() {
   document.title = t("PDF Facile nel browser", "PDF Facile in your browser");
   document.body.classList.remove("strumento");
   contenuto.replaceChildren(
     el("h1", {}, t("Cosa vuoi fare?", "What do you want to do?")),
     el("p.sotto", {}, t("I file restano sul tuo dispositivo, niente viene caricato su internet.", "Your files stay on your device, nothing is uploaded.")),
+    el("fieldset.filtro", {}, el("legend", {}, t("Mostra", "Show")),
+      ...[["tutti", [[`Tutti (${elenco.strumenti.length})`, `All (${elenco.strumenti.length})`]]], ...Object.entries(GRUPPI)].map(([valore, [nome]]) =>
+        el("label", {}, el("input", { type: "radio", name: "gruppo", value: valore, checked: valore === "tutti" }), el("span", {}, mostra(nome))))),
     el("ul.griglia", {}, ...elenco.strumenti.map((s) =>
-      el("li", {}, el("a.riquadro", { href: `#${s.chiave}` }, el("strong", {}, mostra(s.nome)), el("span", {}, mostra(s.descrizione)))))));
+      el("li", { className: gruppo(s.chiave) }, el("a.riquadro", { href: `#${s.chiave}` }, segno(s.chiave), el("strong", {}, mostra(s.nome)), el("span", {}, mostra(s.descrizione)))))));
 }
 
 /* Quanto resta da scaricare la prima volta, in MB. Poi il browser tiene tutto. */
@@ -157,6 +178,9 @@ function sceltaFile(s, aggiungi, piu = true) {
     },
   });
 }
+
+/* Il dubbio viene quando si sta per scegliere un documento: la risposta è lì */
+const restaQui = () => el("p.resta", {}, t("Il file resta su questo dispositivo: non viene caricato su internet.", "The file stays on this device: it isn't uploaded."));
 
 /* Trascinare i file in un punto qualsiasi della pagina. */
 let riceviFile = null;
@@ -239,7 +263,8 @@ function mostraStrumento(s) {
   const lista = el("ol.elenco", {});
   const zona = el("div.zona", {},
     el("p", {}, TELEFONO ? t("Scegli i file dal telefono", "Choose files from your phone") : t("Trascina qui i file, oppure", "Drag files here, or")),
-    pulsante(t("Aggiungi file", "Add files"), () => scegli.click(), "principale"));
+    pulsante(t("Aggiungi file", "Add files"), () => scegli.click(), "principale"),
+    restaQui());
   const comandi = el("div.fila.comandi", {},
     pulsante(t("Aggiungi file", "Add files"), () => scegli.click()),
     s.ordinabile && pulsante(t("Ordina per nome", "Sort by name"), () => { file.sort((a, b) => naturale.compare(a.name, b.name)); cambiato(); }),
@@ -457,7 +482,8 @@ function mostraCorreggi(s) {
     contenuto.classList.remove("aperto");
     corpo.replaceChildren(
       el("div.zona.grande", {}, el("p", {}, TELEFONO ? t("Scegli il PDF dal telefono", "Choose the PDF from your phone") : t("Trascina qui un PDF, oppure", "Drag a PDF here, or")),
-        pulsante(t("Scegli il PDF", "Choose the PDF"), () => scegli.click(), "principale")),
+        pulsante(t("Scegli il PDF", "Choose the PDF"), () => scegli.click(), "principale"),
+        restaQui()),
       el("p.nota", {}, t("Va bene per piccole correzioni: una data, un nome, un importo. L'originale non viene mai modificato.", "Good for small changes: a date, a name, an amount. The original is never changed.")));
     if (errore) corpo.prepend(riquadroEsito("errore", t("Non riesco ad aprire il PDF", "I can't open the PDF"), [errore], [], []));
   }
@@ -813,7 +839,8 @@ function mostraPagine(s, crea) {
     corpo.replaceChildren(
       ...(errori.length ? [riquadroEsito("errore", t("Non riesco ad aprire il PDF", "I can't open the PDF"), errori, [], [])] : []),
       el("div.zona.grande", {}, el("p", {}, TELEFONO ? t("Scegli il PDF dal telefono", "Choose the PDF from your phone") : t("Trascina qui un PDF, oppure", "Drag a PDF here, or")),
-        pulsante(t("Scegli il PDF", "Choose the PDF"), () => scegli.click(), "principale")),
+        pulsante(t("Scegli il PDF", "Choose the PDF"), () => scegli.click(), "principale"),
+        restaQui()),
       el("p.nota", {}, tipo.nota));
   }
 

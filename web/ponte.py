@@ -24,7 +24,7 @@ import lingua  # noqa: E402
 from comune import IMMAGINI, Annullato, apri_come_pdf  # noqa: E402
 from lingua import t  # noqa: E402
 
-CON_OCR = {"pdf_word", "pdf_excel", "pdf_testo", "ricercabile"}
+CON_OCR = {"pdf_word", "pdf_excel", "pdf_testo", "pdf_markdown", "ricercabile"}
 
 
 def parla(scelta):
@@ -149,7 +149,7 @@ def serve_ocr(chiave, percorso):
     if percorso.suffix.lower() in IMMAGINI:
         return True
     da_leggere = ocr.e_scansione
-    if chiave == "pdf_testo":
+    if chiave in ("pdf_testo", "pdf_markdown"):
         da_leggere = importlib.import_module("strumenti.pdf_testo")._da_leggere
     try:
         with apri_come_pdf(percorso) as doc:
@@ -265,7 +265,7 @@ correzione = Correzione()
 
 
 class Rotazione:
-    """"Ruota pagine" e "Dividi / estrai pagine" visti dalla pagina: i PDF aperti, per disegnarne le miniature."""
+    """Gli strumenti che mostrano le pagine, visti dalla pagina web: i PDF aperti, per disegnarli."""
 
     def __init__(self):
         self.aperti = {}
@@ -283,6 +283,35 @@ class Rotazione:
         dati = self.aperti[percorso].miniatura(n, lato).tobytes("jpeg", jpg_quality=80)
         pymupdf.TOOLS.store_shrink(100)  # le immagini grandi delle scansioni non devono restare in memoria
         return dati
+
+    def cornice(self, percorso, n):
+        """Per "Ritaglia PDF": quello che resta togliendo i margini bianchi, vuoto se la pagina è vuota."""
+        from strumenti.ritaglia import cornice
+
+        try:
+            return cornice(self.aperti[percorso].doc[n]) or []
+        except Exception:  # pagina rovinata
+            return []
+
+    def anteprima(self, percorso, n, lato, opzioni):
+        """La pagina con la filigrana."""
+        from strumenti.filigrana import anteprima
+
+        try:
+            pix = anteprima(self.aperti[percorso].doc, n, lato, opzioni)
+            return {"errore": None, "dati": pix.tobytes("jpeg", jpg_quality=85)}
+        except Exception as e:
+            return {"errore": testo_errore(e)}
+
+    def firma(self, firma, larga, alta):
+        """La firma da sola, trasparente."""
+        from strumenti.firma import immagine
+
+        try:
+            dati, rapporto = immagine(firma, larga, alta)
+            return {"errore": None, "dati": dati, "rapporto": rapporto}
+        except Exception as e:
+            return {"errore": testo_errore(e)}
 
     def scegli(self, gruppo, testo, totale):
         from strumenti.ruota import scegli_pagine

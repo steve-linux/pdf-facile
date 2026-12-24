@@ -17,19 +17,25 @@ un pulsante **Avvia**.
 | Strumento | A cosa serve |
 |---|---|
 | **Unisci PDF** | Unisce più PDF (e immagini) in uno solo, nell'ordine che scegli |
-| **Correggi testo** | Clicchi una parola nel PDF, la riscrivi e salvi una copia: una data, un nome, un importo |
+| **Dividi / estrai pagine** | Mostra tutte le pagine: si cliccano quelle da tenere, o quelle da cui comincia un altro PDF |
+| **Organizza pagine** | Trascini le pagine nell'ordine che vuoi ed elimini quelle che non servono |
+| **Ruota pagine** | Vedi tutte le pagine e clicchi quelle storte o capovolte: ognuna si gira nel suo verso |
 | **PDF in Word** | Trasforma PDF, scansioni e foto in documenti Word modificabili |
 | **PDF in Excel** | Porta le tabelle in Excel; numeri, percentuali e date diventano valori veri |
 | **Foto e PDF in testo** | Ricava il testo da foto, scansioni e PDF e lo salva in un file `.txt` |
-| **Immagini in PDF** | Mette foto e immagini in un PDF, una per pagina A4 |
-| **Comprimi PDF** | Rende i PDF più leggeri, per esempio da mandare via email |
-| **Dividi / estrai pagine** | Mostra tutte le pagine: si cliccano quelle da tenere, o quelle da cui comincia un altro PDF |
-| **Ruota pagine** | Vedi tutte le pagine e clicchi quelle storte o capovolte: ognuna si gira nel suo verso |
-| **PDF in immagini** | Salva ogni pagina come JPG o PNG |
-| **Rendi PDF ricercabile** | Nelle scansioni si potrà cercare (Ctrl+F) e copiare il testo |
+| **PDF in Markdown** | Ricava titoli, elenchi, tabelle e collegamenti in un file `.md`, per appunti e siti |
+| **Correggi testo** | Clicchi una parola nel PDF, la riscrivi e salvi una copia: una data, un nome, un importo |
+| **Firma PDF** | Disegni la firma, la scrivi o usi una foto, e la metti dove vuoi sulla pagina |
+| **Filigrana** | Mette una scritta o un logo sulle pagine, con l'anteprima mentre scegli |
 | **Numeri di pagina** | Scrive "Pagina 1 di 10" in fondo a ogni pagina |
+| **Immagini in PDF** | Mette foto e immagini in un PDF, una per pagina A4 |
+| **PDF in immagini** | Salva ogni pagina come JPG o PNG |
+| **Comprimi PDF** | Rende i PDF più leggeri, per esempio da mandare via email |
+| **Ritaglia PDF** | Toglie i margini, trascinando un riquadro o trovando da solo quelli bianchi |
+| **Rendi PDF ricercabile** | Nelle scansioni si potrà cercare (Ctrl+F) e copiare il testo |
 | **Metti password** | Crea una copia del PDF che si apre solo con la password |
 | **Togli password** | Crea una copia senza password, se conosci quella giusta |
+| **Ripara PDF** | Recupera quello che si può dai PDF rovinati che non si aprono più |
 
 **In italiano e in inglese:** il programma, la versione web e il sito seguono la lingua del
 computer o del browser; si cambia con il pulsante in alto a destra.
@@ -86,6 +92,11 @@ viene tolto davvero dal PDF, non solo coperto.
 
 ## Limiti da conoscere
 
+- *Firma PDF* mette un segno sulla pagina, come firmare un foglio e scansionarlo: non è una firma digitale
+  certificata.
+- *Ritaglia PDF* nasconde i margini ma non li cancella dal file: per togliere dati riservati non basta.
+- *Ripara PDF* recupera le pagine che ci sono ancora: quelle andate perse non tornano, e il programma dice quali.
+- *PDF in Markdown* riconosce i titoli dalla grandezza del testo: con le pagine molto elaborate ricontrolla.
 - *Correggi testo* serve per piccole correzioni dentro una riga: il testo non va a capo da solo.
   Se è un po' più lungo viene stretto, se è troppo lungo il programma lo dice.
   Per riscrivere interi paragrafi usa *PDF in Word*.
@@ -102,7 +113,7 @@ viene tolto davvero dal PDF, non solo coperto.
 
 ## Versione web
 
-Gli stessi 14 strumenti si usano anche dal browser, su computer e telefono, senza
+Gli stessi 20 strumenti si usano anche dal browser, su computer e telefono, senza
 installare niente: [pdffacile.netlify.app/app](https://pdffacile.netlify.app/app/).
 I file non vengono caricati: il programma gira dentro il browser. La prima volta
 scarica circa 23 MB di componenti, che diventano fino a 60 con Word e OCR; poi il browser li tiene.
@@ -122,6 +133,9 @@ app/
 ├── linux.py          finestre di scelta dei file, voce nel menu e AppImage su Linux
 ├── caratteri.py      caratteri con cui riscrivere il testo dei PDF
 ├── schermata_correggi.py   schermata di "Correggi testo"
+├── schermata_pagine.py     miniature di tutte le pagine: da qui dividi, ruota e organizza
+├── schermata_foglio.py     una pagina alla volta: da qui firma, filigrana e ritaglia
+├── firme/            caratteri per le firme scritte
 └── strumenti/        uno strumento per file
     ├── __init__.py   elenco e ordine degli strumenti
     ├── unisci.py
@@ -189,7 +203,8 @@ Python e Tk vengono da conda-forge, così il file funziona da glibc 2.28 in poi 
 Fedora 29); lo script si ferma se un componente chiede un sistema più recente.
 
 **Versione web:** usa il codice di `app/` così com'è, con Python per il browser
-([Pyodide](https://pyodide.org/)). La pagina è in `site/app/`: `app.js` è l'interfaccia,
+([Pyodide](https://pyodide.org/)). La pagina è in `site/app/`: `app.js` è l'interfaccia
+(`schermate.js` quelle di organizza, firma, filigrana e ritaglia),
 `motore.js` il worker che fa il lavoro, `web/ponte.py` li collega agli strumenti.
 
 ```bash
@@ -222,6 +237,7 @@ se è stato installato con l'installatore `.exe`).
 - [Pyodide](https://pyodide.org/): Python nel browser, per la versione web (MPL-2.0)
 - [tesseract.js-core](https://github.com/naptha/tesseract.js-core): Tesseract per il browser (Apache-2.0)
 - Caratteri Liberation, Carlito, Caladea e DejaVu, per la versione web (licenze in `web/caratteri.zip`)
+- Caratteri Dancing Script, Great Vibes, Sacramento e Caveat, per le firme (OFL-1.1, vedi `app/firme/LICENZA.txt`)
 - [Tesseract](https://github.com/tesseract-ocr/tesseract): dati di lingua per l'OCR (Apache-2.0)
 
 ## Licenza

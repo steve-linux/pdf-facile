@@ -200,3 +200,33 @@ def dimensione_leggibile(byte: int) -> str:
                 return t(f"{byte:.0f} byte", quante(byte, "byte"))
             return f"{byte:.1f} {unita}".replace(".", t(",", "."))
         byte /= 1024
+
+
+def metti_sopra(pagina, area, segno, sotto=False):
+    """Mette la prima pagina del PDF 'segno' nel rettangolo area della pagina, come la si vede.
+
+    La pagina si raddrizza un momento: se è ruotata, PyMuPDF sbaglia posto quando il foglio
+    non comincia dal punto zero (succede con i PDF ritagliati da altri programmi).
+    """
+    giro = pagina.rotation
+    area = pymupdf.Rect(area) * pagina.derotation_matrix
+    pagina.set_rotation(0)
+    try:
+        pagina.show_pdf_page(area, segno, 0, rotate=giro, overlay=not sotto)
+    finally:
+        pagina.set_rotation(giro)
+
+
+def immagine_trasparente(file: Path, massimo=1600):
+    """L'immagine raddrizzata, con la sua trasparenza: per i loghi e le firme."""
+    try:
+        with Image.open(file) as im:
+            im = ImageOps.exif_transpose(im)
+            if im.mode.startswith("I;16"):
+                im = im.convert("I").point(lambda v: v / 257).convert("L")
+            im = im.convert("RGBA")
+    except Exception:
+        raise ValueError(t(f"non riesco a leggere l'immagine {Path(file).name}",
+                           f"I can't read the image {Path(file).name}"))
+    im.thumbnail((massimo, massimo))
+    return im

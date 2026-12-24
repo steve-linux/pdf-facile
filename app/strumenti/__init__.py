@@ -19,6 +19,7 @@ class Opzione:
     predefinito: str = ""
     aiuto: str = ""
     segreto: bool = False        # password: a schermo si vedono solo pallini
+    immagine: bool = False       # si sceglie un'immagine: il valore è il suo percorso
 
     def __post_init__(self):
         if self.scelte:  # la scelta predefinita è una di quelle dell'elenco, con la sua traduzione
@@ -43,21 +44,12 @@ class Strumento:
     schermata: Callable = None   # per chi non usa elenco + Avvia: schermata(app, padre, file)
 
 
-ORDINE = [
-    "unisci",
-    "correggi_testo",
-    "pdf_word",
-    "pdf_excel",
-    "pdf_testo",
-    "immagini_pdf",
-    "comprimi",
-    "dividi",
-    "ruota",
-    "pdf_immagini",
-    "ricercabile",
-    "numeri_pagina",
-    "proteggi",
-    "sblocca",
+ORDINE = [  # nella finestra stanno a quattro a quattro: ogni riga è un gruppo
+    "unisci", "dividi", "organizza", "ruota",
+    "pdf_word", "pdf_excel", "pdf_testo", "pdf_markdown",
+    "correggi_testo", "firma", "filigrana", "numeri_pagina",
+    "immagini_pdf", "pdf_immagini", "comprimi", "ritaglia",
+    "ricercabile", "proteggi", "sblocca", "ripara",
 ]
 
 

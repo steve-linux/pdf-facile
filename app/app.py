@@ -117,8 +117,8 @@ class App:
         self.trascinato = None
 
         root.title("PDF Facile")
-        root.geometry("900x640")
-        root.minsize(860, 600)
+        root.geometry("1000x680")
+        root.minsize(940, 600)
         root.configure(bg=SFONDO)
         stile = ttk.Style(root)
         for tema in ("vista", "clam"):  # Windows, Linux
@@ -183,7 +183,7 @@ class App:
 
         griglia = tk.Frame(c, bg=SFONDO)
         griglia.pack(fill="both", expand=True, padx=18, pady=(0, 12))
-        colonne = 3
+        colonne = 4
         for i in range(colonne):
             griglia.columnconfigure(i, weight=1, uniform="col")
         for i, s in enumerate(self.strumenti):
@@ -231,11 +231,11 @@ class App:
 
     def riquadro(self, padre, s):
         f = tk.Frame(padre, bg=RIQUADRO, highlightbackground="#d5dbe3", highlightthickness=1, cursor="hand2")
-        nome = tk.Label(f, text=mostra(s.nome), font=(FONT, 12, "bold"), bg=RIQUADRO, fg=BLU_SCURO, anchor="w")
+        nome = tk.Label(f, text=mostra(s.nome), font=(FONT, 11, "bold"), bg=RIQUADRO, fg=BLU_SCURO, anchor="w")
         desc = tk.Label(f, text=mostra(s.descrizione), font=(FONT, 9), bg=RIQUADRO, fg=GRIGIO,
-                        anchor="w", justify="left", wraplength=225)
-        nome.pack(fill="x", padx=14, pady=(7, 1))
-        desc.pack(fill="x", padx=14, pady=(0, 7))
+                        anchor="w", justify="left", wraplength=186)
+        nome.pack(fill="x", padx=10, pady=(7, 1))
+        desc.pack(fill="x", padx=10, pady=(0, 7))
         parti = (f, nome, desc)
 
         def colore(c):

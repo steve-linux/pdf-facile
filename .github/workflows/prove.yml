@@ -18,6 +18,6 @@ jobs:
         run: |
           mkdir -p app/tessdata
           for l in ita eng; do
-            curl -fsSL -o app/tessdata/$l.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/$l.traineddata
+            curl -fsSL --retry 6 -o app/tessdata/$l.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/$l.traineddata
           done
       - run: python -m pytest tests -v -rs

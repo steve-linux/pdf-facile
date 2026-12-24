@@ -118,7 +118,7 @@ class App:
 
         root.title("PDF Facile")
         root.geometry("1000x700")
-        root.minsize(940, 640)
+        root.minsize(940, 665)  # 7 righe di strumenti, con i caratteri di Windows
         root.configure(bg=SFONDO)
         stile = ttk.Style(root)
         for tema in ("vista", "clam"):  # Windows, Linux

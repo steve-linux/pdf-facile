@@ -11,7 +11,8 @@ function organizza(g) {
   let sposta = false;       // premuto Sposta: il prossimo tocco dice dove
   let trascina = null;      // {p, x, y, via, posto} mentre si trascina con il mouse
   let ignoraClic = false;
-  let comandiPagine = [], inFondo;
+  let cerca = false;        // sta cercando le pagine bianche
+  let comandiPagine = [], inFondo, bianche;
 
   function comandi() {
     scelte = [];
@@ -26,7 +27,8 @@ function organizza(g) {
       const d = scelte.at(-1).documento;
       posa(d, d.ordine.length);
     });
-    return [el("div.fila.scelte.sposta", {}, ...comandiPagine, inFondo)];
+    bianche = pulsante(t("Togli le bianche", "Remove blank pages"), togliBianche);
+    return [el("div.fila.scelte.sposta", {}, ...comandiPagine, inFondo, bianche)];
   }
 
   /* ---- spostare ed eliminare */
@@ -60,6 +62,45 @@ function organizza(g) {
     scelte = [];
     sposta = false;
     cambiato(true);
+  }
+
+  /* Cerca le pagine bianche e le toglie. Con Annulla tornano. */
+  async function togliBianche() {
+    if (g.occupato() || cerca) return;
+    cerca = true;
+    bianche.disabled = true;
+    const pagine = g.documenti().flatMap((d) => d.ordine), trovate = new Set();
+    try {
+      for (const [i, p] of pagine.entries()) {
+        if (g.chiuso() || g.occupato() || !g.tutte().includes(p)) return;
+        if (i % 5 === 0) g.guida(t(`Cerco le pagine bianche: ${i + 1} di ${pagine.length}...`, `Looking for blank pages: ${i + 1} of ${pagine.length}...`));
+        if (await motore.chiedi("bianca", { percorso: p.documento.percorso, n: p.n })) trovate.add(p);
+      }
+    } catch (e) {
+      if (!(e instanceof Fermato)) g.guida(spiega(e), true);
+      return;
+    } finally {
+      cerca = false;
+      bianche.disabled = false;
+    }
+    if (g.chiuso() || g.occupato() || !g.tutte().includes(pagine[0])) return;
+    const dette = [], documenti = g.documenti();
+    let tolte = 0;
+    for (const d of documenti) {
+      const sue = d.ordine.filter((p) => trovate.has(p));
+      if (!sue.length || sue.length === d.ordine.length) continue;
+      const quali = sue.map((p) => d.ordine.indexOf(p) + 1).join(", ");
+      dette.push(documenti.length === 1 ? quali : `${d.nome}: ${quali}`);
+      tolte += sue.length;
+      fatto(d, d.ordine.filter((p) => !trovate.has(p)));
+    }
+    scelte = scelte.filter((p) => p.documento.ordine.includes(p));
+    sposta = false;
+    cambiato(true);
+    g.guida(tolte ? t(`${tolte === 1 ? "Tolta 1 pagina bianca" : `Tolte ${tolte} pagine bianche`} (${dette.join("; ")}). Se ne serve qualcuna, premi Annulla.`,
+      `Removed ${quanti(tolte, "", "", "blank page")} (${dette.join("; ")}). If you need any of them, press Undo.`)
+      : trovate.size ? t("Le pagine sono tutte bianche: non ne ho tolta nessuna.", "Every page is blank: I didn't remove any.")
+        : t("Non ho trovato pagine bianche.", "I found no blank pages."));
   }
 
   function posa(d, posto, pagine = scelte) {

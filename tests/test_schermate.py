@@ -73,6 +73,35 @@ def test_organizza_trascina_elimina_annulla(finestra, crea_pdf):  # noqa: F811
     assert leggi(salva(finestra, s)) == ["6", "2", "3", "1", "4", "5"]
 
 
+def test_organizza_toglie_le_bianche(finestra, crea_pdf, tmp_path):  # noqa: F811
+    with pymupdf.open(crea_pdf(pagine=4)) as d:
+        d.new_page(1)
+        d.new_page()
+        d.save(tmp_path / "bianche.pdf")
+    s = apri_con(finestra, "Organizza pagine", tmp_path / "bianche.pdf")
+    s.togli_bianche()
+    assert [r.n for r in s.riquadri] == [0, 2, 3, 4] and "(2, 6)" in s.guida.cget("text") and s.da_salvare
+    s.togli_bianche()
+    assert "Non ho trovato" in s.guida.cget("text") and len(s.riquadri) == 4
+    s.annulla()
+    assert len(s.riquadri) == 6 and not s.da_salvare
+    finestra.root.after(1, finestra.ferma)
+    s.togli_bianche()
+    assert len(s.riquadri) == 6 and finestra.stato == "pronto"
+    s.togli_bianche()
+    salva(finestra, s)
+    assert len(leggi(finestra.creati[0])) == 4
+
+
+def test_organizza_non_toglie_tutto(finestra, tmp_path):  # noqa: F811
+    with pymupdf.open() as d:
+        d.new_page()
+        d.save(tmp_path / "vuoto.pdf")
+    s = apri_con(finestra, "Organizza pagine", tmp_path / "vuoto.pdf")
+    s.togli_bianche()
+    assert len(s.riquadri) == 1 and "tutte bianche" in s.guida.cget("text")
+
+
 def test_organizza_lascia_almeno_una_pagina(finestra, crea_pdf):  # noqa: F811
     s = apri_con(finestra, "Organizza pagine", crea_pdf(pagine=2))
     for r in s.riquadri:

@@ -166,12 +166,12 @@ class App:
         self.svuota()
         c = self.contenitore
         tk.Label(c, text="PDF Facile", font=(FONT, 20, "bold"), bg=SFONDO, fg="#1a202c").pack(
-            anchor="w", padx=24, pady=(20, 0))
+            anchor="w", padx=24, pady=(14, 0))
         tk.Label(c, text=t("Scegli cosa vuoi fare. Tutto resta sul tuo computer, niente viene caricato su internet.",
                            "Choose what to do. Everything stays on your computer, nothing is uploaded."),
-                 font=(FONT, 10), bg=SFONDO, fg=GRIGIO).pack(anchor="w", padx=24, pady=(2, 10))
+                 font=(FONT, 10), bg=SFONDO, fg=GRIGIO).pack(anchor="w", padx=24, pady=(2, 8))
         alto = tk.Frame(c, bg=SFONDO)
-        alto.place(relx=1, x=-24, y=26, anchor="ne")
+        alto.place(relx=1, x=-24, y=20, anchor="ne")
         ttk.Button(alto, text=lingua.LINGUE[lingua.altra()], command=self.cambia_lingua).pack(side="right")
         self.mostra_menu(alto)
         if self.iniziali:
@@ -179,15 +179,15 @@ class App:
             tk.Label(c, text=t(f"Hai aperto {n} {'file' if n == 1 else 'file/cartelle'}: clicca lo strumento da usare.",
                                f"You opened {n} {'file' if n == 1 else 'files/folders'}: click the tool to use."),
                      font=(FONT, 10, "bold"), bg="#fff8db", fg="#744210", padx=10, pady=6).pack(
-                fill="x", padx=24, pady=(0, 10))
+                fill="x", padx=24, pady=(0, 8))
 
         griglia = tk.Frame(c, bg=SFONDO)
-        griglia.pack(fill="both", expand=True, padx=18, pady=(0, 12))
+        griglia.pack(fill="both", expand=True, padx=18, pady=(0, 10))
         colonne = 4
         for i in range(colonne):
             griglia.columnconfigure(i, weight=1, uniform="col")
         for i, s in enumerate(self.strumenti):
-            self.riquadro(griglia, s).grid(row=i // colonne, column=i % colonne, sticky="nsew", padx=6, pady=3)
+            self.riquadro(griglia, s).grid(row=i // colonne, column=i % colonne, sticky="nsew", padx=6, pady=2)
 
     def cambia_lingua(self):
         lingua.imposta(lingua.altra(), ricorda=True)
@@ -234,8 +234,8 @@ class App:
         nome = tk.Label(f, text=mostra(s.nome), font=(FONT, 11, "bold"), bg=RIQUADRO, fg=BLU_SCURO, anchor="w")
         desc = tk.Label(f, text=mostra(s.descrizione), font=(FONT, 9), bg=RIQUADRO, fg=GRIGIO,
                         anchor="w", justify="left", wraplength=186)
-        nome.pack(fill="x", padx=(10, 2), pady=(5, 0))
-        desc.pack(fill="x", padx=10, pady=(0, 5))
+        nome.pack(fill="x", padx=(10, 0), pady=(3, 0))
+        desc.pack(fill="x", padx=10, pady=(0, 3))
         parti = (f, nome, desc)
 
         def colore(c):

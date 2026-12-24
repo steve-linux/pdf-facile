@@ -1,10 +1,11 @@
 """La schermata di "Organizza pagine": si trascinano le pagine dove si vuole e si eliminano quelle che non servono."""
 from tkinter import ttk
 
+from comune import Annullato, scrivi_pagine
 from lingua import Doppia, quante, t
-from schermata_pagine import SCRITTA, SPAZIO, SchermataPagine
+from schermata_pagine import SCRITTA, SPAZIO, CtxSchermata, SchermataPagine
 from stile import BLU
-from strumenti.organizza import esegui
+from strumenti.organizza import bianca, esegui
 
 POSTO = "#c05621"
 
@@ -38,6 +39,8 @@ class SchermataOrganizza(SchermataPagine):
             ttk.Button(barra, text=t("Deseleziona", "Deselect"), command=self.deseleziona)]
         for b in self.pulsanti:
             b.pack(side="left", padx=(0, 4))
+        # sempre acceso: non serve scegliere le pagine
+        ttk.Button(barra, text=t("Togli le bianche", "Remove blank pages"), command=self.togli_bianche).pack(side="left", padx=(12, 0))
 
     def costruisci(self):
         super().costruisci()
@@ -144,6 +147,51 @@ class SchermataOrganizza(SchermataPagine):
             self.fatto(d, [r for r in self.ordine(d) if r not in self.scelti])
         self.scelti, self.sposta = [], False
         self.cambiato()
+
+    def togli_bianche(self):
+        """Cerca le pagine bianche e le toglie. Con Annulla tornano."""
+        app = self.app
+        if app.occupato():
+            return
+        app.stop.clear()
+        app.mostra_lavoro()
+        ctx = CtxSchermata(app, 0, 1)
+        trovate = {}
+        try:
+            for i, r in enumerate(self.riquadri):
+                ctx.controlla()
+                if bianca(r.documento.doc[r.n]):
+                    trovate.setdefault(r.documento, []).append(r)
+                ctx.avanzamento(i + 1, len(self.riquadri))
+        except Annullato:
+            if app.schermata is None:  # intanto la finestra è stata chiusa
+                return
+            trovate = None
+        app.stato = "pronto"
+        if not trovate:
+            self.mostra_salva()
+            if trovate is not None:
+                self.mostra_guida(t("Non ho trovato pagine bianche.", "I found no blank pages."))
+            return
+        tutte = [d for d, sue in trovate.items() if len(sue) == len(self.ordine(d))]
+        dette, tolte = [], 0
+        for d, sue in trovate.items():
+            if d not in tutte:
+                quali = scrivi_pagine(sorted(self.posto(r) for r in sue))
+                dette.append(quali if len(self.documenti) == 1 else f"{d.file.name}: {quali}")
+                tolte += len(sue)
+        for d, sue in trovate.items():
+            if d not in tutte:
+                self.fatto(d, [r for r in self.ordine(d) if r not in sue])
+        self.scelti = [r for r in self.scelti if r in self.riquadri]
+        self.sposta = False
+        self.cambiato()
+        if tolte:
+            self.mostra_guida(t(f"{'Tolta 1 pagina bianca' if tolte == 1 else f'Tolte {tolte} pagine bianche'} ({'; '.join(dette)}). "
+                                "Se ne serve qualcuna, premi Annulla.",
+                                f"Removed {quante(tolte, 'blank page')} ({'; '.join(dette)}). If you need any of them, press Undo."))
+        else:
+            self.mostra_guida(t("Le pagine sono tutte bianche: non ne ho tolta nessuna.", "Every page is blank: I didn't remove any."))
 
     def scegli_posto(self):
         if self.scelti and not self.app.occupato():

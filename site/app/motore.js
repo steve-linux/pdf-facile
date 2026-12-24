@@ -212,6 +212,7 @@ const azioni = {
   },
   miniatura: ({ percorso, n, lato }) => new Blob([rotazione("miniatura", percorso, n, lato)], { type: "image/jpeg" }),
   cornicePagina: ({ percorso, n }) => rotazione("cornice", percorso, n),
+  bianca: ({ percorso, n }) => rotazione("bianca", percorso, n),
   async anteprima({ percorso, n, lato, opzioni }) {
     const esito = rotazione("anteprima", percorso, n, lato, py.toPy(opzioni));
     return esito.errore ? esito : new Blob([esito.dati], { type: "image/jpeg" });

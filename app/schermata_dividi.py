@@ -1,15 +1,17 @@
-"""La schermata di "Dividi / estrai pagine": si cliccano le pagine da tenere, o quelle da cui comincia un altro PDF."""
+"""La schermata di "Dividi / estrai pagine": si cliccano le pagine da tenere, o quelle da cui comincia un altro PDF,
+oppure si dice quanto può pesare ogni PDF."""
 import tkinter as tk
 from tkinter import ttk
 
-from comune import leggi_pagine, scrivi_pagine
+from comune import dimensione_leggibile, leggi_pagine, scrivi_pagine
 from lingua import Doppia, mostra, quante, t
 from schermata_pagine import SCRITTA, SPAZIO, SchermataPagine
 from stile import BLU, BLU_SCURO, FONT, GRIGIO, RIQUADRO_SOPRA, SFONDO
-from strumenti.dividi import esegui
+from strumenti.dividi import esegui, leggi_peso
 
 ESTRAI = Doppia("Estrai pagine", "Extract pages")
 DIVIDI = Doppia("Dividi in più PDF", "Split the PDF")
+PESO = Doppia("Per peso", "By size")
 FASCE = ["#c3d9f3", "#f5dcbc"]  # lo sfondo dice quali pagine finiscono nello stesso PDF
 TAGLIO = "#c05621"
 
@@ -27,10 +29,12 @@ class SchermataDividi(SchermataPagine):
     def comandi(self, barra):
         self.modo = ESTRAI
         self.ultima = None      # l'ultima pagina cliccata, per Maiusc + clic
-        self.errore = ""
+        self.errore = self.errore_peso = ""
         self.scrivo = False     # il campo lo sta cambiando il programma, non l'utente
         self.pulsanti_modo = {}
-        for modo in (ESTRAI, DIVIDI):
+        self.peso = tk.StringVar(master=self.root, value="10")
+        self.peso.trace_add("write", lambda *_: self.mostra_salva())
+        for modo in (ESTRAI, DIVIDI, PESO):
             b = tk.Button(barra, text=mostra(modo), font=(FONT, 10, "bold"), relief="flat", borderwidth=0, padx=10, pady=5,
                           highlightthickness=1, cursor="hand2", command=lambda m=modo: self.cambia_modo(m))
             b.pack(side="left")
@@ -55,6 +59,12 @@ class SchermataDividi(SchermataPagine):
             self.campo = ttk.Entry(self.zona, textvariable=self.quali, width=14)
             self.campo.pack(side="left", padx=(6, 8))
             voci = [(t("Tutte", "All"), self.tutte), (t("Nessuna", "None"), self.nessuna)]
+        elif self.modo == PESO:
+            tk.Label(self.zona, text=t("Al massimo", "At most"), font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(side="left")
+            self.campo = ttk.Entry(self.zona, textvariable=self.peso, width=6, justify="right")
+            self.campo.pack(side="left", padx=6)
+            tk.Label(self.zona, text=t("MB per ogni PDF", "MB for each PDF"), font=(FONT, 9), bg=SFONDO, fg=GRIGIO).pack(side="left")
+            voci = []
         else:
             voci = [(t("Un PDF per pagina", "One PDF per page"), self.taglia_tutto),
                     (t("Togli i tagli", "Remove the cuts"), self.togli_tagli)]
@@ -137,6 +147,8 @@ class SchermataDividi(SchermataPagine):
 
     def premi(self, r, evento):
         d = r.documento
+        if self.modo == PESO:  # dove tagliare lo decide il peso
+            return
         if self.modo == DIVIDI:
             if r.n:  # la prima comincia sempre un PDF
                 d.tagli ^= {r.n}
@@ -156,6 +168,8 @@ class SchermataDividi(SchermataPagine):
         if self.modo == ESTRAI:
             scelta = r.n in r.documento.scelte
             return str(r.n + 1), scelta, scelta
+        if self.modo == PESO:
+            return str(r.n + 1), False, False
         if r.documento.tagli and (r.n == 0 or r.n in r.documento.tagli):
             return f"PDF {self.parte(r) + 1}  ·  {r.n + 1}", True, False
         return str(r.n + 1), False, False
@@ -169,6 +183,8 @@ class SchermataDividi(SchermataPagine):
                 tela.create_oval(x - g, y - g, x + g, y + g, fill=BLU, outline="#ffffff", width=2, tags=nome)
                 tela.create_line(x - g * .45, y, x - g * .1, y + g * .4, x + g * .5, y - g * .4, fill="#ffffff",
                                  width=max(g // 4, 2), tags=nome)
+            return
+        if self.modo == PESO:
             return
         su, giu, meta = r.y - SPAZIO // 2 + 2, r.y + lato + SCRITTA, SPAZIO / 2
         if r.documento.tagli:
@@ -191,6 +207,22 @@ class SchermataDividi(SchermataPagine):
                     else t(f"{totale} {'pagina' if totale == 1 else 'pagine'}, nessun taglio",
                            f"{quante(totale, 'page')}, no cuts"),
                     t(f"Crea {pdf} PDF", f"Create {pdf} PDFs") if pdf else t("Dividi", "Split"), bool(pdf))
+        if self.modo == PESO:
+            pesi = [d.file.stat().st_size for d in self.documenti if d.file.exists()]
+            riassunto = t(f"{totale} {'pagina' if totale == 1 else 'pagine'}, {dimensione_leggibile(sum(pesi))}",
+                          f"{quante(totale, 'page')}, {dimensione_leggibile(sum(pesi))}")
+            try:
+                massimo = leggi_peso(self.peso.get())
+            except ValueError as e:
+                self.errore_peso = str(e)[0].upper() + str(e)[1:] + "."
+                return self.errore_peso, riassunto, t("Dividi", "Split"), False
+            self.errore_peso = ""
+            serve = any(p > massimo for p in pesi)
+            guida = t("Ogni nuovo PDF avrà più pagine possibile senza superare il peso scelto: comodo per gli allegati delle email.",
+                      "Each new PDF will have as many pages as possible without going over the size: handy for email attachments.") if serve \
+                else t("Pesa già meno del limite: non serve dividerlo." if len(pesi) == 1 else "Pesano già meno del limite: non serve dividerli.",
+                       "It's already under the limit: no need to split it." if len(pesi) == 1 else "They're already under the limit: no need to split them.")
+            return guida, riassunto, t("Dividi", "Split"), serve
         scelte = sum(len(d.scelte) for d in self.documenti)
         nuovi = sum(1 for d in self.documenti if d.scelte)
         return (t("Clicca le pagine da tenere. Per toglierne solo qualcuna, premi Tutte e clicca quelle che non vuoi.",
@@ -204,9 +236,15 @@ class SchermataDividi(SchermataPagine):
         super().mostra_salva()
         if self.modo == ESTRAI and self.errore and not self.app.occupato():
             self.mostra_guida(self.errore, "#9b2c2c")
+        elif self.modo == PESO and self.errore_peso and not self.app.occupato():
+            self.mostra_guida(self.errore_peso, "#9b2c2c")
 
     def da_fare(self, d):
+        if self.modo == PESO:
+            return d.file.stat().st_size > leggi_peso(self.peso.get())
         return bool(d.tagli if self.modo == DIVIDI else d.scelte)
 
     def esegui(self, d, ctx):
+        if self.modo == PESO:
+            return esegui([d.file], {"peso": self.peso.get()}, ctx)
         return esegui([d.file], {"tagli": sorted(d.tagli)} if self.modo == DIVIDI else {"pagine": list(d.scelte)}, ctx)

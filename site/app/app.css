@@ -139,6 +139,7 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
 /* "Ruota pagine" e "Dividi / estrai pagine" */
 .gira select{width:auto}
 .gira .quali{width:130px}
+.gira .mb{width:80px;text-align:right}
 .gira .zoom{margin-left:auto}
 .pagine h2{margin:18px 0 10px;overflow-wrap:anywhere}
 .miniature{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--lato-pagina)),1fr));gap:10px;padding:10px;background:#dde3ea;border-radius:8px}

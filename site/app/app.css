@@ -216,6 +216,37 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
 .logo .secondario{flex:1}
 .logo .secondario span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* "Oscura", "Aggiungi testo e foto" e "Compila moduli" */
+.segni.mobili{cursor:crosshair;outline-offset:3px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.oggetto{position:absolute;cursor:move}
+.oggetto::before{content:"";position:absolute;inset:-3px}
+.oggetto>img,.oggetto>div{display:block;width:100%;height:100%;pointer-events:none}
+.oggetto.scelta{outline:2px dashed var(--blu);outline-offset:2px;touch-action:none;z-index:1}  /* col dito si sposta solo quello scelto */
+.oggetto.scelta::after{content:none}
+.oggetto.scelta::before{inset:-10px}
+.oggetto .angolo{right:-30px;bottom:-30px}  /* fuori: una spunta è più piccola del dito */
+.oggetto.vuoto{border-left:2px solid var(--blu)}
+.nero{background:rgb(0 0 0/.6);outline:2px solid #000;outline-offset:-1px}  /* si deve capire che cosa si copre */
+.evidenziato{mix-blend-mode:multiply}
+.campo-pdf{position:absolute;min-height:0;padding:0;border:1px solid #7fa8d6;border-radius:2px;background:rgb(43 108 176/.08);cursor:text;-webkit-tap-highlight-color:transparent}
+.campo-pdf.casella{cursor:pointer}
+.campo-pdf::after{content:"";position:absolute;inset:-4px}
+.campo-pdf:hover:not(:disabled){background:rgb(43 108 176/.16)}
+.campo-pdf.scelta{border:2px solid #dd6b20;background:none}
+.campo-pdf.scelta::after{all:unset}
+.cerca input{flex:1 1 200px;width:200px}
+.scrivere{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px}
+.scrivere:empty{display:none}
+.scrivere label{flex:0 1 auto;max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.scrivere input,.scrivere select,.scrivere textarea{flex:1 1 220px;width:auto}
+.scrivere .fianco{flex:none}
+.scrivere .stretto{display:none}
+textarea{font:inherit;color:inherit;padding:8px 12px;border:1px solid #9aa5b4;border-radius:8px;background:#fff;resize:vertical;line-height:1.3}
+.tinte{gap:0}
+.tinta{display:grid;place-items:center;width:44px;padding:0;border-color:transparent;background:none}
+.tinta::after{content:"";width:26px;height:26px;border-radius:50%;background:var(--tinta);box-shadow:0 0 0 1px #9aa5b4}
+.tinta[aria-pressed=true]::after{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blu)}
+
 .prepara-firma{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;border:0;border-radius:10px;background:var(--sfondo);color:inherit}
 .prepara-firma::backdrop{background:rgb(26 32 44/.55)}
 .prepara-firma .dentro{display:grid;gap:10px;margin:14px 0 10px}
@@ -243,6 +274,16 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
   .sito{font-size:15px}
   .accanto>.pagina{position:sticky;top:0;z-index:1}
   .pagina:has(.taglia){padding-inline:28px;max-height:none}  /* più vicino al bordo dello schermo il telefono torna indietro */
+  .pagina:has(.mobili){padding-inline:12px}  /* anche qui, per non trascinare dal bordo dello schermo */
+  .gira>.fila.cerca:not(.zoom),.gira>.fila.cose:not(.zoom){order:1;flex-wrap:nowrap}
+  .gira>.fila.cerca:not(.zoom)>button{flex:none;padding-inline:12px}
+  .gira>.modi{order:1;flex:1 0 100%}
+  .scrivere label{flex:1 0 100%;max-width:none;font-size:15px}
+  .scrivere input,.scrivere select,.scrivere textarea{flex:1 0 100%}
+  .scrivere .fianco{flex:1 0 100%;gap:4px 8px}
+  .scrivere .stretto{margin-left:auto}
+  .scrivere .stretto{display:block;min-height:44px;padding:8px 18px}
+  .fondo:has(.scrivere :is(input,select,textarea))>:not(.scrivere){display:none}  /* mentre si scrive serve spazio per la pagina */
   .prepara-firma{padding:12px}
   .prepara-firma .fine{bottom:-12px;margin:6px -12px -12px;padding:8px 12px 12px}
   .gira>.fila.giro:not(.zoom){order:0;flex:1 1 200px}
@@ -259,4 +300,9 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
   .prepara-firma canvas{width:auto;max-width:100%;height:max(120px,calc(100dvh - 210px));margin-inline:auto}
   .sotto-tela small{display:none}
   .prepara-firma .errore{min-height:0;margin:0}
+}
+@media(max-width:360px){
+  .tinta{width:36px}
+  .scrivere .fianco{gap:4px}
+  .gira>.fila.cerca:not(.zoom){flex-wrap:wrap}
 }

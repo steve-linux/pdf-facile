@@ -277,7 +277,9 @@ class Rotazione:
             self.aperti[percorso] = Pagine(Path(percorso))
         except Exception as e:
             return {"errore": testo_errore(e)}
-        return {"errore": None, "percorso": percorso, "misure": [list(m) for m in self.aperti[percorso].misure]}
+        pagine = self.aperti[percorso]
+        return {"errore": None, "percorso": percorso, "misure": [list(m) for m in pagine.misure],
+                "firmato": pagine.doc.get_sigflags() == 3}
 
     def miniatura(self, percorso, n, lato):
         dati = self.aperti[percorso].miniatura(n, lato).tobytes("jpeg", jpg_quality=80)
@@ -310,6 +312,55 @@ class Rotazione:
         try:
             dati, rapporto = immagine(firma, larga, alta)
             return {"errore": None, "dati": dati, "rapporto": rapporto}
+        except Exception as e:
+            return {"errore": testo_errore(e)}
+
+    def parole(self, percorso, n):
+        """Per "Oscura" e "Aggiungi": dove sono le parole della pagina."""
+        from strumenti.oscura import parole
+
+        try:
+            return parole(self.aperti[percorso].doc[n])
+        except Exception:  # pagina rovinata
+            return []
+
+    def cerca(self, percorso, testo):
+        """Per "Oscura": dove si trova il testo, in tutte le pagine."""
+        from strumenti.oscura import cerca
+
+        trovate = []
+        for n in range(len(self.aperti[percorso].doc)):
+            try:
+                trovate += [{"pagina": n, "area": a} for a in cerca(self.aperti[percorso].doc[n], testo)]
+            except Exception:  # pagina rovinata
+                continue
+        return trovate
+
+    def segno(self, segno, scala):
+        """Per "Aggiungi": il segno da solo, trasparente, e quanto è grande in punti."""
+        from strumenti.aggiungi import immagine
+
+        try:
+            dati, larga, alta = immagine(segno, scala)
+            return {"errore": None, "dati": dati, "larga": larga, "alta": alta}
+        except Exception as e:
+            return {"errore": testo_errore(e)}
+
+    def campi(self, percorso):
+        """Per "Compila moduli": i campi e quello che c'è già scritto."""
+        from strumenti import moduli
+
+        doc = self.aperti[percorso].doc
+        campi, valori = moduli.campi(doc)
+        return {"campi": campi, "valori": valori, "speciale": moduli.speciale(doc), "calcola": moduli.calcola(doc)}
+
+    def riempi(self, percorso, valori, pagine):
+        """Scrive nella copia aperta, per vedere come viene."""
+        from strumenti.moduli import riempi
+
+        try:
+            riempi(self.aperti[percorso].doc, valori, pagine)
+            return {"errore": None}
         except Exception as e:
             return {"errore": testo_errore(e)}
 

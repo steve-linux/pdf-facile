@@ -25,6 +25,8 @@ un pulsante **Avvia**.
 | **Foto e PDF in testo** | Ricava il testo da foto, scansioni e PDF e lo salva in un file `.txt` |
 | **PDF in Markdown** | Ricava titoli, elenchi, tabelle e collegamenti in un file `.md`, per appunti e siti |
 | **Correggi testo** | Clicchi una parola nel PDF, la riscrivi e salvi una copia: una data, un nome, un importo |
+| **Compila moduli** | Clicchi i campi di un modulo PDF e li riempi; il risultato si può riaprire e correggere |
+| **Aggiungi testo e foto** | Scrivi sulla pagina, evidenzi, metti spunte e immagini: va bene anche per i moduli senza campi |
 | **Firma PDF** | Disegni la firma, la scrivi o usi una foto, e la metti dove vuoi sulla pagina |
 | **Filigrana** | Mette una scritta o un logo sulle pagine, con l'anteprima mentre scegli |
 | **Numeri di pagina** | Scrive "Pagina 1 di 10" in fondo a ogni pagina |
@@ -33,6 +35,7 @@ un pulsante **Avvia**.
 | **Comprimi PDF** | Rende i PDF più leggeri, per esempio da mandare via email |
 | **Ritaglia PDF** | Toglie i margini, trascinando un riquadro o trovando da solo quelli bianchi |
 | **Rendi PDF ricercabile** | Nelle scansioni si potrà cercare (Ctrl+F) e copiare il testo |
+| **Oscura dati riservati** | Copri nomi, numeri e firme: nella copia vengono cancellati davvero, non solo coperti |
 | **Metti password** | Crea una copia del PDF che si apre solo con la password |
 | **Togli password** | Crea una copia senza password, se conosci quella giusta |
 | **Ripara PDF** | Recupera quello che si può dai PDF rovinati che non si aprono più |
@@ -94,7 +97,13 @@ viene tolto davvero dal PDF, non solo coperto.
 
 - *Firma PDF* mette un segno sulla pagina, come firmare un foglio e scansionarlo: non è una firma digitale
   certificata.
-- *Ritaglia PDF* nasconde i margini ma non li cancella dal file: per togliere dati riservati non basta.
+- *Ritaglia PDF* nasconde i margini ma non li cancella dal file: per togliere dati riservati usa *Oscura dati riservati*.
+- *Oscura dati riservati* toglie dal file quello che copri: lettere, parti di immagini, testo nascosto delle scansioni,
+  e in più allegati, commenti nascosti e proprietà del documento. I moduli non si possono più riempire. Se in una
+  pagina resta qualcosa sotto un riquadro, la pagina diventa un'immagine e il programma lo dice. Cerca il testo ma non
+  nelle scansioni senza testo: prima di mandare la copia ricontrollala, perché lo stesso dato può essere scritto altrove.
+- *Compila moduli* non fa i calcoli che alcuni moduli farebbero da soli, e non apre quelli di tipo XFA, che funzionano
+  solo con Adobe Reader. Se il PDF non ha campi si passa ad *Aggiungi testo e foto*.
 - *Ripara PDF* recupera le pagine che ci sono ancora: quelle andate perse non tornano, e il programma dice quali.
 - *PDF in Markdown* riconosce i titoli dalla grandezza del testo: con le pagine molto elaborate ricontrolla.
 - *Correggi testo* serve per piccole correzioni dentro una riga: il testo non va a capo da solo.
@@ -113,7 +122,7 @@ viene tolto davvero dal PDF, non solo coperto.
 
 ## Versione web
 
-Gli stessi 20 strumenti si usano anche dal browser, su computer e telefono, senza
+Gli stessi 23 strumenti si usano anche dal browser, su computer e telefono, senza
 installare niente: [pdffacile.netlify.app/app](https://pdffacile.netlify.app/app/).
 I file non vengono caricati: il programma gira dentro il browser. La prima volta
 scarica circa 23 MB di componenti, che diventano fino a 60 con Word e OCR; poi il browser li tiene.
@@ -134,7 +143,8 @@ app/
 ├── caratteri.py      caratteri con cui riscrivere il testo dei PDF
 ├── schermata_correggi.py   schermata di "Correggi testo"
 ├── schermata_pagine.py     miniature di tutte le pagine: da qui dividi, ruota e organizza
-├── schermata_foglio.py     una pagina alla volta: da qui firma, filigrana e ritaglia
+├── schermata_foglio.py     una pagina alla volta: da qui filigrana, ritaglia e moduli
+├── schermata_oggetti.py    cose che si spostano sulla pagina: da qui firma, aggiungi e oscura
 ├── firme/            caratteri per le firme scritte
 └── strumenti/        uno strumento per file
     ├── __init__.py   elenco e ordine degli strumenti
@@ -204,7 +214,8 @@ Fedora 29); lo script si ferma se un componente chiede un sistema più recente.
 
 **Versione web:** usa il codice di `app/` così com'è, con Python per il browser
 ([Pyodide](https://pyodide.org/)). La pagina è in `site/app/`: `app.js` è l'interfaccia
-(`schermate.js` quelle di organizza, firma, filigrana e ritaglia),
+(`schermate.js` quelle di organizza, firma, filigrana e ritaglia, `scrivere.js` quelle di oscura,
+aggiungi e moduli),
 `motore.js` il worker che fa il lavoro, `web/ponte.py` li collega agli strumenti.
 
 ```bash

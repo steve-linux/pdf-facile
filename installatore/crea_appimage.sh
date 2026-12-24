@@ -17,12 +17,12 @@ OCR=https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0
 mkdir -p "$LAVORO" app/tessdata dist
 
 for l in ita eng; do
-    [ -s app/tessdata/$l.traineddata ] || curl -fsSL --retry 6 --retry 3 -o app/tessdata/$l.traineddata $OCR/$l.traineddata
+    [ -s app/tessdata/$l.traineddata ] || curl -fsSL --retry 3 -o app/tessdata/$l.traineddata $OCR/$l.traineddata
 done
-[ -s "$LAVORO/avvio" ] || curl -fsSL --retry 6 --retry 3 -o "$LAVORO/avvio" "$AVVIO"
+[ -s "$LAVORO/avvio" ] || curl -fsSL --retry 3 -o "$LAVORO/avvio" "$AVVIO"
 
 if [ ! -x "$AMBIENTE/bin/mksquashfs" ]; then
-    curl -fsSL --retry 6 --retry 3 "$MICROMAMBA" | tar xj -C "$LAVORO" bin/micromamba
+    curl -fsSL --retry 3 "$MICROMAMBA" | tar xj -C "$LAVORO" bin/micromamba
     # "xft": senza, le scritte della finestra sono sgranate
     "$LAVORO/bin/micromamba" create -y -q -r "$LAVORO/conda" -p "$AMBIENTE" --override-channels -c conda-forge \
         python=3.13 'tk=8.6=xft*' xorg-libx11 xorg-libxft xorg-libxcursor xorg-libxrender xorg-libxext \

@@ -212,8 +212,8 @@ const azioni = {
   },
   miniatura: ({ percorso, n, lato }) => new Blob([rotazione("miniatura", percorso, n, lato)], { type: "image/jpeg" }),
   scegliPagine: ({ gruppo, testo, totale }) => rotazione("scegli", gruppo, testo, totale),
-  salvaPagine({ percorso, giri }) {
-    const esito = senzaProxy(ponte.esegui("ruota", py.toPy([percorso]), py.toPy({ giri }), manda));
+  salvaPagine({ chiave, percorso, opzioni }) {
+    const esito = senzaProxy(ponte.esegui(chiave, py.toPy([percorso]), py.toPy(opzioni), manda));
     return { ...esito, creati: esito.creati.map(ritira) };
   },
   lasciaPagine() {

@@ -167,6 +167,7 @@ def pronto(percorso):
         for f in sorted(percorso.iterdir()):
             z.write(f, f.name)
             f.unlink()
+    percorso.rmdir()  # il nome resta libero se si lavora di nuovo sullo stesso PDF
     return str(out)
 
 
@@ -264,13 +265,13 @@ correzione = Correzione()
 
 
 class Rotazione:
-    """Lo strumento "Ruota pagine" visto dalla pagina: i PDF aperti, per disegnarne le miniature."""
+    """"Ruota pagine" e "Dividi / estrai pagine" visti dalla pagina: i PDF aperti, per disegnarne le miniature."""
 
     def __init__(self):
         self.aperti = {}
 
     def apri(self, percorso):
-        from strumenti.ruota import Pagine
+        from miniature import Pagine
 
         try:
             self.aperti[percorso] = Pagine(Path(percorso))

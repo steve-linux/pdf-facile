@@ -182,6 +182,17 @@ def leggi_pagine(testo: str, totale: int):
     return pagine
 
 
+def scrivi_pagine(pagine):
+    """Il contrario di leggi_pagine: [0, 1, 2, 6] -> '1-3, 7'."""
+    tratti = []
+    for p in pagine:
+        if tratti and p == tratti[-1][1] + 1:
+            tratti[-1][1] = p
+        else:
+            tratti.append([p, p])
+    return ", ".join(f"{a + 1}" if a == b else f"{a + 1}-{b + 1}" for a, b in tratti)
+
+
 def dimensione_leggibile(byte: int) -> str:
     for unita in ("byte", "KB", "MB", "GB"):
         if byte < 1024 or unita == "GB":

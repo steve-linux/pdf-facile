@@ -8,8 +8,9 @@ from test_finestra import apri, finestra, leggi_scritte  # noqa: F401
 
 import lingua
 from lingua import mostra
+from miniature import Pagine
 from strumenti import ruota
-from strumenti.ruota import ALCUNE, DISPARI, PARI, TUTTE, Pagine, scegli_pagine
+from strumenti.ruota import ALCUNE, DISPARI, PARI, TUTTE, scegli_pagine
 
 
 def rotazioni(pdf):
@@ -150,10 +151,10 @@ def test_se_un_file_non_si_salva_si_riprova_solo_quello(finestra, crea_pdf, monk
 
 
 def test_uscire_senza_salvare_chiede(finestra, crea_pdf, monkeypatch):  # noqa: F811
-    import schermata_ruota
+    import schermata_pagine
 
     risposte = [False, True]
-    monkeypatch.setattr(schermata_ruota.messagebox, "askyesno", lambda *a: risposte.pop(0))
+    monkeypatch.setattr(schermata_pagine.messagebox, "askyesno", lambda *a: risposte.pop(0))
     s = apri_ruota(finestra, crea_pdf())
     clicca(s, 1)
     finestra.mostra_home()

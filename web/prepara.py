@@ -110,7 +110,7 @@ def estrai(archivio, voluto):
 def codice():
     """Il programma e il ponte con la pagina, in uno zip sempre uguale a parità di contenuto."""
     file = sorted(f for f in (RADICE / "app").rglob("*.py")
-                  if f.name not in ("app.py", "schermata_correggi.py", "schermata_ruota.py", "stile.py"))
+                  if f.name not in ("app.py", "stile.py") and not f.name.startswith("schermata_"))
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
         for f in [*file, RADICE / "web" / "ponte.py"]:

@@ -1,4 +1,4 @@
-"""Compila moduli e Aggiungi testo e immagini: il lavoro, senza la finestra."""
+"""Compila moduli e Aggiungi testo e foto: il lavoro, senza la finestra."""
 import pymupdf
 import pytest
 from conftest import CtxProva

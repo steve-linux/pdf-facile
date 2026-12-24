@@ -26,11 +26,13 @@ class CtxSchermata:
 
     def __init__(self, app, base, peso):
         self.app, self.base, self.peso = app, base, peso
+        self.avvisi = []
 
     def log(self, testo):
         pass
 
-    avviso = log
+    def avviso(self, testo):
+        self.avvisi.append(testo)
 
     def avanzamento(self, fatto, totale):
         barra = self.app.barra
@@ -408,11 +410,13 @@ class SchermataPagine:
         da_fare = [d for d in documenti or self.documenti if self.da_fare(d)]
         app.stop.clear()
         app.mostra_lavoro()
-        creati, errori, falliti = [], [], []
+        creati, errori, falliti, avvisi = [], [], [], []
         fermato = False
         for i, d in enumerate(da_fare):
+            ctx = CtxSchermata(app, i / len(da_fare), 1 / len(da_fare))
             try:
-                creati += self.esegui(d, CtxSchermata(app, i / len(da_fare), 1 / len(da_fare)))
+                creati += self.esegui(d, ctx)
+                avvisi += ctx.avvisi
             except Annullato:
                 if app.schermata is None:  # intanto la finestra è stata chiusa
                     return
@@ -438,7 +442,7 @@ class SchermataPagine:
             return
         self.da_salvare = False
         self.mostra_guida(mostra(self.CONTINUA))
-        app.mostra_finito("ok", t("Fatto!", "Done!"), app.salvato(dove), altri=(mostra(self.ALTRI), self.scegli))
+        app.mostra_finito("ok", t("Fatto!", "Done!"), "\n".join([app.salvato(dove), *avvisi]), altri=(mostra(self.ALTRI), self.scegli))
 
     def salva_di_nuovo(self, documenti):
         self.mostra_salva()

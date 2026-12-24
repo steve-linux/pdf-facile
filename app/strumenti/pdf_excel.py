@@ -204,8 +204,8 @@ def esegui(file, opzioni, ctx):
 
 STRUMENTO = Strumento(
     nome=Doppia("PDF in Excel", "PDF to Excel"),
-    descrizione=Doppia("Porta le tabelle di PDF, scansioni e foto in un foglio Excel",
-                       "Moves tables from PDFs, scans and photos into an Excel sheet"),
+    descrizione=Doppia("Porta le tabelle di PDF e foto in un foglio Excel",
+                       "Moves tables from PDFs and photos into Excel"),
     estensioni=PDF | IMMAGINI,
     esegui=esegui,
     nota=Doppia("Numeri, percentuali e date diventano valori veri, usabili nelle formule. "

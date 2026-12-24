@@ -421,7 +421,7 @@ def _controlla(testo, saltate):
 
 STRUMENTO = Strumento(
     nome=Doppia("PDF in Markdown", "PDF to Markdown"),
-    descrizione=Doppia("Testo con titoli, elenchi e tabelle, per appunti e siti", "Text with headings, lists and tables, for notes and websites"),
+    descrizione=Doppia("Testo con titoli, elenchi e tabelle, per appunti e siti", "Text with headings, lists and tables, for notes"),
     estensioni=PDF,
     esegui=esegui,
     opzioni=[Opzione("immagini", Doppia("Immagini", "Images"), [SOLO_TESTO, CON_IMMAGINI], SOLO_TESTO)],

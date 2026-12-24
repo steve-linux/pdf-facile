@@ -1,4 +1,5 @@
-"""Base delle schermate che mostrano una pagina per volta: Firma PDF, Filigrana e Ritaglia PDF.
+"""Base delle schermate che mostrano una pagina per volta: Filigrana, Ritaglia PDF, Compila moduli e quelle di
+schermata_oggetti.py.
 
 Aprire, salvare e il fondo della finestra sono quelli di schermata_pagine.py; cambia la parte in mezzo.
 """
@@ -17,6 +18,8 @@ MASSIMO = 5000  # punti: le pagine molto ingrandite non devono riempire la memor
 
 class SchermataFoglio(SchermataPagine):
     """Chi la usa aggiunge: comandi(barra), fianco(padre), sopra_pagina() e cosa fa il mouse."""
+
+    LARGA = False  # True: all'inizio la pagina è larga quanto la finestra, per leggerla e scriverci
 
     def fianco(self, padre):
         """Un eventuale pannello a destra della pagina."""
@@ -44,7 +47,7 @@ class SchermataFoglio(SchermataPagine):
     def costruisci(self):
         self.pulisci()
         self.qui = 0          # quale dei riquadri si vede
-        self.ingrandita = 1   # 1 = la pagina intera sta nella finestra
+        self.ingrandita = None if self.LARGA else 1   # 1 = la pagina intera sta nella finestra
         self.area = None      # dove sta la pagina sulla tela: x, y, larga, alta
         a_lato = tk.Frame(self.corpo, bg=SFONDO)
         if self.fianco(a_lato):
@@ -85,6 +88,15 @@ class SchermataFoglio(SchermataPagine):
         self.giu = False
         self.costruisci_fondo()
 
+    def avvisa(self, testo):
+        """Qualcosa da sapere appena aperto il PDF, al posto della guida."""
+        self.root.after_idle(lambda: self.documenti and self.mostra_guida(testo, "#7a4a0b"))
+
+    def avvisa_se_firmato(self, documenti):
+        if any(d.doc.get_sigflags() == 3 for d in documenti):
+            self.avvisa(t("Questo PDF ha già una firma digitale: nella copia non sarà più valida.",
+                          "This PDF already has a digital signature: it won't be valid in the copy."))
+
     # ------------------------------------------------------------ pagina
     @property
     def riquadro(self):
@@ -116,7 +128,10 @@ class SchermataFoglio(SchermataPagine):
         r = self.riquadro
         larga, alta = r.documento.misure[r.n]
         spazio = max(self.tela.winfo_width() - 2 * BORDO, 60), max(self.tela.winfo_height() - 2 * BORDO, 60)
-        scala = min(spazio[0] / larga, spazio[1] / alta) * self.ingrandita
+        intera = min(spazio[0] / larga, spazio[1] / alta)
+        if self.ingrandita is None:
+            self.ingrandita = min(max((spazio[0] - 16) / larga / intera, 1), 2.6)
+        scala = intera * self.ingrandita
         lato = min(max(larga, alta) * scala, MASSIMO)
         pix = self.disegno(r, lato)
         if pix.n != 3:
@@ -146,6 +161,16 @@ class SchermataFoglio(SchermataPagine):
         self.quale.configure(text=t(f"Pagina {self.qui + 1} di {totale}", f"Page {self.qui + 1} of {totale}"))
         self.indietro.configure(state="normal" if self.qui else "disabled")
         self.avanti.configure(state="normal" if self.qui < totale - 1 else "disabled")
+
+    def porta_in_vista(self, area):
+        """Scorre la pagina finché l'area si vede."""
+        x0, y0, x1, y1 = self.sulla_tela(area)
+        _, _, larga, alta = (float(v) for v in self.tela.cget("scrollregion").split())
+        for a, b, tutta, vista, sposta, ora in (
+                (x0, x1, larga, self.tela.winfo_width(), self.tela.xview_moveto, self.tela.canvasx(0)),
+                (y0, y1, alta, self.tela.winfo_height(), self.tela.yview_moveto, self.tela.canvasy(0))):
+            if a < ora + 10 or b > ora + vista - 10:
+                sposta(max((a + b) / 2 - vista / 2, 0) / tutta)
 
     def ridisegna(self):
         self.tela.delete("segni")

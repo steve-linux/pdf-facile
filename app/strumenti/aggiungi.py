@@ -134,8 +134,8 @@ def schermata(app, padre, iniziali):
 
 
 STRUMENTO = Strumento(
-    nome=Doppia("Aggiungi testo e immagini", "Add text and images"),
-    descrizione=Doppia("Scrive sulla pagina, evidenzia e mette spunte", "Writes on the page, highlights and adds ticks"),
+    nome=Doppia("Aggiungi testo e foto", "Add text and pictures"),
+    descrizione=Doppia("Scrive sulla pagina, evidenzia, mette spunte", "Writes on the page, highlights and adds ticks"),
     estensioni=PDF,
     esegui=esegui,
     schermata=schermata,

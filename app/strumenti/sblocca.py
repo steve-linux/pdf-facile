@@ -46,7 +46,7 @@ def esegui(file, opzioni, ctx):
 
 STRUMENTO = Strumento(
     nome=Doppia("Togli password", "Remove password"),
-    descrizione=Doppia("Crea una copia senza password, se conosci quella giusta",
+    descrizione=Doppia("Crea una copia senza password, se la conosci",
                        "Creates a copy without the password, if you know it"),
     estensioni=PDF,
     esegui=esegui,

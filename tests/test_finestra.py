@@ -214,7 +214,6 @@ def test_password_nascosta_finche_non_si_chiede(finestra):
     assert all(c.cget("show") == "" for c in campi_testo(finestra.contenitore))
 
 
-@pytest.mark.skipif(modulo.TkinterDnD is None, reason="tkinterdnd2 non installato")
 def test_senza_trascinamento_non_resta_una_finestra_a_meta(monkeypatch):
     class Difettosa(tk.Tk):
         def __init__(self, **nome):

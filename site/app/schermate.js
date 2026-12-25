@@ -479,7 +479,7 @@ function filigrana(g, s) {
           cambiato();
         },
       });
-      const apri = pulsante("", () => scegli.click(), "secondario", { id });
+      const apri = pulsante("", () => apriFoto(scegli), "secondario", { id });
       const mostraNome = () => {
         nome.textContent = nomeLogo || t("Scegli l'immagine", "Choose the image");
         via.hidden = !nomeLogo;
@@ -862,7 +862,7 @@ function finestraFirma() {
       });
       togli = el("input", { type: "checkbox", checked: carta, onchange() { carta = this.checked; vediImmagine(); } });
       vista = el("div.vista", {});
-      dentro.replaceChildren(scegli, el("div.fila", {}, pulsante(t("Scegli l'immagine", "Choose the image"), () => scegli.click()),
+      dentro.replaceChildren(scegli, el("div.fila", {}, pulsante(t("Scegli l'immagine", "Choose the image"), () => apriFoto(scegli)),
         el("label.spunta", {}, togli, t("Togli lo sfondo del foglio", "Remove the paper background"))), vista);
       vediImmagine();
     }

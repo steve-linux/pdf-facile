@@ -340,7 +340,7 @@ function oscura(g) {
         placeholder: t("Nome, numero, IBAN...", "Name, number, IBAN..."), ariaLabel: t("Testo da coprire", "Text to cover"),
         onkeydown: (e) => { if (e.key === "Enter") ovunque(); },
       });
-      cerca = pulsante(t("Copri ovunque", "Cover everywhere"), ovunque);
+      cerca = pulsante(t("Copri ovunque", "Cover everywhere"), ovunque, "secondario", senzaFuoco);  // se la tastiera si chiude col tocco il pulsante può spostarsi sotto il dito
       return [el("div.fila.cerca", {}, campo, cerca),
         el("div.fila.cose", {}, pulsante(t("Nuovo riquadro", "New box"), () => {
           if (g.occupato()) return;
@@ -594,7 +594,7 @@ function aggiungi(g) {
         spunta: scelta("spunta", "✓", t("Spunta", "Tick")), croce: scelta("croce", "✕", t("Croce", "Cross")),
       };
       return [el("div.modi", { role: "group", ariaLabel: t("Che cosa aggiungere", "What to add") }, ...Object.values(modi)),
-        el("div.fila.cose", {}, scegli, pulsante(t("Immagine", "Image"), () => { if (!g.occupato()) scegli.click(); }), o.pulsanteTogli)];
+        el("div.fila.cose", {}, scegli, pulsante(t("Immagine", "Image"), () => { if (!g.occupato()) apriFoto(scegli); }), o.pulsanteTogli)];
     },
     strumenti() {
       pannello = el("div.scrivere", {});

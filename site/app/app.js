@@ -182,6 +182,26 @@ function sceltaFile(s, aggiungi, piu = true) {
   });
 }
 
+/* Dal selettore delle foto di Android Chrome spesso non riesce a leggere la foto (NotReadableError), anche appena
+   scelta: dove si può si apre quello dei documenti, e si legge subito. Poi tutto va avanti da onchange. */
+async function apriFoto(scegli) {
+  if (!TELEFONO || !window.showOpenFilePicker) return scegli.click();
+  try {
+    const scelte = await showOpenFilePicker({
+      multiple: scegli.multiple, types: [{ accept: { "image/*": [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif"] } }],
+    });
+    const file = new DataTransfer();
+    for (const s of scelte) {
+      const f = await s.getFile();
+      file.items.add(await f.arrayBuffer().then((dati) => new File([dati], f.name, { type: f.type, lastModified: f.lastModified }), () => f));
+    }
+    scegli.files = file.files;
+    scegli.dispatchEvent(new Event("change"));
+  } catch (e) {
+    if (e.name !== "AbortError") scegli.click();  // AbortError: si è tornati indietro senza scegliere
+  }
+}
+
 /* Il dubbio viene quando si sta per scegliere un documento: la risposta è lì */
 const restaQui = () => el("p.resta", {}, t("Il file resta su questo dispositivo: non viene caricato su internet.", "The file stays on this device: it isn't uploaded."));
 
@@ -263,13 +283,14 @@ function mostraStrumento(s) {
   const valori = Object.fromEntries(s.opzioni.map((o) => [o.chiave, predefinito(o)]));
 
   const scegli = sceltaFile(s, aggiungi);
+  const apri = () => (s.estensioni.includes(".pdf") ? scegli.click() : apriFoto(scegli));
   const lista = el("ol.elenco", {});
   const zona = el("div.zona", {},
     el("p", {}, TELEFONO ? t("Scegli i file dal telefono", "Choose files from your phone") : t("Trascina qui i file, oppure", "Drag files here, or")),
-    pulsante(t("Aggiungi file", "Add files"), () => scegli.click(), "principale"),
+    pulsante(t("Aggiungi file", "Add files"), apri, "principale"),
     restaQui());
   const comandi = el("div.fila.comandi", {},
-    pulsante(t("Aggiungi file", "Add files"), () => scegli.click()),
+    pulsante(t("Aggiungi file", "Add files"), apri),
     s.ordinabile && pulsante(t("Ordina per nome", "Sort by name"), () => { file.sort((a, b) => naturale.compare(a.name, b.name)); cambiato(); }),
     pulsante(t("Svuota", "Clear"), () => { file = []; cambiato(); }));
   const avvisoFile = el("p.nota.attenzione", { hidden: true });

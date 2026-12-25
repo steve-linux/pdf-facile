@@ -220,7 +220,15 @@ const azioni = {
     const esito = rotazione("firma", py.toPy(firma), larga, alta);
     return esito.errore ? esito : { ...esito, dati: new Blob([esito.dati], { type: "image/png" }) };
   },
-  /* Un logo o la foto di una firma: resta a disposizione finché la pagina è aperta. */
+  parole: ({ percorso, n }) => rotazione("parole", percorso, n),
+  cerca: ({ percorso, testo }) => rotazione("cerca", percorso, testo),
+  segno({ segno, scala }) {
+    const esito = rotazione("segno", py.toPy(segno), scala);
+    return esito.errore ? esito : { ...esito, dati: new Blob([esito.dati], { type: "image/png" }) };
+  },
+  campi: ({ percorso }) => rotazione("campi", percorso),
+  riempi: ({ percorso, valori, pagine }) => rotazione("riempi", percorso, py.toPy(valori), py.toPy(pagine)),
+  /* Un logo, un'immagine o la foto di una firma: resta a disposizione finché la pagina è aperta. */
   async mettiImmagine({ file }) {
     if (/\.hei[cf]$/i.test(file.name)) await serve("heic");
     return metti(file);

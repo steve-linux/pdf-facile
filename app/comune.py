@@ -202,8 +202,9 @@ def dimensione_leggibile(byte: int) -> str:
         byte /= 1024
 
 
-def metti_sopra(pagina, area, segno, sotto=False):
+def metti_sopra(pagina, area, segno, sotto=False, riempi=False):
     """Mette la prima pagina del PDF 'segno' nel rettangolo area della pagina, come la si vede.
+    riempi: la allarga fino a riempire l'area, anche se le proporzioni sono diverse.
 
     La pagina si raddrizza un momento: se è ruotata, PyMuPDF sbaglia posto quando il foglio
     non comincia dal punto zero (succede con i PDF ritagliati da altri programmi).
@@ -212,7 +213,7 @@ def metti_sopra(pagina, area, segno, sotto=False):
     area = pymupdf.Rect(area) * pagina.derotation_matrix
     pagina.set_rotation(0)
     try:
-        pagina.show_pdf_page(area, segno, 0, rotate=giro, overlay=not sotto)
+        pagina.show_pdf_page(area, segno, 0, rotate=giro, overlay=not sotto, keep_proportion=not riempi)
     finally:
         pagina.set_rotation(giro)
 

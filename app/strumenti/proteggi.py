@@ -38,7 +38,7 @@ def esegui(file, opzioni, ctx):
 STRUMENTO = Strumento(
     nome=Doppia("Metti password", "Add password"),
     descrizione=Doppia("Crea una copia del PDF che si apre solo con la password",
-                       "Creates a copy of the PDF that only opens with the password"),
+                       "Creates a copy that only opens with the password"),
     estensioni=PDF,
     esegui=esegui,
     opzioni=[

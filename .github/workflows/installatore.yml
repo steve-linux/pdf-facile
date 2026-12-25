@@ -22,7 +22,7 @@ jobs:
         run: |
           mkdir -p app/tessdata
           for l in ita eng; do
-            curl -fsSL -o app/tessdata/$l.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/$l.traineddata
+            curl -fsSL --retry 6 -o app/tessdata/$l.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/$l.traineddata
           done
       - name: Pacchetto con Python e componenti
         run: pyinstaller --noconfirm installatore/pdf_facile.spec

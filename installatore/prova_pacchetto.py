@@ -115,6 +115,19 @@ def main():
         assert d[0].rect.height < 500
     with apri_pdf(usa("filigrana", pdf)) as d:
         assert "BOZZA" in d[0].get_text()
+    with apri_pdf(usa("oscura", pdf, posti=[{"pagina": 0, "area": [0, 0, 1, 1]}])) as d:
+        assert not d[0].get_text().strip(), d[0].get_text()
+    segno = {"tipo": "testo", "testo": "Aggiunto", "misura": 12, "colore": "Nero"}
+    with apri_pdf(usa("aggiungi", pdf, posti=[{"segno": segno, "pagina": 0, "area": [.1, .9, .3, .92]}])) as d:
+        assert "Aggiunto" in d[0].get_text()
+    modulo = cartella / "modulo.pdf"
+    with pymupdf.open() as d:
+        campo = pymupdf.Widget()
+        campo.field_type, campo.field_name, campo.rect = pymupdf.PDF_WIDGET_TYPE_TEXT, "nome", pymupdf.Rect(72, 72, 300, 92)
+        d.new_page().add_widget(campo)
+        d.save(modulo)
+    with apri_pdf(usa("moduli", modulo, valori={"nome": "Mario Rossi"})) as d:
+        assert next(d[0].widgets()).field_value == "Mario Rossi"
     for stile in STILI:  # ognuno ha il suo carattere
         firma = {"tipo": "scritta", "testo": "Mario Rossi", "stile": stile, "colore": "Blu"}
         usa("firma", pdf, firme=[firma], posti=[{"firma": 0, "pagina": 0, "area": [.6, .8, .9, .9]}])

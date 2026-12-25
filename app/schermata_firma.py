@@ -8,7 +8,7 @@ from tkinter import ttk
 
 from comune import IMMAGINI, immagine_trasparente
 from lingua import Doppia, mostra, quante, t
-from schermata_foglio import SchermataFoglio
+from schermata_oggetti import Oggetto, SchermataOggetti
 from stile import BLU, BLU_SCURO, FONT, GRIGIO, RIQUADRO_SOPRA, SFONDO
 from strumenti.firma import COLORI, STILI, esegui, immagine
 
@@ -23,15 +23,15 @@ def esadecimale(colore):
     return "#" + "".join(f"{round(c * 255):02x}" for c in colore)
 
 
-class Posto:
-    """Una firma messa su una pagina. area: x0, y0, x1, y1 in parti della pagina."""
+class Posto(Oggetto):
+    """Una firma messa su una pagina."""
 
     def __init__(self, riquadro, firma, area):
-        self.riquadro, self.firma, self.area = riquadro, firma, area
-        self.disegno = None
+        super().__init__(riquadro, area)
+        self.firma = firma
 
 
-class SchermataFirma(SchermataFoglio):
+class SchermataFirma(SchermataOggetti):
     NOTA = Doppia("Disegni la firma, la scrivi o usi un'immagine, poi la trascini al suo posto. È come firmare un foglio e "
                   "scansionarlo: non è una firma digitale certificata.",
                   "Draw your signature, type it or use an image, then drag it into place. It's like signing a sheet and "
@@ -42,11 +42,9 @@ class SchermataFirma(SchermataFoglio):
     ABBANDONA = Doppia("Le firme non sono ancora salvate. Vuoi abbandonarle?", "The signatures aren't saved yet. Discard them?")
 
     def comandi(self, barra):
+        super().comandi(barra)
         # restano anche quando si passa ad altri PDF
         self.firme = getattr(self, "firme", [])  # quelle preparate: (descrizione per lo strumento, altezza / larghezza)
-        self.posti = []
-        self.scelto = None
-        self.presa = None
         self.finestra = None
         self.nuova = ttk.Button(barra, text=t("Nuova firma...", "New signature..."), command=self.prepara)
         self.nuova.pack(side="left")
@@ -57,21 +55,14 @@ class SchermataFirma(SchermataFoglio):
         for b in self.sui_scelti:
             b.pack(side="left", padx=(4, 0))
 
-    def costruisci(self):
-        super().costruisci()
-        self.tela.bind("<Delete>", lambda e: self.togli())
-
     def aperti(self, documenti):
         if not self.posti:  # si comincia sempre da qui
             self.root.after_idle(self.comincia)
-        if any(d.doc.get_sigflags() == 3 for d in documenti):
-            self.root.after_idle(lambda: self.documenti and self.mostra_guida(
-                t("Questo PDF ha già una firma digitale: nella copia non sarà più valida.",
-                  "This PDF already has a digital signature: it won't be valid in the copy."), "#7a4a0b"))
+        super().aperti(documenti)
 
     def comincia(self):
         if self.firme and self.documenti:
-            self.metti(len(self.firme) - 1)
+            self.metti_firma(len(self.firme) - 1)
         else:
             self.prepara()
 
@@ -90,7 +81,7 @@ class SchermataFirma(SchermataFoglio):
     def pronta(self, firma, rapporto):
         """La finestra ha una firma: finisce sulla pagina che si sta guardando."""
         self.firme.append((firma, rapporto))
-        self.metti(len(self.firme) - 1)
+        self.metti_firma(len(self.firme) - 1)
 
     def area_nuova(self, quale, r):
         """In basso a destra, dove si firma di solito; un po' più in là se c'è già qualcosa."""
@@ -105,22 +96,15 @@ class SchermataFirma(SchermataFoglio):
             y -= .07
         return [x, min(y, 1 - h), x + w, min(y, 1 - h) + h]
 
-    def metti(self, quale, area=None):
-        self.scelto = Posto(self.riquadro, quale, area or self.area_nuova(quale, self.riquadro))
-        self.posti.append(self.scelto)
-        self.cambiato()
-
-    def cambiato(self):
-        self.da_salvare = bool(self.posti)
-        self.ridisegna()
-        self.mostra_salva()
+    def metti_firma(self, quale, area=None):
+        self.metti(Posto(self.riquadro, quale, area or self.area_nuova(quale, self.riquadro)))
 
     def ripeti(self):
         if self.scelto and not self.app.occupato():
             x0, y0, x1, y1 = self.scelto.area
             su = -.08 if y0 > .1 else .08
             area = [x0, y0 + su, x1, y1 + su] if self.scelto.riquadro is self.riquadro else list(self.scelto.area)
-            self.metti(self.scelto.firma, area)
+            self.metti_firma(self.scelto.firma, area)
 
     def ovunque(self):
         if not self.scelto or self.app.occupato():
@@ -136,75 +120,14 @@ class SchermataFirma(SchermataFoglio):
             self.posti.append(Posto(r, p.firma, [x0, min(y0, 1 - alto), x1, min(y0, 1 - alto) + alto]))
         self.cambiato()
 
-    def togli(self):
-        if self.scelto and not self.app.occupato():
-            self.posti.remove(self.scelto)
-            self.scelto = None
-            self.cambiato()
+    def dopo_vai(self):
+        return next(iter(reversed(self.qui_sopra())), None)
 
-    def vai(self, n):
-        prima = self.qui
-        super().vai(n)
-        if self.qui != prima and self.scelto and self.scelto.riquadro is not self.riquadro:
-            self.scelto = next((p for p in reversed(self.posti) if p.riquadro is self.riquadro), None)
-            self.ridisegna()
-            self.mostra_salva()
-
-    # ------------------------------------------------------------ mouse
-    def sotto(self, x, y):
-        """(firma sotto il mouse, True se è sull'angolo che la ingrandisce)"""
-        vicino_x, vicino_y = 12 / self.area[2], 12 / self.area[3]
-        qui = [p for p in self.posti if p.riquadro is self.riquadro]
-        if self.scelto in qui and abs(x - self.scelto.area[2]) < vicino_x and abs(y - self.scelto.area[3]) < vicino_y:
-            return self.scelto, True
-        for p in sorted(qui, key=lambda p: p is self.scelto, reverse=True):
-            if p.area[0] <= x <= p.area[2] and p.area[1] <= y <= p.area[3]:
-                return p, False
-        return None, False
-
-    def freccia(self, x, y):
-        p, angolo = self.sotto(x, y)
-        return "sizing" if angolo else "fleur" if p else ""
-
-    def premuto(self, x, y):
-        p, angolo = self.sotto(x, y)
-        self.presa = (angolo, x, y, list(p.area)) if p else None
-        if p is not self.scelto:
-            self.scelto = p
-            self.ridisegna()
-            self.mostra_salva()
-
-    def trascinato(self, x, y):
-        if not self.presa:
-            return
-        angolo, x0, y0, a = self.presa
-        if angolo:
-            cresce = max((x - a[0]) / (a[2] - a[0]), (y - a[1]) / (a[3] - a[1]))
-            cresce = min(max(cresce, .03 / (a[2] - a[0])), (1 - a[0]) / (a[2] - a[0]), (1 - a[1]) / (a[3] - a[1]))
-            self.scelto.area = [a[0], a[1], a[0] + (a[2] - a[0]) * cresce, a[1] + (a[3] - a[1]) * cresce]
-        else:
-            dx, dy = min(max(x - x0, -a[0]), 1 - a[2]), min(max(y - y0, -a[1]), 1 - a[3])
-            self.scelto.area = [a[0] + dx, a[1] + dy, a[2] + dx, a[3] + dy]
-        self.da_salvare = True
-        self.ridisegna()
-
-    def lasciato(self, x, y):
-        if self.presa and self.presa[3] != self.scelto.area:
-            self.mostra_salva()
-        self.presa = None
-
-    def sopra_pagina(self):
-        for p in self.posti:
-            if p.riquadro is not self.riquadro:
-                continue
-            x0, y0, x1, y1 = self.sulla_tela(p.area)
-            larga = max(round(x1 - x0), 4)
-            if not p.disegno or p.disegno[0] != larga:
-                p.disegno = larga, tk.PhotoImage(master=self.root, data=immagine(self.firme[p.firma][0], larga, 4000)[0])
-            self.tela.create_image(x0, y0, image=p.disegno[1], anchor="nw", tags="segni")
-            if p is self.scelto:
-                self.tela.create_rectangle(x0 - 2, y0 - 2, x1 + 2, y1 + 2, outline=BLU, dash=(5, 3), tags="segni")
-                self.tela.create_rectangle(x1 - 6, y1 - 6, x1 + 6, y1 + 6, fill=BLU, outline="#ffffff", width=2, tags="segni")
+    def disegna_oggetto(self, p, x0, y0, x1, y1):
+        larga = max(round(x1 - x0), 4)
+        if not p.disegno or p.disegno[0] != larga:
+            p.disegno = larga, tk.PhotoImage(master=self.root, data=immagine(self.firme[p.firma][0], larga, 4000)[0])
+        self.tela.create_image(x0, y0, image=p.disegno[1], anchor="nw", tags="segni")
 
     # ------------------------------------------------------------ in basso
     def stato(self):
@@ -219,9 +142,6 @@ class SchermataFirma(SchermataFoglio):
                    f"{quante(n, 'signature')} on {quante(pagine, 'page')}") if n
                  else t("Nessuna firma, per ora", "No signatures yet"))
         return guida, testo, t("Salva una copia", "Save a copy"), bool(n)
-
-    def da_fare(self, d):
-        return any(p.riquadro.documento is d for p in self.posti)
 
     def esegui(self, d, ctx):
         return esegui([d.file], {"firme": [f for f, _ in self.firme], "posti": [

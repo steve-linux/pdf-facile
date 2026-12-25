@@ -117,8 +117,8 @@ class App:
         self.trascinato = None
 
         root.title("PDF Facile")
-        root.geometry("1000x680")
-        root.minsize(940, 600)
+        root.geometry("1000x700")
+        root.minsize(940, 640)
         root.configure(bg=SFONDO)
         stile = ttk.Style(root)
         for tema in ("vista", "clam"):  # Windows, Linux
@@ -187,7 +187,7 @@ class App:
         for i in range(colonne):
             griglia.columnconfigure(i, weight=1, uniform="col")
         for i, s in enumerate(self.strumenti):
-            self.riquadro(griglia, s).grid(row=i // colonne, column=i % colonne, sticky="nsew", padx=6, pady=4)
+            self.riquadro(griglia, s).grid(row=i // colonne, column=i % colonne, sticky="nsew", padx=6, pady=3)
 
     def cambia_lingua(self):
         lingua.imposta(lingua.altra(), ricorda=True)
@@ -234,8 +234,8 @@ class App:
         nome = tk.Label(f, text=mostra(s.nome), font=(FONT, 11, "bold"), bg=RIQUADRO, fg=BLU_SCURO, anchor="w")
         desc = tk.Label(f, text=mostra(s.descrizione), font=(FONT, 9), bg=RIQUADRO, fg=GRIGIO,
                         anchor="w", justify="left", wraplength=186)
-        nome.pack(fill="x", padx=10, pady=(7, 1))
-        desc.pack(fill="x", padx=10, pady=(0, 7))
+        nome.pack(fill="x", padx=(10, 2), pady=(5, 0))
+        desc.pack(fill="x", padx=10, pady=(0, 5))
         parti = (f, nome, desc)
 
         def colore(c):

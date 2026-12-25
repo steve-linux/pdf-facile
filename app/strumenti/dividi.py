@@ -68,8 +68,8 @@ def schermata(app, padre, iniziali):
 
 STRUMENTO = Strumento(
     nome=Doppia("Dividi / estrai pagine", "Split / extract pages"),
-    descrizione=Doppia("Tiene solo alcune pagine, oppure divide un PDF in più file",
-                       "Keeps only some pages, or splits a PDF into several files"),
+    descrizione=Doppia("Tiene solo alcune pagine o divide il PDF in più file",
+                       "Keeps only some pages or splits the PDF"),
     estensioni=PDF,
     esegui=esegui,
     schermata=schermata,

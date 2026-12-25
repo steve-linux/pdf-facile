@@ -66,8 +66,8 @@ def esegui(file, opzioni, ctx):
 
 STRUMENTO = Strumento(
     nome=Doppia("PDF in Word", "PDF to Word"),
-    descrizione=Doppia("Trasforma PDF, scansioni e foto in documenti Word modificabili",
-                       "Turns PDFs, scans and photos into editable Word documents"),
+    descrizione=Doppia("Trasforma PDF e foto in documenti Word",
+                       "Turns PDFs and photos into Word documents"),
     estensioni=PDF | IMMAGINI,
     esegui=esegui,
     nota=Doppia("Scansioni e foto vengono lette con l'OCR: si ottiene il testo, "

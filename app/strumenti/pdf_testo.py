@@ -115,8 +115,8 @@ def esegui(file, opzioni, ctx):
 
 STRUMENTO = Strumento(
     nome=Doppia("Foto e PDF in testo", "Photos and PDF to text"),
-    descrizione=Doppia("Ricava il testo da foto, scansioni e PDF e lo salva in un file .txt",
-                       "Gets the text from photos, scans and PDFs and saves it in a .txt file"),
+    descrizione=Doppia("Salva in un file .txt il testo di foto e PDF",
+                       "Saves the text of photos and PDFs in a .txt file"),
     estensioni=PDF | IMMAGINI,
     esegui=esegui,
     nota=Doppia("Ottieni solo il testo, da aprire con "

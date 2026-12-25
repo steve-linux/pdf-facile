@@ -37,8 +37,8 @@ def esegui(file, opzioni, ctx):
 
 STRUMENTO = Strumento(
     nome=Doppia("Comprimi PDF", "Compress PDF"),
-    descrizione=Doppia("Rende i PDF più leggeri, per esempio da mandare via email",
-                       "Makes PDFs smaller, for example to send them by email"),
+    descrizione=Doppia("Rende i PDF più leggeri, per mandarli via email",
+                       "Makes PDFs smaller, to send them by email"),
     estensioni=PDF,
     esegui=esegui,
     opzioni=[Opzione("livello", Doppia("Compressione", "Compression"), list(LIVELLI), "Media (consigliata)")],

@@ -848,7 +848,7 @@ function mostraPagine(s, crea) {
         const esito = await motore.chiedi("apriPagine", { file: f });
         if (chiuso) return;
         if (esito.errore) errori.push(pdf.length > 1 ? `${f.name}: ${esito.errore}` : esito.errore);
-        else nuovi.push({ nome: f.name, file: f, percorso: esito.percorso, misure: esito.misure });
+        else nuovi.push({ nome: f.name, file: f, percorso: esito.percorso, misure: esito.misure, firmato: esito.firmato });
       }
     } catch (e) {
       if (e instanceof Fermato || chiuso) return;
@@ -862,6 +862,9 @@ function mostraPagine(s, crea) {
     if (!nuovi.length && !documenti.length) return inizio(errori);
     if (!documenti.length) costruisci();
     for (const d of nuovi) aggiungi(d);
+    if (tipo.foglio && nuovi.some((d) => d.firmato)) {
+      avvisa(t("Questo PDF ha già una firma digitale: nella copia non sarà più valida.", "This PDF already has a digital signature: it won't be valid in the copy."));
+    }
     tipo.aperti(nuovi);
     for (const d of documenti) d.titolo.hidden = documenti.length === 1;
     mostraSalva();
@@ -922,13 +925,22 @@ function mostraPagine(s, crea) {
   /* ---- una pagina alla volta */
   let foglio = null;      // {cornice, carta, immagine, segni, dove, indietro, avanti}
   let qui = 0, zoom = 1, richiesta = 0;
+  let strumenti, avviso;  // i comandi in più sopra la guida, e quello che va saputo di questi PDF
+
+  function avvisa(testo) {
+    avviso.textContent = `${avviso.textContent} ${testo}`.trim();
+    avviso.hidden = false;
+  }
 
   function costruisciFoglio() {
     qui = 0;
     zoom = 1;
     const immagine = el("img", { alt: t("Pagina del PDF", "PDF page"), draggable: false });
     const segni = el("div.segni", {});
-    const carta = el("div.foglio", {}, immagine, segni);
+    const carta = el("div.foglio", {
+      // tenendo premuto col dito il telefono offrirebbe di scaricare l'immagine della pagina
+      oncontextmenu: (e) => { if (e.pointerType !== "mouse") e.preventDefault(); },
+    }, immagine, segni);
     foglio = {
       immagine, segni, carta, cornice: el("div.pagina", {}, carta), dove: el("span", {}),
       indietro: pulsante("◀", () => vai(qui - 1), "icona", { ariaLabel: t("Pagina precedente", "Previous page") }),
@@ -938,13 +950,16 @@ function mostraPagine(s, crea) {
     pannello = el("div.pannello", {});
     azioni = el("div.azioni", {});
     const cambiaZoom = (quanto) => { zoom = Math.min(Math.max(zoom * quanto, 1), 5); disegnaFoglio(); };
-    const fianco = tipo.fianco?.();
+    const fianco = tipo.fianco?.(), comandi = tipo.comandi();
+    strumenti = tipo.strumenti?.();
+    avviso = el("p.nota.attenzione", { hidden: true });
     corpo.replaceChildren(
-      el("div.fila.barra.gira", {}, foglio.giro, ...tipo.comandi(),
+      el("div.fila.barra.gira", {}, foglio.giro, ...comandi,
         el("div.fila.zoom", {}, pulsante("−", () => cambiaZoom(1 / 1.35), "icona", { ariaLabel: t("Rimpicciolisci", "Zoom out") }),
           pulsante("+", () => cambiaZoom(1.35), "icona", { ariaLabel: t("Ingrandisci", "Zoom in") }))),
+      avviso,
       fianco ? el("div.accanto", {}, foglio.cornice, fianco) : foglio.cornice,
-      el("div.fondo.fisso", {}, pannello, azioni));
+      el("div.fondo.fisso", {}, strumenti, pannello, azioni));
     tipo.pronta?.(segni);
   }
 
@@ -961,10 +976,10 @@ function mostraPagine(s, crea) {
     const pagine = tutte(), p = pagine[qui], questa = ++richiesta;
     const [larga, alta] = p.misura;
     const spazio = foglio.cornice.clientWidth - 2 * parseFloat(getComputedStyle(foglio.cornice).paddingLeft) - 2;
-    // sul computer si vede la pagina intera; sul telefono riempie la larghezza, ma lascia posto alle opzioni se ci sono
-    const altezza = !matchMedia("(max-width: 760px)").matches ? Math.max(innerHeight - 370, 280)
+    // sul computer si vede la pagina intera, o larga abbastanza da leggerla se ci si lavora sopra; sul telefono riempie la larghezza, ma lascia posto alle opzioni se ci sono
+    const altezza = !matchMedia("(max-width: 760px)").matches && !tipo.larga ? Math.max(innerHeight - 370, 280)
       : tipo.fianco ? Math.max(innerHeight * 0.38, 200) : Infinity;
-    const base = Math.min(spazio, altezza * larga / alta, larga * 3);
+    const base = Math.min(spazio, altezza * larga / alta, larga * (tipo.larga && !TELEFONO ? 1.4 : 3));
     foglio.carta.style.width = `${Math.round(base * zoom)}px`;
     foglio.carta.style.aspectRatio = `${larga} / ${alta}`;
     foglio.giro.hidden = pagine.length < 2;
@@ -1000,12 +1015,14 @@ function mostraPagine(s, crea) {
 
   async function salva(quelli = documenti) {
     if (occupato) return;
+    tipo.primaDiSalvare?.();
     occupato = true;
+    if (strumenti) strumenti.inert = true;
     corpo.classList.add("attesa");
     const barra = el("progress", { max: 1, ariaLabel: t("Avanzamento", "Progress") });
     azioni.replaceChildren(el("div.avanza", {}, el("p.guida", { role: "status" }, t("Salvo...", "Saving...")), barra));
     motore.ascolta = (evento, dato) => { if (evento === "avanzamento") barra.value = dato; };
-    const creati = [], errori = [], falliti = [];
+    const creati = [], errori = [], falliti = [], avvisi = [];
     try {
       for (const d of quelli) {
         const opzioni = tipo.opzioni(d);
@@ -1013,6 +1030,7 @@ function mostraPagine(s, crea) {
         const esito = await motore.chiedi("salvaPagine", { chiave: s.chiave, percorso: d.percorso, opzioni });
         if (chiuso) return;
         creati.push(...esito.creati);
+        avvisi.push(...esito.avvisi);
         if (esito.errore) {
           errori.push(`${d.nome}: ${esito.errore}`);
           falliti.push(d);
@@ -1027,6 +1045,7 @@ function mostraPagine(s, crea) {
       occupato = false;
       motore.ascolta = null;
       corpo.classList.remove("attesa");
+      if (strumenti) strumenti.inert = false;
     }
     const pronti = creati.length === 1 ? nomeEPeso(creati[0]) : creati.length ? t(`${creati.length} file pronti da scaricare`, `${creati.length} files ready to download`) : "";
     let riquadro;
@@ -1037,7 +1056,7 @@ function mostraPagine(s, crea) {
       daSalvare = false;
       salvato = true;
       guida(tipo.continua);
-      riquadro = riquadroEsito("ok", t("Fatto!", "Done!"), [pronti], creati, [pulsante(tipo.altri, () => scegli.click())]);
+      riquadro = riquadroEsito("ok", t("Fatto!", "Done!"), [pronti, ...avvisi], creati, [pulsante(tipo.altri, () => scegli.click())]);
     }
     azioni.replaceChildren(riquadro);
     riquadro.focus({ preventScroll: true });
@@ -1062,7 +1081,8 @@ function mostraPagine(s, crea) {
   };
   chiudiSchermata.occupata = () => daSalvare;
   const tipo = crea({
-    tutte, guida, mostraSalva,
+    tutte, guida, mostraSalva, avvisa,
+    vai: (p) => vai(tutte().indexOf(p)),
     documenti: () => documenti,
     occupato: () => occupato,
     chiuso: () => chiuso,
@@ -1357,6 +1377,7 @@ function dividi(g) {
 
 /* ------------------------------------------------------------ navigazione */
 let attuale = null;
+let daAprire = null;  // file da aprire subito nello strumento dove si sta andando
 function vaiA() {
   const chiave = location.hash.slice(1);
   if (chiave === attuale) return;
@@ -1372,10 +1393,12 @@ function vaiA() {
   else {
     document.title = `${mostra(s.nome)} - PDF Facile`;
     document.body.classList.add("strumento");  // la lingua si cambia dalla pagina iniziale
-    const pagine = { ruota, dividi, organizza, firma, filigrana, ritaglia }[s.chiave];
+    const pagine = { ruota, dividi, organizza, firma, filigrana, ritaglia, oscura, moduli, aggiungi }[s.chiave];
     if (pagine) mostraPagine(s, pagine);
     else (s.chiave === "correggi_testo" ? mostraCorreggi : mostraStrumento)(s);
+    if (daAprire) riceviFile(daAprire);
   }
+  daAprire = null;
   scrollTo(0, 0);
 }
 addEventListener("hashchange", vaiA);

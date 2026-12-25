@@ -47,9 +47,10 @@ class Strumento:
 ORDINE = [  # nella finestra stanno a quattro a quattro: ogni riga è un gruppo
     "unisci", "dividi", "organizza", "ruota",
     "pdf_word", "pdf_excel", "pdf_testo", "pdf_markdown",
-    "correggi_testo", "firma", "filigrana", "numeri_pagina",
-    "immagini_pdf", "pdf_immagini", "comprimi", "ritaglia",
-    "ricercabile", "proteggi", "sblocca", "ripara",
+    "correggi_testo", "aggiungi", "moduli", "firma",
+    "immagini_pdf", "pdf_immagini", "filigrana", "numeri_pagina",
+    "comprimi", "ritaglia", "ricercabile", "ripara",
+    "oscura", "proteggi", "sblocca",
 ]
 
 

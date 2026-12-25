@@ -5,8 +5,10 @@ import pymupdf
 import pytest
 from PIL import Image
 from test_finestra import apri, finestra, leggi_scritte  # noqa: F401
+from test_moduli_aggiungi import crea_modulo
 
 import lingua
+from strumenti import moduli
 
 
 def apri_con(a, nome, *file):
@@ -156,13 +158,124 @@ def test_finestra_della_firma(finestra, crea_pdf, tmp_path, scelta):  # noqa: F8
     assert len(s.posti) == 1
 
 
+# ---------------------------------------------------------------- oscura
+def test_oscura_cerca_clicca_e_trascina(finestra, crea_pdf):  # noqa: F811
+    s = apri_con(finestra, "Oscura dati riservati", crea_pdf())
+    s.testo.set("testo della")
+    s.copri_tutte()
+    assert len(s.posti) == 3 and "3 riquadri su 3 pagine" in leggi_scritte(finestra.azioni)
+    s.copri_tutte()
+    assert len(s.posti) == 3  # non si copre due volte lo stesso posto
+    x, y = 80 / 595, 97 / 842  # "Questo"
+    sulla_pagina(s, (x, y))
+    assert len(s.posti) == 4 and s.scelto.area[0] < x < s.scelto.area[2]
+    s.togli()
+    sulla_pagina(s, (.1, .5), (.2, .55), (.4, .6))
+    assert s.scelto.area == pytest.approx([.1, .5, .4, .6], abs=.01)
+    a = s.scelto.area
+    sulla_pagina(s, (a[2], a[3]), (.6, .62))  # si allarga come si vuole
+    assert s.scelto.area == pytest.approx([.1, .5, .6, .62], abs=.01)
+    sulla_pagina(s, (.8, .8))  # un clic nel vuoto non copre niente
+    assert len(s.posti) == 4 and s.scelto is None
+    s.testo.set("Pippo")
+    s.copri_tutte()
+    assert "Non l'ho trovato" in s.guida.cget("text")
+    with pymupdf.open(salva(finestra, s)) as d:
+        assert all("testo" not in p.get_text() and "Questo" in p.get_text() for p in d)
+    s.togli_tutti()
+    assert not s.da_salvare
+
+
+def test_oscura_dice_se_la_pagina_diventa_un_immagine(finestra, tmp_path):  # noqa: F811
+    d = pymupdf.open()
+    d.new_page().draw_bezier((80, 110), (100, 60), (120, 200), (400, 150))
+    d.save(tmp_path / "disegno.pdf")
+    s = apri_con(finestra, "Oscura dati riservati", tmp_path / "disegno.pdf")
+    sulla_pagina(s, (.1, .1), (.2, .2), (.3, .3))
+    salva(finestra, s)
+    assert "diventata un'immagine" in finestra.dettaglio_esito.cget("text")
+
+
+# ---------------------------------------------------------------- moduli
+def test_compila_un_modulo(finestra, tmp_path):  # noqa: F811
+    f = crea_modulo(tmp_path / "modulo.pdf")
+    s = apri_con(finestra, "Compila moduli", f)
+    s.root.update()
+    assert s.campo[1]["nome"] == "nome"  # si può scrivere subito
+    s.casella.insert(0, "Mario")
+    s.passa(1)
+    assert s.campo[1]["nome"] == "note"
+    s.casella.insert("1.0", "uno\ndue")
+    s.root.update()
+    campi = {c["nome"]: c for c in s.campi_di(s.riquadro)}
+
+    def clicca(area):
+        sulla_pagina(s, ((area[0] + area[2]) / 2, (area[1] + area[3]) / 2))
+
+    clicca(campi["accetto"]["area"])
+    donna, uomo = (c for c in s.campi_di(s.riquadro) if c["tipo"] == "radio")
+    clicca(donna["area"])
+    clicca(uomo["area"])
+    clicca(campi["cf"]["area"])
+    s.casella.insert(0, "x" * 30)
+    assert len(s.casella.get()) == 16
+    clicca(campi["paese"]["area"])
+    s.casella.set("Francia")
+    with pymupdf.open(salva(finestra, s)) as d:
+        valori = moduli.campi(d)[1]
+    assert valori == {"nome": "Mario", "note": "uno\ndue", "cf": "x" * 16, "accetto": "Yes", "citta": "", "paese": "fr",
+                      "sesso": uomo["stato"]}
+    assert f.exists() and not s.da_salvare
+
+
+def test_modulo_senza_campi(finestra, crea_pdf):  # noqa: F811
+    s = apri_con(finestra, "Compila moduli", crea_pdf())
+    assert "non ha campi" in s.guida.cget("text")
+    next(w for w in finestra.azioni.winfo_children() if w.cget("text") == "Scrivi sopra la pagina").invoke()
+    s.root.update()
+    assert finestra.strumento.nome == "Aggiungi testo e foto" and len(finestra.schermata.riquadri) == 3
+
+
+# ---------------------------------------------------------------- aggiungi
+def test_scrive_evidenzia_e_spunta(finestra, crea_pdf, tmp_path):  # noqa: F811
+    s = apri_con(finestra, "Aggiungi testo e foto", crea_pdf())
+    sulla_pagina(s, (.3, .3))
+    assert s.scelto and str(s.pulsante_salva.cget("state")) == "disabled"  # vuoto: non c'è ancora niente
+    sulla_pagina(s, (.3, .4))
+    assert len(s.posti) == 1  # quello lasciato vuoto è sparito
+    s.casella.insert("1.0", "Mario Rossi")
+    s.scritto()
+    assert str(s.pulsante_salva.cget("state")) == "normal"
+    larga = s.scelto.area[2] - s.scelto.area[0]
+    s.cambia_misura(1)
+    assert s.scelto.segno["misura"] == 13 and s.scelto.area[2] - s.scelto.area[0] > larga
+    a = list(s.scelto.area)
+    sulla_pagina(s, (a[2], a[3]), (a[2] + (a[2] - a[0]), a[3]))
+    assert s.scelto.segno["misura"] == pytest.approx(26, abs=1.5)
+    s.cambia_colore("Blu")
+    s.cambia_modo("evidenzia")
+    sulla_pagina(s, (80 / 595, 97 / 842))
+    assert s.scelto.segno == {"tipo": "evidenzia", "colore": "Giallo"}
+    s.cambia_modo("spunta")
+    sulla_pagina(s, (.5, .6))
+    assert (s.scelto.area[0] + s.scelto.area[2]) / 2 == pytest.approx(.5, abs=.01) and s.scelto.segno["colore"] == "Blu"
+    Image.new("RGB", (300, 200), "red").save(tmp_path / "foto.png")
+    s.metti_immagine(tmp_path / "foto.png")
+    (tmp_path / "rotta.png").write_bytes(b"no")
+    s.metti_immagine(tmp_path / "rotta.png")
+    assert "Non riesco a leggere l'immagine" in s.guida.cget("text") and len(s.posti) == 4
+    with pymupdf.open(salva(finestra, s)) as d:
+        assert "Mario Rossi" in d[0].get_text() and len(d[0].get_images()) == 1 and "Mario" not in d[1].get_text()
+
+
 # ---------------------------------------------------------------- tutte
 @pytest.mark.parametrize("scelta", ["it", "en"])
-@pytest.mark.parametrize("nome", ["Organizza pagine", "Ritaglia PDF", "Filigrana", "Firma PDF"])
-def test_tutto_visibile_nella_finestra_piu_piccola(finestra, crea_pdf, nome, scelta):  # noqa: F811
+@pytest.mark.parametrize("nome", ["Organizza pagine", "Ritaglia PDF", "Filigrana", "Firma PDF", "Oscura dati riservati",
+                                  "Compila moduli", "Aggiungi testo e foto"])
+def test_tutto_visibile_nella_finestra_piu_piccola(finestra, crea_pdf, tmp_path, nome, scelta):  # noqa: F811
     lingua.imposta(scelta)
     finestra.root.geometry("{}x{}".format(*finestra.root.minsize()))
-    finestra.iniziali = [crea_pdf(pagine=20)]
+    finestra.iniziali = [crea_modulo(tmp_path / "modulo.pdf") if nome == "Compila moduli" else crea_pdf(pagine=20)]
     finestra.apri_strumento(next(s for s in finestra.strumenti if s.nome == nome))
     finestra.root.update()
     s = finestra.schermata
@@ -176,6 +289,11 @@ def test_tutto_visibile_nella_finestra_piu_piccola(finestra, crea_pdf, nome, sce
     elif nome == "Ritaglia PDF":
         s.imposta([.1, .1, .9, .9])
         s.mostra_salva()
+    elif nome == "Oscura dati riservati":
+        s.testo.set("testo")
+        s.copri_tutte()
+    elif nome == "Aggiungi testo e foto":
+        sulla_pagina(s, (.3, .3))
     finestra.root.update()
 
     def controlla(zona):

@@ -938,12 +938,14 @@ function mostraPagine(s, crea) {
     griglie = el("div.pagine", {});
     pannello = el("div.pannello", {});
     azioni = el("div.azioni", {});
+    const fondo = el("div.fondo.fisso", {}, pannello, azioni);
     corpo.replaceChildren(
       el("div.fila.barra.gira", {},
         ...tipo.comandi(),
         el("div.fila.zoom", {}, pulsante("−", () => ingrandisci(-1), "icona", { ariaLabel: t("Miniature più piccole", "Smaller thumbnails") }),
           pulsante("+", () => ingrandisci(1), "icona", { ariaLabel: t("Miniature più grandi", "Larger thumbnails") }))),
-      griglie, el("div.fondo.fisso", {}, pannello, azioni));
+      griglie, fondo);
+    sopraTastiera(fondo, mostraCampo);
     ingrandisci(0);
   }
 
@@ -1066,6 +1068,12 @@ function mostraPagine(s, crea) {
       azzera || pulsante(t("Svuota", "Clear"), () => { if (vaBene()) inizio(); }),
       pulsante(t("Aggiungi PDF", "Add PDFs"), () => scegli.click()),
       pulsante(scritta, () => salva(), "principale", { disabled: !pronto }));
+    if (window.visualViewport && tastieraAperta()) mostraCampo();  // con un pulsante in più la parte in basso cresce e può coprirlo
+  }
+
+  /* Il campo delle pagine, o quello del peso, mentre ci si scrive. */
+  function mostraCampo() {
+    if (document.activeElement.matches(".quali, .mb")) portaInVista(document.activeElement);
   }
 
   async function salva(quelli = documenti) {

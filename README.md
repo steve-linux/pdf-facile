@@ -17,8 +17,8 @@ un pulsante **Avvia**.
 | Strumento | A cosa serve |
 |---|---|
 | **Unisci PDF** | Unisce più PDF (e immagini) in uno solo, nell'ordine che scegli |
-| **Dividi / estrai pagine** | Mostra tutte le pagine: si cliccano quelle da tenere, o quelle da cui comincia un altro PDF |
-| **Organizza pagine** | Trascini le pagine nell'ordine che vuoi ed elimini quelle che non servono |
+| **Dividi / estrai pagine** | Mostra tutte le pagine: si cliccano quelle da tenere, o quelle da cui comincia un altro PDF. Divide anche per peso, per esempio in file da 10 MB |
+| **Organizza pagine** | Trascini le pagine nell'ordine che vuoi ed elimini quelle che non servono; quelle bianche le trova da solo |
 | **Ruota pagine** | Vedi tutte le pagine e clicchi quelle storte o capovolte: ognuna si gira nel suo verso |
 | **PDF in Word** | Trasforma PDF, scansioni e foto in documenti Word modificabili |
 | **PDF in Excel** | Porta le tabelle in Excel; numeri, percentuali e date diventano valori veri |
@@ -32,10 +32,14 @@ un pulsante **Avvia**.
 | **Numeri di pagina** | Scrive "Pagina 1 di 10" in fondo a ogni pagina |
 | **Immagini in PDF** | Mette foto e immagini in un PDF, una per pagina A4 |
 | **PDF in immagini** | Salva ogni pagina come JPG o PNG |
-| **Comprimi PDF** | Rende i PDF più leggeri, per esempio da mandare via email |
+| **Estrai immagini** | Salva le foto contenute nel PDF, una per una, con la loro qualità |
+| **Comprimi PDF** | Rende i PDF più leggeri, per esempio da mandare via email, anche in bianco e nero |
 | **Ritaglia PDF** | Toglie i margini, trascinando un riquadro o trovando da solo quelli bianchi |
+| **Uniforma in A4** | Porta in A4 le pagine di misure diverse, per esempio scansioni e foto |
+| **Più pagine per foglio** | Mette 2 o 4 pagine su ogni A4, per stampare risparmiando carta |
 | **Rendi PDF ricercabile** | Nelle scansioni si potrà cercare (Ctrl+F) e copiare il testo |
 | **Oscura dati riservati** | Copri nomi, numeri e firme: nella copia vengono cancellati davvero, non solo coperti |
+| **Pulisci dati nascosti** | Toglie autore, commenti e allegati prima di inviare un file, e il luogo dalle foto |
 | **Metti password** | Crea una copia del PDF che si apre solo con la password |
 | **Togli password** | Crea una copia senza password, se conosci quella giusta |
 | **Ripara PDF** | Recupera quello che si può dai PDF rovinati che non si aprono più |
@@ -102,6 +106,10 @@ viene tolto davvero dal PDF, non solo coperto.
   e in più allegati, commenti nascosti e proprietà del documento. I moduli non si possono più riempire. Se in una
   pagina resta qualcosa sotto un riquadro, la pagina diventa un'immagine e il programma lo dice. Cerca il testo ma non
   nelle scansioni senza testo: prima di mandare la copia ricontrollala, perché lo stesso dato può essere scritto altrove.
+- *Pulisci dati nascosti* non cambia quello che si legge sulla pagina. Avvisa, ma non li toglie, se ci sono livelli spenti o
+  qualcosa oltre il bordo delle pagine ritagliate. Le firme digitali non restano, perché contengono il nome di chi firma.
+- *Più pagine per foglio* è per stampare: nella copia i collegamenti non funzionano e i moduli non si possono più riempire.
+- *Togli le bianche* nel dubbio lascia la pagina: una macchia o un'ombra scura bastano perché resti.
 - *Compila moduli* non fa i calcoli che alcuni moduli farebbero da soli, e non apre quelli di tipo XFA, che funzionano
   solo con Adobe Reader. Se il PDF non ha campi si passa ad *Aggiungi testo e foto*.
 - *Ripara PDF* recupera le pagine che ci sono ancora: quelle andate perse non tornano, e il programma dice quali.
@@ -122,7 +130,7 @@ viene tolto davvero dal PDF, non solo coperto.
 
 ## Versione web
 
-Gli stessi 23 strumenti si usano anche dal browser, su computer e telefono, senza
+Gli stessi 27 strumenti si usano anche dal browser, su computer e telefono, senza
 installare niente: [pdffacile.netlify.app/app](https://pdffacile.netlify.app/app/).
 I file non vengono caricati: il programma gira dentro il browser. La prima volta
 scarica circa 23 MB di componenti, che diventano fino a 60 con Word e OCR; poi il browser li tiene.
@@ -136,6 +144,7 @@ Il programma è in Python, con interfaccia Tkinter.
 app/
 ├── app.py            finestra principale
 ├── comune.py         file, nomi, immagini, intervalli di pagine
+├── fogli.py          pagine intere rimpicciolite o ingrandite su un foglio A4
 ├── ocr.py            OCR locale (motore Tesseract incluso in PyMuPDF)
 ├── lingua.py         italiano e inglese
 ├── stile.py          colori della finestra

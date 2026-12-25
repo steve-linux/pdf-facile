@@ -295,6 +295,12 @@ class Rotazione:
         except Exception:  # pagina rovinata
             return []
 
+    def bianca(self, percorso, n):
+        """Per "Organizza pagine": True se sulla pagina non c'è niente."""
+        from strumenti.organizza import bianca
+
+        return bianca(self.aperti[percorso].doc[n])
+
     def anteprima(self, percorso, n, lato, opzioni):
         """La pagina con la filigrana."""
         from strumenti.filigrana import anteprima

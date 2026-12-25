@@ -1199,7 +1199,7 @@ function dividi(g) {
   let ultima = null;   // l'ultima pagina cliccata, per Maiusc + clic
   let errore = "";
   let lettura = 0, leggo = false;  // il campo Pagine lo legge il motore
-  let quali, zona, modi;
+  let quali, zona, modi, peso;
 
   /* ---- comandi */
   function comandi() {
@@ -1209,16 +1209,24 @@ function dividi(g) {
       onkeydown(e) { if (e.key === "Enter") this.blur(); },
     });
     const scelta = (chiave, testo) => pulsante(testo, () => cambiaModo(chiave), "modo");
-    modi = { estrai: scelta("estrai", t("Estrai pagine", "Extract pages")), dividi: scelta("dividi", t("Dividi in più PDF", "Split the PDF")) };
+    peso ||= el("input.mb", {
+      type: "text", inputMode: "decimal", autocomplete: "off", value: "10", id: "mb", oninput: () => { if (!g.occupato()) g.mostraSalva(); },
+      onkeydown(e) { if (e.key === "Enter") this.blur(); },
+    });
+    modi = {
+      estrai: scelta("estrai", t("Estrai pagine", "Extract pages")), dividi: scelta("dividi", t("Dividi in più PDF", "Split the PDF")),
+      peso: scelta("peso", t("Per peso", "By size")),
+    };
     zona = el("div.fila.scelte", {});
     mostraComandi();
-    return [el("div.modi", { role: "group", ariaLabel: t("Cosa fare", "What to do") }, modi.estrai, modi.dividi), zona];
+    return [el("div.modi", { role: "group", ariaLabel: t("Cosa fare", "What to do") }, modi.estrai, modi.dividi, modi.peso), zona];
   }
 
   function mostraComandi() {
     for (const [chiave, b] of Object.entries(modi)) b.setAttribute("aria-pressed", chiave === modo);
     zona.replaceChildren(...(modo === "estrai"
       ? [quali, pulsante(t("Tutte", "All"), () => scegliOgni(true)), pulsante(t("Nessuna", "None"), () => scegliOgni(false))]
+      : modo === "peso" ? [el("label", { htmlFor: "mb" }, t("Al massimo", "At most")), peso, el("span", {}, t("MB per ogni PDF", "MB for each PDF"))]
       : [pulsante(t("Un PDF per pagina", "One PDF per page"), () => tagliaOgni(true)), pulsante(t("Togli i tagli", "Remove the cuts"), () => tagliaOgni(false))]));
   }
 
@@ -1246,6 +1254,7 @@ function dividi(g) {
         p.bottone.ariaLabel = `${t("Pagina", "Page")} ${p.n + 1}` + (comincia ? `. ${t("Qui comincia il PDF", "Start of PDF")} ${parte + 1}` : "");
         if (modo === "estrai") p.bottone.setAttribute("aria-pressed", scelta);
         else p.bottone.removeAttribute("aria-pressed");
+        p.bottone.disabled = modo === "peso";  // dove tagliare lo decide il peso
       }
       d.griglia.classList.toggle("tagliabile", modo === "dividi");
     }
@@ -1321,6 +1330,13 @@ function dividi(g) {
     cambiato();
   }
 
+  /* I byte di "10" o "2,5" MB, come leggi_peso in app/strumenti/dividi.py. 0 se non è un numero che va bene. */
+  function massimo() {
+    const testo = peso.value.trim().toLowerCase().replace(/mb$/, "").trim().replace(",", ".");
+    const mb = /^\d*\.?\d+$|^\d+\.$/.test(testo) ? Number(testo) : 0;
+    return mb >= 0.1 && mb <= 10000 ? mb * 1e6 : 0;
+  }
+
   function tocca(p, evento) {
     const d = p.documento;
     if (modo === "dividi") {
@@ -1352,9 +1368,20 @@ function dividi(g) {
       scriviCampo();
       cambiato();
     },
-    opzioni: (d) => (modo === "dividi" ? d.tagli.size > 0 && { tagli: [...d.tagli] } : d.scelte.length > 0 && { pagine: d.scelte }),
+    opzioni: (d) => (modo === "peso" ? massimo() > 0 && d.file.size > massimo() && { peso: peso.value } : modo === "dividi" ? d.tagli.size > 0 && { tagli: [...d.tagli] } : d.scelte.length > 0 && { pagine: d.scelte }),
     stato() {
       const documenti = g.documenti(), totale = g.tutte().length;
+      if (modo === "peso") {
+        const limite = massimo(), serve = limite > 0 && documenti.some((d) => d.file.size > limite), uno = documenti.length === 1;
+        return {
+          testo: !limite ? t("Scrivi quanti MB al massimo, per esempio 10.", "Write the maximum size in MB, for example 10.")
+            : serve ? t("Ogni nuovo PDF avrà più pagine possibile senza superare il peso scelto: comodo per gli allegati delle email.",
+              "Each new PDF will have as many pages as possible without going over the size: handy for email attachments.")
+              : uno ? t("Pesa già meno del limite: non serve dividerlo.", "It's already under the limit: no need to split it.")
+                : t("Pesano già meno del limite: non serve dividerli.", "They're already under the limit: no need to split them."),
+          attenzione: !limite, scritta: t("Dividi", "Split"), pronto: serve,
+        };
+      }
       if (modo === "dividi") {
         const pdf = documenti.reduce((n, d) => n + (d.tagli.size && d.tagli.size + 1), 0);
         return {

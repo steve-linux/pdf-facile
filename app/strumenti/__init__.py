@@ -48,9 +48,10 @@ ORDINE = [  # nella finestra stanno a quattro a quattro: ogni riga è un gruppo
     "unisci", "dividi", "organizza", "ruota",
     "pdf_word", "pdf_excel", "pdf_testo", "pdf_markdown",
     "correggi_testo", "aggiungi", "moduli", "firma",
-    "immagini_pdf", "pdf_immagini", "filigrana", "numeri_pagina",
-    "comprimi", "ritaglia", "ricercabile", "ripara",
-    "oscura", "proteggi", "sblocca",
+    "immagini_pdf", "pdf_immagini", "estrai_immagini", "filigrana",
+    "ritaglia", "uniforma", "piu_per_foglio", "numeri_pagina",
+    "comprimi", "ricercabile", "ripara", "oscura",
+    "pulisci", "proteggi", "sblocca",
 ]
 
 

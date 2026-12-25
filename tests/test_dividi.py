@@ -5,7 +5,7 @@ from test_finestra import apri, finestra, leggi_scritte  # noqa: F811, F401
 
 import lingua
 import schermata_dividi
-from schermata_dividi import DIVIDI, ESTRAI
+from schermata_dividi import DIVIDI, ESTRAI, PESO
 
 
 def apri_dividi(a, *file):
@@ -93,6 +93,29 @@ def test_clicca_dove_comincia_un_altro_pdf(finestra, crea_pdf):  # noqa: F811
     assert s.quali.get() == "2" and not spento(s)
 
 
+def test_dividi_per_peso(finestra, tmp_path):  # noqa: F811
+    from test_fogli_pulizia import rumore
+
+    doc = pymupdf.open()
+    for n in range(6):
+        doc.new_page().insert_image((72, 100, 500, 500), stream=rumore(560, 560, n))
+    doc.save(tmp_path / "foto.pdf")
+    s = apri_dividi(finestra, tmp_path / "foto.pdf")
+    s.cambia_modo(PESO)
+    assert s.peso.get() == "10" and spento(s) and "non serve" in s.guida.cget("text")
+    s.peso.set("tanto")
+    assert spento(s) and "MB" in s.guida.cget("text")
+    s.peso.set("0,5")
+    clicca(s, 3)
+    assert not spento(s)
+    s.salva()
+    assert finestra.esito == "ok"
+    file = list(finestra.creati[0].iterdir())
+    assert len(file) > 1 and all(f.stat().st_size <= 500_000 for f in file)
+    s.cambia_modo(ESTRAI)
+    assert spento(s)
+
+
 def test_piu_file(finestra, crea_pdf):  # noqa: F811
     s = apri_dividi(finestra, crea_pdf("a.pdf", pagine=2), crea_pdf("b.pdf", pagine=5))
     s.quali.set("1, 4")
@@ -128,7 +151,7 @@ def test_tutto_visibile_nella_finestra_piu_piccola(finestra, crea_pdf, scelta): 
     finestra.apri_strumento(next(s for s in finestra.strumenti if s.nome == "Dividi / estrai pagine"))
     s = finestra.schermata
     s.tutte()
-    for modo in (ESTRAI, DIVIDI):
+    for modo in (ESTRAI, DIVIDI, PESO):
         s.cambia_modo(modo)
         finestra.root.update()
         for zona in (s.zona.master, s.zona, finestra.azioni):

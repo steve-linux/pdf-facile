@@ -6,9 +6,6 @@ from strumenti import Strumento
 
 
 def esegui(file, opzioni, ctx):
-    if not ocr_disponibile():
-        raise ValueError(t("l'OCR non è installato: rilancia l'installazione",
-                           "OCR is not installed: run the installer again"))
     creati = []
     for i, f in enumerate(file):
         ctx.controlla()
@@ -17,6 +14,9 @@ def esegui(file, opzioni, ctx):
         for n, pagina in enumerate(doc, 1):
             ctx.controlla()
             if e_scansione(pagina):
+                if not ocr_disponibile():
+                    raise ValueError(t("l'OCR non è installato: rilancia l'installazione",
+                                       "OCR is not installed: run the installer again"))
                 ctx.log(t(f"{f.name}: leggo la pagina {n} di {doc.page_count}...",
                           f"{f.name}: reading page {n} of {doc.page_count}..."))
                 aggiungi_testo_invisibile(pagina)

@@ -348,6 +348,19 @@ def test_excel_senza_tabelle_e_caratteri_strani(crea_pdf, ctx, monkeypatch):
 
 
 # ---------------------------------------------------------------- ricercabile
+
+def test_ricercabile_con_il_testo_non_chiede_l_ocr(crea_pdf, ctx, monkeypatch):
+    # la versione web scarica l'OCR solo se c'è una scansione da leggere
+    monkeypatch.setattr(ricercabile, "ocr_disponibile", lambda: False)
+    assert ricercabile.esegui([crea_pdf()], {}, ctx) == []
+    assert "ha già il testo" in ctx.messaggi[-1]
+
+
+def test_ricercabile_senza_ocr_lo_dice(crea_scansione, ctx, monkeypatch):
+    monkeypatch.setattr(ricercabile, "ocr_disponibile", lambda: False)
+    with pytest.raises(ValueError, match="OCR non è installato"):
+        ricercabile.esegui([crea_scansione()], {}, ctx)
+
 @serve_ocr
 @pytest.mark.parametrize("rotazione", [0, 90])
 def test_ricercabile(crea_scansione, tmp_path, ctx, rotazione):

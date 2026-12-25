@@ -21,6 +21,7 @@
 <link rel="icon" href="/img/icona.png" type="image/png">
 <link rel="apple-touch-icon" href="/img/icona-180.png">
 <link rel="preload" href="/font/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/strumenti.css">
 <link rel="stylesheet" href="/stile.css">
 <script src="/lingua.js"></script>
 </head>
@@ -30,107 +31,129 @@
 <header>
   <a class="marchio" href="/?it"><img src="/img/icona.png" alt="" width="40" height="40">PDF Facile</a>
   <nav aria-label="Sezioni">
-    <a href="#strumenti">Strumenti</a>
-    <a href="#come-si-usa">Come si usa</a>
+    <a href="#guida">Guida</a>
+    <a href="/manuale/manuale-pdf-facile.pdf">Manuale</a>
     <a href="#domande">Domande</a>
-    <a href="#scarica">Scarica</a>
+    <a class="vai sistemi" href="#windows">Scarica per Windows</a>
+    <a class="vai sistemi" href="#linux">Scarica per Linux</a>
+    <a class="vai tutti" href="#scarica">Scarica</a>
   </nav>
   <a class="lingua" href="/en/" lang="en" hreflang="en">English</a>
 </header>
 
 <main id="contenuto">
 <section class="apertura">
-  <svg class="nastri" viewBox="0 0 600 700" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
-    <path d="M0 700V210Q0 0 210 0H600L490 120H250Q120 120 120 250V580Z"/>
-    <path d="M160 700V400Q160 250 310 250H600L500 360H370Q270 360 270 460V590Z"/>
-  </svg>
   <div class="testo">
-    <h1>I tuoi PDF, sistemati sul tuo computer, telefono e tablet</h1>
-    <p>Scarica il programma per Windows e Linux, oppure usa PDF Facile dal browser su Mac, iPhone, iPad e Android. In ogni caso i tuoi file restano sul tuo dispositivo: non vengono caricati da nessuna parte.</p>
-    <p class="scelte"><a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.4.0/Installa-PDF-Facile.exe">Scarica per Windows</a>
+    <h1>I tuoi PDF, senza caricarli su internet</h1>
+    <p>Scegli uno strumento e comincia. Il lavoro si fa dentro il tuo dispositivo, e i file restano lì. Gratis e senza registrarsi.</p>
+  </div>
+  <svg class="figura" viewBox="0 0 520 260" role="img" aria-label="Un PDF diventa un documento Word dentro il tuo dispositivo, senza essere caricato su internet.">
+    <path class="ombra" d="M52 0H338Q352 0 352 14V206H390V222Q390 232 380 232H10Q0 232 0 222V206H38V14Q38 0 52 0Z"/>
+    <path class="schermo" d="M58 14H332Q338 14 338 20V198H52V20Q52 14 58 14Z"/>
+    <g class="carta"><path d="M84 48H138L156 66V146H84Z"/><path d="M234 48H288L306 66V146H234Z"/></g>
+    <text class="tipo pdf" x="120" y="112">PDF</text><text class="tipo word" x="270" y="112">Word</text>
+    <path class="freccia" d="M174 97H212M200 84L214 97L200 110"/>
+    <text class="scritta scura" x="195" y="180">Il tuo dispositivo</text>
+    <path class="filo" d="M366 97H384M404 97H422"/><path class="taglio" d="M382 114L406 80"/>
+    <path class="nuvola" d="M446 122Q428 122 428 105T446 88Q450 66 472 66T498 86Q516 87 516 104T498 122Z"/>
+    <text class="scritta" x="456" y="148">Nessun<tspan x="456" dy="21">caricamento</tspan></text>
+  </svg>
+</section>
+
+<section id="strumenti" class="strumenti">
+  <h2>Cosa vuoi fare?</h2>
+  <fieldset class="filtro"><legend>Mostra</legend><label><input type="radio" name="gruppo" value="tutti" checked><span>Tutti (27)</span></label><label><input type="radio" name="gruppo" value="pagine"><span>Pagine</span></label><label><input type="radio" name="gruppo" value="converti"><span>Converti</span></label><label><input type="radio" name="gruppo" value="scrivi"><span>Scrivi e firma</span></label><label><input type="radio" name="gruppo" value="proteggi"><span>Proteggi e ripara</span></label></fieldset>
+  <ul class="griglia">
+      <li class="pagine"><a class="riquadro" href="/app/?it#unisci"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#unisci"/></svg><strong>Unisci PDF</strong><span>Unisce più PDF in uno solo, nell'ordine che scegli</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?it#dividi"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#dividi"/></svg><strong>Dividi / estrai pagine</strong><span>Tiene solo alcune pagine o divide il PDF in più file</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?it#organizza"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#organizza"/></svg><strong>Organizza pagine</strong><span>Sposta le pagine ed elimina quelle che non servono</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?it#ruota"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#ruota"/></svg><strong>Ruota pagine</strong><span>Raddrizza pagine storte o capovolte</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?it#pdf_word"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pdf_word"/></svg><strong>PDF in Word</strong><span>Trasforma PDF e foto in documenti Word</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?it#pdf_excel"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pdf_excel"/></svg><strong>PDF in Excel</strong><span>Porta le tabelle di PDF e foto in un foglio Excel</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?it#pdf_testo"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pdf_testo"/></svg><strong>Foto e PDF in testo</strong><span>Salva in un file .txt il testo di foto e PDF</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?it#pdf_markdown"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pdf_markdown"/></svg><strong>PDF in Markdown</strong><span>Testo con titoli, elenchi e tabelle, per appunti e siti</span></a></li>
+      <li class="scrivi"><a class="riquadro" href="/app/?it#correggi_testo"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#correggi_testo"/></svg><strong>Correggi testo</strong><span>Clicca una parola nel PDF, riscrivila e salva una copia</span></a></li>
+      <li class="scrivi"><a class="riquadro" href="/app/?it#aggiungi"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#aggiungi"/></svg><strong>Aggiungi testo e foto</strong><span>Scrive sulla pagina, evidenzia, mette spunte</span></a></li>
+      <li class="scrivi"><a class="riquadro" href="/app/?it#moduli"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#moduli"/></svg><strong>Compila moduli</strong><span>Riempie i campi di un PDF e segna le caselle</span></a></li>
+      <li class="scrivi"><a class="riquadro" href="/app/?it#firma"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#firma"/></svg><strong>Firma PDF</strong><span>Disegni o scrivi la firma e la metti sulla pagina</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?it#immagini_pdf"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#immagini_pdf"/></svg><strong>Immagini in PDF</strong><span>Mette foto e immagini in un PDF, una per pagina</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?it#pdf_immagini"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pdf_immagini"/></svg><strong>PDF in immagini</strong><span>Salva ogni pagina come foto JPG o PNG</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?it#estrai_immagini"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#estrai_immagini"/></svg><strong>Estrai immagini</strong><span>Salva le foto contenute nel PDF, una per una</span></a></li>
+      <li class="scrivi"><a class="riquadro" href="/app/?it#filigrana"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#filigrana"/></svg><strong>Filigrana</strong><span>Mette una scritta o un logo su tutte le pagine</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?it#ritaglia"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#ritaglia"/></svg><strong>Ritaglia PDF</strong><span>Toglie i margini, da tutte le pagine o da una sola</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?it#uniforma"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#uniforma"/></svg><strong>Uniforma in A4</strong><span>Porta pagine di misure diverse tutte in A4</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?it#piu_per_foglio"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#piu_per_foglio"/></svg><strong>Più pagine per foglio</strong><span>Mette 2 o 4 pagine su un A4, per risparmiare carta</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?it#numeri_pagina"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#numeri_pagina"/></svg><strong>Numeri di pagina</strong><span>Scrive il numero in fondo a ogni pagina</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?it#comprimi"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#comprimi"/></svg><strong>Comprimi PDF</strong><span>Rende i PDF più leggeri, per mandarli via email</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?it#ricercabile"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#ricercabile"/></svg><strong>Rendi PDF ricercabile</strong><span>Nelle scansioni si potrà cercare e copiare il testo</span></a></li>
+      <li class="proteggi"><a class="riquadro" href="/app/?it#ripara"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#ripara"/></svg><strong>Ripara PDF</strong><span>Recupera quello che si può da un PDF che non si apre</span></a></li>
+      <li class="proteggi"><a class="riquadro" href="/app/?it#oscura"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#oscura"/></svg><strong>Oscura dati riservati</strong><span>Copre di nero nomi e numeri e li cancella dal file</span></a></li>
+      <li class="proteggi"><a class="riquadro" href="/app/?it#pulisci"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pulisci"/></svg><strong>Pulisci dati nascosti</strong><span>Toglie autore, commenti e allegati prima di inviare</span></a></li>
+      <li class="proteggi"><a class="riquadro" href="/app/?it#proteggi"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#proteggi"/></svg><strong>Metti password</strong><span>Crea una copia del PDF che si apre solo con la password</span></a></li>
+      <li class="proteggi"><a class="riquadro" href="/app/?it#sblocca"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#sblocca"/></svg><strong>Togli password</strong><span>Crea una copia senza password, se la conosci</span></a></li>
+  </ul>
+</section>
+
+<nav class="porte" aria-label="Altri modi di usare PDF Facile">
+  <ul>
+    <li><a href="#windows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l8-1v7H3zM13 3.700L21 2.500V11h-8zM3 13h8v7l-8-1zM13 13h8v8.500l-8-1.200z"/></svg><strong>Per Windows</strong><span>Scarica il programma</span></a></li>
+    <li><a href="#linux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 9l3 3-3 3M12.500 15H17"/></svg><strong>Per Linux</strong><span>Scarica il programma</span></a></li>
+    <li><a href="#guida"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300q-1 .5-1 1.700M12 16.500v.2"/></svg><strong>Guida rapida</strong><span>Tre passaggi</span></a></li>
+    <li><a href="/manuale/manuale-pdf-facile.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6q-3-2-8-2v14q5 0 8 2 3-2 8-2V4q-5 0-8 2zM12 6v14"/></svg><strong>Manuale</strong><span>PDF, 36 pagine</span></a></li>
+  </ul>
+</nav>
+
+<section class="fascia resta">
+  <div>
+    <h2>Dove vanno i tuoi file? Da nessuna parte</h2>
+    <p>Molti siti per i PDF ti fanno caricare il documento su un loro computer e poi te lo ridanno. PDF Facile fa il contrario: è il programma che arriva da te e lavora dentro il tuo browser.</p>
+  </div>
+  <ul>
+    <li><strong>Non c'è un posto dove mandarli.</strong> Il sito contiene solo pagine e componenti da scaricare: non ha niente che possa ricevere i tuoi documenti.</li>
+    <li><strong>Nel browser internet serve, ma non per i tuoi file.</strong> Serve per scaricare la pagina e gli strumenti. I PDF non vengono caricati.</li>
+    <li><strong>I programmi per Windows e Linux funzionano senza internet.</strong> Una volta scaricati fanno tutto sul computer, anche leggere il testo di scansioni e foto.</li>
+    <li><strong>Gli originali non cambiano.</strong> Ottieni sempre una copia nuova: il file di partenza resta com'era.</li>
+  </ul>
+</section>
+
+<section id="scarica" class="scarica">
+  <div class="capo">
+    <h2>Per lavorare senza internet, scarica il programma</h2>
+    <p>Il programma per computer è gratuito e va bene anche per i file molto grandi. Su Mac, iPhone, iPad e Android usa gli strumenti di questa pagina: non si installa niente.</p>
+  </div>
+  <div class="sistema" id="windows">
+    <h3>Windows</h3>
+    <p>Windows 10 e 11 a 64 bit, 71 MB</p>
+    <a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.4.0/Installa-PDF-Facile.exe">Scarica per Windows</a>
+    <p>Apri il file e premi <strong>Installa</strong>. Se Windows mostra un avviso, clicca <strong>Ulteriori informazioni</strong> e poi <strong>Esegui comunque</strong>: <a href="#avviso-windows">ecco perché compare</a>.</p>
+  </div>
+  <div class="sistema" id="linux">
+    <h3>Linux</h3>
+    <p>Linux a 64 bit (x86_64), 155 MB</p>
     <a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.4.0/PDF-Facile-x86_64.AppImage">Scarica per Linux</a>
-    <a class="pulsante secondo" href="/app/?it">Usalo da PC, telefono, tablet o Mac</a></p>
-    <p class="nota">Gratuito. Il programma è per Windows 10 e 11 a 64 bit (71 MB) o Linux a 64 bit (155 MB).<br>Windows mostra un avviso, o il file per Linux non si apre? <a href="#domande">Ecco cosa fare</a>.</p>
-  </div>
-  <img class="finestra" src="/img/schermata-principale.png" width="1000" height="505" alt="La schermata principale di PDF Facile, con un riquadro per ognuno degli strumenti">
-</section>
-
-<section id="strumenti" class="fascia">
-  <h2>27 strumenti, uno per ogni lavoro</h2>
-  <div class="gruppi">
-    <div>
-      <h3>Converti</h3>
-      <dl>
-        <dt>PDF in Word</dt><dd>Trasforma PDF, scansioni e foto in documenti Word modificabili.</dd>
-        <dt>PDF in Excel</dt><dd>Porta le tabelle in Excel, con numeri e date che sono valori veri.</dd>
-        <dt>Foto e PDF in testo</dt><dd>Legge il testo da foto, scansioni e PDF e lo salva in un file .txt.</dd>
-        <dt>PDF in Markdown</dt><dd>Ricava testo con titoli, elenchi e tabelle, per appunti e siti.</dd>
-        <dt>Immagini in PDF</dt><dd>Mette foto e immagini in un PDF, una per pagina.</dd>
-        <dt>PDF in immagini</dt><dd>Salva ogni pagina come JPG o PNG.</dd>
-        <dt>Estrai immagini</dt><dd>Salva le foto contenute nel PDF, una per una.</dd>
-      </dl>
-    </div>
-    <div>
-      <h3>Sistema le pagine</h3>
-      <dl>
-        <dt>Unisci PDF</dt><dd>Mette più PDF in uno solo, nell'ordine che scegli.</dd>
-        <dt>Dividi / estrai pagine</dt><dd>Tiene solo le pagine che ti servono, o divide un PDF in più file.</dd>
-        <dt>Organizza pagine</dt><dd>Sposti le pagine ed elimini quelle che non servono.</dd>
-        <dt>Uniforma in A4</dt><dd>Porta in A4 scansioni e foto di misure diverse.</dd>
-        <dt>Più pagine per foglio</dt><dd>Mette 2 o 4 pagine su un A4, per stampare risparmiando carta.</dd>
-        <dt>Ruota pagine</dt><dd>Raddrizza le pagine storte o capovolte.</dd>
-        <dt>Ritaglia PDF</dt><dd>Toglie i margini o una parte della pagina.</dd>
-        <dt>Numeri di pagina</dt><dd>Scrive "Pagina 1 di 10" in fondo a ogni pagina.</dd>
-        <dt>Comprimi PDF</dt><dd>Rende i PDF più leggeri, per esempio da mandare via email.</dd>
-      </dl>
-    </div>
-    <div>
-      <h3>Correggi e proteggi</h3>
-      <dl>
-        <dt>Correggi testo</dt><dd>Clicchi una parola nel PDF, la riscrivi e salvi una copia.</dd>
-        <dt>Compila moduli</dt><dd>Riempi i campi di un modulo PDF e segni le caselle.</dd>
-        <dt>Aggiungi testo e foto</dt><dd>Scrivi sulla pagina, evidenzi, metti spunte e immagini.</dd>
-        <dt>Firma PDF</dt><dd>Disegni o scrivi la firma e la metti sulla pagina.</dd>
-        <dt>Filigrana</dt><dd>Mette una scritta o un logo su tutte le pagine.</dd>
-        <dt>Rendi PDF ricercabile</dt><dd>Nelle scansioni potrai cercare e copiare il testo.</dd>
-        <dt>Oscura dati riservati</dt><dd>Copri nomi e numeri: nella copia sono cancellati davvero.</dd>
-        <dt>Pulisci dati nascosti</dt><dd>Toglie autore, commenti e allegati prima di inviare un file.</dd>
-        <dt>Metti password</dt><dd>Crea una copia che si apre solo con la password.</dd>
-        <dt>Togli password</dt><dd>Crea una copia senza password, se conosci quella giusta.</dd>
-        <dt>Ripara PDF</dt><dd>Recupera quello che si può da un PDF che non si apre.</dd>
-      </dl>
-    </div>
+    <p>Clic destro sul file, <strong>Proprietà</strong>, attiva <strong>Eseguibile come programma</strong> e aprilo con un doppio clic. Il nome della voce cambia un po' da un sistema all'altro.</p>
   </div>
 </section>
 
-<section class="fascia correggi">
-  <img src="/img/correggi-testo.png" width="1000" height="560" loading="lazy" alt="Lo strumento Correggi testo: una riga di un preventivo è selezionata e si riscrive nella casella in basso">
+<section id="guida" class="fascia uso">
   <div>
-    <h2>Una data sbagliata? Cliccala e riscrivila</h2>
-    <p>Con <strong>Correggi testo</strong> cambi una data, un nome o un importo direttamente nel PDF, senza passare da Word. Il testo vecchio viene tolto davvero, non solo coperto.</p>
-    <p>È pensato per piccole correzioni dentro una riga. Per riscrivere interi paragrafi usa <strong>PDF in Word</strong>.</p>
-  </div>
-</section>
-
-<section id="come-si-usa" class="fascia uso">
-  <div>
-    <h2>Come si usa</h2>
+    <h2>Guida rapida</h2>
     <ol>
-      <li><strong>Scegli lo strumento.</strong> Apri PDF Facile e clicca il riquadro che ti serve.</li>
-      <li><strong>Trascina i file nella finestra.</strong> Oppure cercali con il pulsante "Aggiungi file".</li>
-      <li><strong>Premi Avvia.</strong> Quando compare il riquadro verde "Fatto!", il risultato è già salvato accanto ai file originali.</li>
+      <li><strong>Scegli lo strumento.</strong> Clicca il riquadro che ti serve, in questa pagina o nel programma.</li>
+      <li><strong>Aggiungi i file.</strong> Trascinali nella pagina, oppure premi "Aggiungi file".</li>
+      <li><strong>Premi Avvia.</strong> Quando compare il riquadro verde "Fatto!", premi <strong>Scarica il file</strong>. Con il programma per computer il risultato è già salvato accanto all'originale.</li>
     </ol>
-    <p>Da telefono, tablet o Mac i passaggi sono gli stessi, nel browser: scegli i file dal dispositivo e alla fine premi <strong>Scarica il file</strong>.</p>
-    <p>I file originali non vengono mai modificati né sovrascritti.</p>
-    <p>Ogni strumento è spiegato passo passo nel <a href="/manuale/manuale-pdf-facile.pdf">manuale</a> (PDF, 36 pagine).</p>
+    <p>Negli strumenti che mostrano le pagine, come Firma PDF e Ruota pagine, lavori direttamente sul foglio e alla fine crei la copia.</p>
+    <p><a class="pulsante rosso" href="/manuale/manuale-pdf-facile.pdf">Apri il manuale</a></p>
+    <p class="nota">PDF di 36 pagine, con gli strumenti spiegati passo passo.</p>
   </div>
-  <img src="/img/unisci-pdf.png" width="1000" height="550" loading="lazy" alt="Lo strumento Unisci PDF a lavoro finito, con il riquadro verde Fatto! e i pulsanti per aprire il file o la cartella">
+  <img src="/img/guida.png" width="1000" height="790" loading="lazy" alt="Unisci PDF nel browser a lavoro finito: l'elenco dei file, il riquadro verde Fatto! e il pulsante Scarica il file">
 </section>
 
 <section id="domande" class="fascia domande">
   <h2>Domande</h2>
   <div>
-    <details open>
+    <details id="avviso-windows" open>
       <summary>Windows mostra un avviso quando apro l'installatore. Perché?</summary>
       <p>Il file non ha una firma digitale a pagamento, quindi Windows non riconosce chi lo ha pubblicato. Se lo hai scaricato da questo sito, clicca <strong>Ulteriori informazioni</strong> e poi <strong>Esegui comunque</strong>.</p>
     </details>
@@ -140,15 +163,15 @@
     </details>
     <details>
       <summary>Serve internet?</summary>
-      <p>Per il programma, solo per scaricarlo: poi tutti gli strumenti funzionano anche senza connessione. La versione per il browser ha bisogno di internet per aprirsi e scaricare i suoi componenti.</p>
+      <p>Nel browser sì: serve per scaricare la pagina e gli strumenti, ma i tuoi file non vengono caricati. Il programma per Windows o Linux ha bisogno di internet solo per essere scaricato: poi tutti gli strumenti funzionano senza connessione.</p>
     </details>
     <details>
       <summary>Posso usarlo su telefono, tablet o Mac?</summary>
-      <p>Sì, con la <a href="/app/?it">versione per il browser</a>: ha gli stessi strumenti e non si installa niente. Va bene anche su un computer con Windows o Linux. La prima volta deve scaricare i suoi componenti, quindi serve la connessione. Per file molto grandi, o per lavorare senza internet, è meglio il programma per Windows o Linux.</p>
+      <p>Sì, con la <a href="/app/?it">versione per il browser</a>: ha gli stessi strumenti e non si installa niente. Va bene anche su un computer con Windows o Linux. Deve scaricare gli strumenti, quindi serve la connessione. Per file molto grandi, o per lavorare senza internet, è meglio il programma per Windows o Linux.</p>
     </details>
     <details>
       <summary>La versione web manda i miei file su internet?</summary>
-      <p>No. Il lavoro si fa dentro il browser: i documenti restano sul tuo telefono, tablet o computer e non vengono caricati. Internet serve solo per aprire la pagina e scaricare i componenti. Un file lascia il dispositivo solo se lo mandi tu a qualcuno, per esempio con il pulsante Condividi.</p>
+      <p>No. Il lavoro si fa dentro il browser: i documenti restano sul tuo telefono, tablet o computer e non vengono caricati. Internet serve solo per scaricare la pagina e gli strumenti. Un file lascia il dispositivo solo se lo mandi tu a qualcuno, per esempio con il pulsante Condividi.</p>
     </details>
     <details>
       <summary>Serve la password di amministratore del computer?</summary>
@@ -169,18 +192,6 @@
   </div>
 </section>
 
-<section id="scarica" class="scarica">
-  <div>
-    <h2>Scarica PDF Facile</h2>
-    <p>È gratuito e il suo codice è pubblico. Per usarlo non serve registrarsi.</p>
-  </div>
-  <div>
-    <p class="scelte"><a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.4.0/Installa-PDF-Facile.exe">Scarica per Windows</a>
-    <a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.4.0/PDF-Facile-x86_64.AppImage">Scarica per Linux</a>
-    <a class="pulsante secondo" href="/app/?it">Usalo da PC, telefono, tablet o Mac</a></p>
-    <p class="nota">Windows 10 e 11 a 64 bit, 71 MB. Linux a 64 bit (x86_64), 155 MB. Su Mac, iPhone, iPad e Android si usa dal browser, senza scaricare il programma.</p>
-  </div>
-</section>
 </main>
 
 <footer>

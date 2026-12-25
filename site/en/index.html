@@ -21,6 +21,7 @@
 <link rel="icon" href="/img/icona.png" type="image/png">
 <link rel="apple-touch-icon" href="/img/icona-180.png">
 <link rel="preload" href="/font/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/strumenti.css">
 <link rel="stylesheet" href="/stile.css">
 </head>
 <body>
@@ -29,107 +30,129 @@
 <header>
   <a class="marchio" href="/en/"><img src="/img/icona.png" alt="" width="40" height="40">PDF Facile</a>
   <nav aria-label="Sections">
-    <a href="#strumenti">Tools</a>
-    <a href="#come-si-usa">How it works</a>
+    <a href="#guida">Guide</a>
+    <a href="/manuale/pdf-facile-manual.pdf">Manual</a>
     <a href="#domande">Questions</a>
-    <a href="#scarica">Download</a>
+    <a class="vai sistemi" href="#windows">Download for Windows</a>
+    <a class="vai sistemi" href="#linux">Download for Linux</a>
+    <a class="vai tutti" href="#scarica">Download</a>
   </nav>
   <a class="lingua" href="/?it" lang="it" hreflang="it">Italiano</a>
 </header>
 
 <main id="contenuto">
 <section class="apertura">
-  <svg class="nastri" viewBox="0 0 600 700" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
-    <path d="M0 700V210Q0 0 210 0H600L490 120H250Q120 120 120 250V580Z"/>
-    <path d="M160 700V400Q160 250 310 250H600L500 360H370Q270 360 270 460V590Z"/>
-  </svg>
   <div class="testo">
-    <h1>Your PDFs, sorted on your computer, phone and tablet</h1>
-    <p>Download the program for Windows and Linux, or use PDF Facile in the browser on Mac, iPhone, iPad and Android. Either way, your files stay on your device: they are never uploaded anywhere.</p>
-    <p class="scelte"><a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.4.0/Installa-PDF-Facile.exe">Download for Windows</a>
+    <h1>Your PDFs, without uploading them</h1>
+    <p>Choose a tool and start. The work is done inside your device, and your files stay there. Free, with no sign-up.</p>
+  </div>
+  <svg class="figura" viewBox="0 0 520 260" role="img" aria-label="A PDF becomes a Word document inside your device, without being uploaded.">
+    <path class="ombra" d="M52 0H338Q352 0 352 14V206H390V222Q390 232 380 232H10Q0 232 0 222V206H38V14Q38 0 52 0Z"/>
+    <path class="schermo" d="M58 14H332Q338 14 338 20V198H52V20Q52 14 58 14Z"/>
+    <g class="carta"><path d="M84 48H138L156 66V146H84Z"/><path d="M234 48H288L306 66V146H234Z"/></g>
+    <text class="tipo pdf" x="120" y="112">PDF</text><text class="tipo word" x="270" y="112">Word</text>
+    <path class="freccia" d="M174 97H212M200 84L214 97L200 110"/>
+    <text class="scritta scura" x="195" y="180">Your device</text>
+    <path class="filo" d="M366 97H384M404 97H422"/><path class="taglio" d="M382 114L406 80"/>
+    <path class="nuvola" d="M446 122Q428 122 428 105T446 88Q450 66 472 66T498 86Q516 87 516 104T498 122Z"/>
+    <text class="scritta" x="456" y="148">Never<tspan x="456" dy="21">uploaded</tspan></text>
+  </svg>
+</section>
+
+<section id="strumenti" class="strumenti">
+  <h2>What do you want to do?</h2>
+  <fieldset class="filtro"><legend>Show</legend><label><input type="radio" name="gruppo" value="tutti" checked><span>All (27)</span></label><label><input type="radio" name="gruppo" value="pagine"><span>Pages</span></label><label><input type="radio" name="gruppo" value="converti"><span>Convert</span></label><label><input type="radio" name="gruppo" value="scrivi"><span>Write and sign</span></label><label><input type="radio" name="gruppo" value="proteggi"><span>Protect and repair</span></label></fieldset>
+  <ul class="griglia">
+      <li class="pagine"><a class="riquadro" href="/app/?en#unisci"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#unisci"/></svg><strong>Merge PDF</strong><span>Combines several PDFs into one, in the order you choose</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?en#dividi"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#dividi"/></svg><strong>Split / extract pages</strong><span>Keeps only some pages or splits the PDF</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?en#organizza"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#organizza"/></svg><strong>Organize pages</strong><span>Moves pages and deletes the ones you don't need</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?en#ruota"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#ruota"/></svg><strong>Rotate pages</strong><span>Fixes pages that are sideways or upside down</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?en#pdf_word"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pdf_word"/></svg><strong>PDF to Word</strong><span>Turns PDFs and photos into Word documents</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?en#pdf_excel"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pdf_excel"/></svg><strong>PDF to Excel</strong><span>Moves tables from PDFs and photos into Excel</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?en#pdf_testo"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pdf_testo"/></svg><strong>Photos and PDF to text</strong><span>Saves the text of photos and PDFs in a .txt file</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?en#pdf_markdown"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pdf_markdown"/></svg><strong>PDF to Markdown</strong><span>Text with headings, lists and tables, for notes</span></a></li>
+      <li class="scrivi"><a class="riquadro" href="/app/?en#correggi_testo"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#correggi_testo"/></svg><strong>Edit text</strong><span>Click a word in the PDF, rewrite it and save a copy</span></a></li>
+      <li class="scrivi"><a class="riquadro" href="/app/?en#aggiungi"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#aggiungi"/></svg><strong>Add text and pictures</strong><span>Writes on the page, highlights and adds ticks</span></a></li>
+      <li class="scrivi"><a class="riquadro" href="/app/?en#moduli"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#moduli"/></svg><strong>Fill in forms</strong><span>Fills in a PDF's fields and ticks the boxes</span></a></li>
+      <li class="scrivi"><a class="riquadro" href="/app/?en#firma"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#firma"/></svg><strong>Sign PDF</strong><span>Draw or type your signature and put it on the page</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?en#immagini_pdf"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#immagini_pdf"/></svg><strong>Images to PDF</strong><span>Puts photos and images into a PDF, one per page</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?en#pdf_immagini"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pdf_immagini"/></svg><strong>PDF to images</strong><span>Saves each page as a JPG or PNG picture</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?en#estrai_immagini"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#estrai_immagini"/></svg><strong>Extract images</strong><span>Saves the photos inside the PDF, one by one</span></a></li>
+      <li class="scrivi"><a class="riquadro" href="/app/?en#filigrana"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#filigrana"/></svg><strong>Watermark</strong><span>Puts text or a logo on every page</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?en#ritaglia"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#ritaglia"/></svg><strong>Crop PDF</strong><span>Removes the margins, from every page or just one</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?en#uniforma"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#uniforma"/></svg><strong>Make all pages A4</strong><span>Turns pages of different sizes into A4</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?en#piu_per_foglio"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#piu_per_foglio"/></svg><strong>Pages per sheet</strong><span>Puts 2 or 4 pages on one A4, to save paper</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?en#numeri_pagina"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#numeri_pagina"/></svg><strong>Page numbers</strong><span>Writes the number at the bottom of each page</span></a></li>
+      <li class="pagine"><a class="riquadro" href="/app/?en#comprimi"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#comprimi"/></svg><strong>Compress PDF</strong><span>Makes PDFs smaller, to send them by email</span></a></li>
+      <li class="converti"><a class="riquadro" href="/app/?en#ricercabile"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#ricercabile"/></svg><strong>Make PDF searchable</strong><span>Lets you search and copy the text in scans</span></a></li>
+      <li class="proteggi"><a class="riquadro" href="/app/?en#ripara"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#ripara"/></svg><strong>Repair PDF</strong><span>Recovers what it can from a PDF that won't open</span></a></li>
+      <li class="proteggi"><a class="riquadro" href="/app/?en#oscura"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#oscura"/></svg><strong>Redact private data</strong><span>Blacks out names and numbers and deletes them</span></a></li>
+      <li class="proteggi"><a class="riquadro" href="/app/?en#pulisci"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#pulisci"/></svg><strong>Remove hidden data</strong><span>Removes author, comments and attachments</span></a></li>
+      <li class="proteggi"><a class="riquadro" href="/app/?en#proteggi"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#proteggi"/></svg><strong>Add password</strong><span>Creates a copy that only opens with the password</span></a></li>
+      <li class="proteggi"><a class="riquadro" href="/app/?en#sblocca"><svg class="segno" aria-hidden="true"><use href="/img/strumenti.svg#sblocca"/></svg><strong>Remove password</strong><span>Creates a copy without the password, if you know it</span></a></li>
+  </ul>
+</section>
+
+<nav class="porte" aria-label="Other ways to use PDF Facile">
+  <ul>
+    <li><a href="#windows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l8-1v7H3zM13 3.700L21 2.500V11h-8zM3 13h8v7l-8-1zM13 13h8v8.500l-8-1.200z"/></svg><strong>For Windows</strong><span>Download the program</span></a></li>
+    <li><a href="#linux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 9l3 3-3 3M12.500 15H17"/></svg><strong>For Linux</strong><span>Download the program</span></a></li>
+    <li><a href="#guida"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300q-1 .5-1 1.700M12 16.500v.2"/></svg><strong>Quick guide</strong><span>Three steps</span></a></li>
+    <li><a href="/manuale/pdf-facile-manual.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6q-3-2-8-2v14q5 0 8 2 3-2 8-2V4q-5 0-8 2zM12 6v14"/></svg><strong>Manual</strong><span>PDF, 36 pages</span></a></li>
+  </ul>
+</nav>
+
+<section class="fascia resta">
+  <div>
+    <h2>Where do your files go? Nowhere</h2>
+    <p>Many PDF sites have you upload the document to one of their computers and then give it back. PDF Facile does the opposite: the program comes to you and works inside your browser.</p>
+  </div>
+  <ul>
+    <li><strong>There is nowhere to send them.</strong> The site holds only pages and components to download: it has nothing that could receive your documents.</li>
+    <li><strong>The browser needs internet, but not for your files.</strong> It is needed to download the page and the tools. Your PDFs are not uploaded.</li>
+    <li><strong>The programs for Windows and Linux work without internet.</strong> Once downloaded they do everything on your computer, including reading the text in scans and photos.</li>
+    <li><strong>The originals don't change.</strong> You always get a new copy: the file you started from stays as it was.</li>
+  </ul>
+</section>
+
+<section id="scarica" class="scarica">
+  <div class="capo">
+    <h2>To work without internet, download the program</h2>
+    <p>The desktop program is free and also suits very large files. On Mac, iPhone, iPad and Android use the tools on this page: there is nothing to install.</p>
+  </div>
+  <div class="sistema" id="windows">
+    <h3>Windows</h3>
+    <p>64-bit Windows 10 and 11, 71 MB</p>
+    <a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.4.0/Installa-PDF-Facile.exe">Download for Windows</a>
+    <p>Open the file and press <strong>Install</strong>. If Windows shows a warning, click <strong>More info</strong> and then <strong>Run anyway</strong>: <a href="#avviso-windows">here's why it appears</a>.</p>
+  </div>
+  <div class="sistema" id="linux">
+    <h3>Linux</h3>
+    <p>64-bit Linux (x86_64), 155 MB</p>
     <a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.4.0/PDF-Facile-x86_64.AppImage">Download for Linux</a>
-    <a class="pulsante secondo" href="/app/?en">Use it on PC, phone, tablet or Mac</a></p>
-    <p class="nota">Free. The program is for 64-bit Windows 10 and 11 (71 MB) or 64-bit Linux (155 MB).<br>Windows shows a warning, or the Linux file won't open? <a href="#domande">Here's what to do</a>.</p>
-  </div>
-  <img class="finestra" src="/img/en/schermata-principale.png" width="1000" height="505" alt="The main screen of PDF Facile, with a box for each tool">
-</section>
-
-<section id="strumenti" class="fascia">
-  <h2>27 tools, one for each job</h2>
-  <div class="gruppi">
-    <div>
-      <h3>Convert</h3>
-      <dl>
-        <dt>PDF to Word</dt><dd>Turns PDFs, scans and photos into editable Word documents.</dd>
-        <dt>PDF to Excel</dt><dd>Moves tables into Excel, with numbers and dates as real values.</dd>
-        <dt>Photos and PDF to text</dt><dd>Reads the text in photos, scans and PDFs and saves it in a .txt file.</dd>
-        <dt>PDF to Markdown</dt><dd>Gets text with headings, lists and tables, for notes and websites.</dd>
-        <dt>Images to PDF</dt><dd>Puts photos and images into a PDF, one per page.</dd>
-        <dt>PDF to images</dt><dd>Saves each page as a JPG or PNG.</dd>
-        <dt>Extract images</dt><dd>Saves the photos inside the PDF, one by one.</dd>
-      </dl>
-    </div>
-    <div>
-      <h3>Organise pages</h3>
-      <dl>
-        <dt>Merge PDF</dt><dd>Combines several PDFs into one, in the order you choose.</dd>
-        <dt>Split / extract pages</dt><dd>Keeps only the pages you need, or splits a PDF into several files.</dd>
-        <dt>Organize pages</dt><dd>Move pages around and delete the ones you don't need.</dd>
-        <dt>Make all pages A4</dt><dd>Turns scans and photos of different sizes into A4.</dd>
-        <dt>Pages per sheet</dt><dd>Puts 2 or 4 pages on one A4, to save paper when printing.</dd>
-        <dt>Rotate pages</dt><dd>Fixes pages that are sideways or upside down.</dd>
-        <dt>Crop PDF</dt><dd>Removes the margins or part of the page.</dd>
-        <dt>Page numbers</dt><dd>Writes "Page 1 of 10" at the bottom of each page.</dd>
-        <dt>Compress PDF</dt><dd>Makes PDFs smaller, for example to send them by email.</dd>
-      </dl>
-    </div>
-    <div>
-      <h3>Edit and protect</h3>
-      <dl>
-        <dt>Edit text</dt><dd>Click a word in the PDF, rewrite it and save a copy.</dd>
-        <dt>Fill in forms</dt><dd>Fill in the fields of a PDF form and tick the boxes.</dd>
-        <dt>Add text and pictures</dt><dd>Write on the page, highlight, add ticks and images.</dd>
-        <dt>Sign PDF</dt><dd>Draw or type your signature and place it on the page.</dd>
-        <dt>Watermark</dt><dd>Puts text or a logo on every page.</dd>
-        <dt>Make PDF searchable</dt><dd>Lets you search and copy the text in scans.</dd>
-        <dt>Redact private data</dt><dd>Black out names and numbers: in the copy they're really deleted.</dd>
-        <dt>Remove hidden data</dt><dd>Removes author, comments and attachments before you send a file.</dd>
-        <dt>Add password</dt><dd>Creates a copy that only opens with the password.</dd>
-        <dt>Remove password</dt><dd>Creates a copy without the password, if you know it.</dd>
-        <dt>Repair PDF</dt><dd>Recovers what it can from a PDF that won't open.</dd>
-      </dl>
-    </div>
+    <p>Right-click the file, choose <strong>Properties</strong>, turn on <strong>Executable as Program</strong> and double-click it. The name of the option varies a little between systems.</p>
   </div>
 </section>
 
-<section class="fascia correggi">
-  <img src="/img/en/correggi-testo.png" width="1000" height="560" loading="lazy" alt="The Edit text tool: a line in a quote is selected and is being rewritten in the box below">
+<section id="guida" class="fascia uso">
   <div>
-    <h2>Wrong date? Click it and rewrite it</h2>
-    <p>With <strong>Edit text</strong> you change a date, a name or an amount directly in the PDF, without going through Word. The old text is really removed, not just covered.</p>
-    <p>It is made for small changes within a line. To rewrite whole paragraphs, use <strong>PDF to Word</strong>.</p>
-  </div>
-</section>
-
-<section id="come-si-usa" class="fascia uso">
-  <div>
-    <h2>How it works</h2>
+    <h2>Quick guide</h2>
     <ol>
-      <li><strong>Choose the tool.</strong> Open PDF Facile and click the box you need.</li>
-      <li><strong>Drag your files into the window.</strong> Or find them with the "Add files" button.</li>
-      <li><strong>Press Start.</strong> When the green "Done!" box appears, the result is already saved next to the original files.</li>
+      <li><strong>Choose the tool.</strong> Click the box you need, on this page or in the program.</li>
+      <li><strong>Add your files.</strong> Drag them onto the page, or press "Add files".</li>
+      <li><strong>Press Start.</strong> When the green "Done!" box appears, press <strong>Download file</strong>. In the desktop program the result is already saved next to the original.</li>
     </ol>
-    <p>On a phone, tablet or Mac the steps are the same, in the browser: choose the files from your device and press <strong>Download file</strong> at the end.</p>
-    <p>The original files are never changed or overwritten.</p>
-    <p>Every tool is explained step by step in the <a href="/manuale/pdf-facile-manual.pdf">manual</a> (PDF, 36 pages).</p>
+    <p>In the tools that show the pages, such as Sign PDF and Rotate pages, you work directly on the page and create the copy at the end.</p>
+    <p><a class="pulsante rosso" href="/manuale/pdf-facile-manual.pdf">Open the manual</a></p>
+    <p class="nota">A 36-page PDF, with the tools explained step by step.</p>
   </div>
-  <img src="/img/en/unisci-pdf.png" width="1000" height="550" loading="lazy" alt="The Merge PDF tool when the job is finished, with the green Done! box and the buttons to open the file or the folder">
+  <img src="/img/en/guida.png" width="1000" height="790" loading="lazy" alt="Merge PDF in the browser when the job is finished: the list of files, the green Done! box and the Download file button">
 </section>
 
 <section id="domande" class="fascia domande">
   <h2>Questions</h2>
   <div>
-    <details open>
+    <details id="avviso-windows" open>
       <summary>Windows shows a warning when I open the installer. Why?</summary>
       <p>The file has no paid digital signature, so Windows doesn't recognise who published it. If you downloaded it from this site, click <strong>More info</strong> and then <strong>Run anyway</strong>.</p>
     </details>
@@ -139,15 +162,15 @@
     </details>
     <details>
       <summary>Do I need internet?</summary>
-      <p>For the program, only to download it: after that all the tools work without a connection. The browser version needs internet to open and to download its components.</p>
+      <p>In the browser, yes: it is needed to download the page and the tools, but your files are not uploaded. The program for Windows or Linux needs internet only to be downloaded: after that all the tools work without a connection.</p>
     </details>
     <details>
       <summary>Can I use it on a phone, tablet or Mac?</summary>
-      <p>Yes, with the <a href="/app/?en">browser version</a>: it has the same tools and there is nothing to install. It also works on a Windows or Linux computer. The first time it has to download its components, so you need a connection. For very large files, or to work without internet, the program for Windows or Linux is better.</p>
+      <p>Yes, with the <a href="/app/?en">browser version</a>: it has the same tools and there is nothing to install. It also works on a Windows or Linux computer. It has to download the tools, so you need a connection. For very large files, or to work without internet, the program for Windows or Linux is better.</p>
     </details>
     <details>
       <summary>Does the web version send my files over the internet?</summary>
-      <p>No. The work is done inside your browser: your documents stay on your phone, tablet or computer and are not uploaded. Internet is only used to open the page and download the components. A file leaves your device only if you send it to someone yourself, for example with the Share button.</p>
+      <p>No. The work is done inside your browser: your documents stay on your phone, tablet or computer and are not uploaded. Internet is only used to download the page and the tools. A file leaves your device only if you send it to someone yourself, for example with the Share button.</p>
     </details>
     <details>
       <summary>Do I need the computer's administrator password?</summary>
@@ -168,18 +191,6 @@
   </div>
 </section>
 
-<section id="scarica" class="scarica">
-  <div>
-    <h2>Download PDF Facile</h2>
-    <p>It is free and its code is public. You don't need to sign up to use it.</p>
-  </div>
-  <div>
-    <p class="scelte"><a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.4.0/Installa-PDF-Facile.exe">Download for Windows</a>
-    <a class="pulsante" href="https://github.com/steve-linux/pdf-facile/releases/download/v1.4.0/PDF-Facile-x86_64.AppImage">Download for Linux</a>
-    <a class="pulsante secondo" href="/app/?en">Use it on PC, phone, tablet or Mac</a></p>
-    <p class="nota">64-bit Windows 10 and 11, 71 MB. 64-bit Linux (x86_64), 155 MB. On Mac, iPhone, iPad and Android you use it in the browser, without downloading the program.</p>
-  </div>
-</section>
 </main>
 
 <footer>

@@ -424,6 +424,15 @@ function altezzaPiena() {
   return piena;
 }
 
+/* Chiusa la tastiera col tasto Indietro il campo resterebbe attivo, e la parte in basso, che mentre ci si scrive
+   sta in fondo alla pagina (app.css), tornerebbe al suo posto solo al tocco dopo, spostandosi sotto il dito. */
+let scriveva = 0;  // la larghezza della finestra con la tastiera aperta: girando il telefono cambia
+function lasciaCampo() {
+  const aperta = tastieraAperta(), attivo = document.activeElement;
+  if (!aperta && scriveva === innerWidth && attivo.matches(".quali, .mb, .cerca input, .accanto input")) attivo.blur();
+  scriveva = aperta ? innerWidth : 0;
+}
+
 /* ------------------------------------------------------------ "Filigrana" */
 function filigrana(g, s) {
   const valori = Object.fromEntries(s.opzioni.map((o) => [o.chiave, predefinito(o)]));

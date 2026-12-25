@@ -5,6 +5,7 @@ const contenuto = document.getElementById("contenuto");
 const TELEFONO = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 820;
 altezzaPiena();
 addEventListener("resize", altezzaPiena);
+if (window.visualViewport) for (const dove of [visualViewport, window]) dove.addEventListener("resize", lasciaCampo);
 const MB = 1048576;
 let elenco;
 let chiudiSchermata = null;  // () => false se l'utente vuole restare

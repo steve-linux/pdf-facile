@@ -306,6 +306,7 @@ textarea{font:inherit;color:inherit;padding:8px 12px;border:1px solid #9aa5b4;bo
 .fondo.fisso{z-index:2}  /* quello che si sposta sulla pagina passa sotto */
 @media(pointer:coarse){
   .barra:has(.cerca input:focus)~.fondo{position:static}  /* la tastiera lascia poco spazio */
+  .barra:has(:is(.quali,.mb):focus)~.fondo:has(.esito){position:static}  /* "Fatto!" da solo riempirebbe lo schermo */
   /* Filigrana: con la tastiera aperta ci stanno solo l'anteprima, piccola, e il campo dove si scrive */
   .accanto:has(input[type=text]:focus)~.fondo{position:static}
   .accanto:has(input[type=text]:focus)>.pagina{max-height:max(90px,calc(100dvh - 130px))}

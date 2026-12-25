@@ -22,7 +22,7 @@ function sopraTastiera(fondo, mostra) {
     fondo.style.bottom = aperta ? `${Math.max(Math.round(innerHeight - height - offsetTop), 0)}px` : "";
     // il conto può non tornare, per la barra del browser o in fondo alla pagina: si guarda dov'è finita davvero
     fondo.style.transform = "";
-    const manca = aperta ? Math.round(offsetTop + height - fondo.getBoundingClientRect().bottom) : 0;
+    const manca = aperta && getComputedStyle(fondo).position === "sticky" ? Math.round(offsetTop + height - fondo.getBoundingClientRect().bottom) : 0;
     if (manca) fondo.style.transform = `translateY(${manca}px)`;
     if (evento.type !== "resize") return;
     const ora = tastieraAperta();
@@ -43,7 +43,8 @@ function sopraTastiera(fondo, mostra) {
 /* La parte di finestra dove si vede la pagina: [da, a] in verticale. */
 function finestraLibera() {
   const fondo = document.querySelector(".fondo");
-  return [visualViewport?.offsetTop || 0, fondo ? fondo.getBoundingClientRect().top : innerHeight];
+  const giu = window.visualViewport && tastieraCopre() ? visualViewport.offsetTop + visualViewport.height : innerHeight;
+  return [visualViewport?.offsetTop || 0, Math.min(fondo ? fondo.getBoundingClientRect().top : giu, giu)];
 }
 
 function portaInVista(e) {

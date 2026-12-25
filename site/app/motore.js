@@ -161,7 +161,14 @@ async function metti(file) {
   const cartella = `/lavoro/${++numero}`;
   py.FS.mkdirTree(cartella);
   const percorso = `${cartella}/${file.name.replaceAll("/", "-")}`;
-  py.FS.writeFile(percorso, new Uint8Array(await file.arrayBuffer()));
+  let dati;
+  try {
+    dati = await file.arrayBuffer();
+  } catch (e) {  // sul telefono capita se il file è stato scelto dopo un po': basta sceglierlo di nuovo
+    if (["NotReadableError", "NotFoundError"].includes(e.name)) e.tipo = "file";
+    throw e;
+  }
+  py.FS.writeFile(percorso, new Uint8Array(dati));
   return percorso;
 }
 
@@ -262,6 +269,6 @@ onmessage = async ({ data: { id, azione, lingua: scelta, ...dati } }) => {
     const testo = String(e?.message || e);
     const memoria = /memory|alloc|RangeError/i.test(testo + e?.name);
     const rete = e instanceof TypeError && /fetch|network|load/i.test(testo) || /componente non scaricato/.test(testo);
-    postMessage({ id, errore: memoria ? "memoria" : rete ? "rete" : "altro", testo, fatale: Boolean(e?.pyodide_fatal_error) });
+    postMessage({ id, errore: e?.tipo === "file" ? "file" : memoria ? "memoria" : rete ? "rete" : "altro", testo, fatale: Boolean(e?.pyodide_fatal_error) });
   }
 };

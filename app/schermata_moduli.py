@@ -31,16 +31,17 @@ class SchermataModuli(SchermataFoglio):
         self.pannello.pack_propagate(False)
 
     def aperti(self, documenti):
-        self.avvisa_se_firmato(documenti)
         for d in documenti:
             d.campi, d.valori = campi(d.doc)
             d.prima = dict(d.valori)
+        if any(d.campi for d in documenti):
+            self.pannello.pack(fill="x", pady=(0, 6), before=self.guida)
+            self.root.after(1, self.comincia)  # quando la pagina è già disegnata
+        # dopo comincia(), che passando a un'altra pagina riscriverebbe la guida
+        self.avvisa_se_firmato(documenti)
         if any(d.campi and calcola(d.doc) for d in documenti):
             self.avvisa(t("Questo modulo farebbe dei calcoli da solo, ma qui no: i totali vanno scritti a mano.",
                           "This form would do some sums by itself, but not here: type in the totals yourself."))
-        if any(d.campi for d in documenti):
-            self.pannello.pack(fill="x", pady=(0, 6), before=self.guida)
-            self.root.after_idle(self.comincia)
 
     def comincia(self):
         """Si parte dal primo campo da scrivere."""

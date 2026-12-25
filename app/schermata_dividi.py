@@ -24,6 +24,8 @@ class SchermataDividi(SchermataPagine):
     ALTRI = Doppia("Lavora su altri PDF", "Work on other PDFs")
     CONTINUA = Doppia("Puoi continuare con lo stesso PDF: clicca un'altra pagina.",
                       "You can keep going with the same PDF: click another page.")
+    CONTINUA_PESO = Doppia("Puoi dividere di nuovo lo stesso PDF: scrivi un altro peso.",
+                           "You can split the same PDF again: enter a different size.")
 
     # ------------------------------------------------------------ comandi
     def comandi(self, barra):
@@ -46,6 +48,7 @@ class SchermataDividi(SchermataPagine):
         self.mostra_comandi()
 
     def mostra_comandi(self):
+        self.CONTINUA = self.CONTINUA_PESO if self.modo == PESO else SchermataDividi.CONTINUA
         for modo, b in self.pulsanti_modo.items():
             acceso = modo == self.modo
             b.configure(bg=BLU if acceso else "#ffffff", fg="#ffffff" if acceso else BLU_SCURO,

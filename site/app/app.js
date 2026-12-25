@@ -3,6 +3,9 @@
 "use strict";
 const contenuto = document.getElementById("contenuto");
 const TELEFONO = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 820;
+altezzaPiena();
+addEventListener("resize", altezzaPiena);
+if (window.visualViewport) for (const dove of [visualViewport, window]) dove.addEventListener("resize", lasciaCampo);
 const MB = 1048576;
 let elenco;
 let chiudiSchermata = null;  // () => false se l'utente vuole restare
@@ -111,6 +114,7 @@ function spiega(errore) {
       : t("Prova con meno pagine per volta, o con il programma per computer.", "Try fewer pages at a time, or use the desktop program."));
   }
   if (errore.tipo === "rete") return t("Non riesco a scaricare i componenti: controlla la connessione e riprova.", "I can't download the components: check your connection and try again.");
+  if (errore.tipo === "file") return t("Il browser non riesce più a leggere questo file: sceglilo di nuovo.", "The browser can no longer read this file: choose it again.");
   if (errore.tipo === "avvio") return t("Questo browser non riesce ad avviare PDF Facile. Aggiornalo, oppure prova con un altro.", "This browser can't start PDF Facile. Update it, or try another one.");
   if (errore.tipo) {
     console.error(errore);
@@ -177,6 +181,26 @@ function sceltaFile(s, aggiungi, piu = true) {
       if (scelti.length) aggiungi(scelti);
     },
   });
+}
+
+/* Dal selettore delle foto di Android Chrome spesso non riesce a leggere la foto (NotReadableError), anche appena
+   scelta: dove si può si apre quello dei documenti, e si legge subito. Poi tutto va avanti da onchange. */
+async function apriFoto(scegli) {
+  if (!TELEFONO || !window.showOpenFilePicker) return scegli.click();
+  try {
+    const scelte = await showOpenFilePicker({
+      multiple: scegli.multiple, types: [{ accept: { "image/*": [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif"] } }],
+    });
+    const file = new DataTransfer();
+    for (const s of scelte) {
+      const f = await s.getFile();
+      file.items.add(await f.arrayBuffer().then((dati) => new File([dati], f.name, { type: f.type, lastModified: f.lastModified }), () => f));
+    }
+    scegli.files = file.files;
+    scegli.dispatchEvent(new Event("change"));
+  } catch (e) {
+    if (e.name !== "AbortError") scegli.click();  // AbortError: si è tornati indietro senza scegliere
+  }
 }
 
 /* Il dubbio viene quando si sta per scegliere un documento: la risposta è lì */
@@ -260,13 +284,14 @@ function mostraStrumento(s) {
   const valori = Object.fromEntries(s.opzioni.map((o) => [o.chiave, predefinito(o)]));
 
   const scegli = sceltaFile(s, aggiungi);
+  const apri = () => (s.estensioni.includes(".pdf") ? scegli.click() : apriFoto(scegli));
   const lista = el("ol.elenco", {});
   const zona = el("div.zona", {},
     el("p", {}, TELEFONO ? t("Scegli i file dal telefono", "Choose files from your phone") : t("Trascina qui i file, oppure", "Drag files here, or")),
-    pulsante(t("Aggiungi file", "Add files"), () => scegli.click(), "principale"),
+    pulsante(t("Aggiungi file", "Add files"), apri, "principale"),
     restaQui());
   const comandi = el("div.fila.comandi", {},
-    pulsante(t("Aggiungi file", "Add files"), () => scegli.click()),
+    pulsante(t("Aggiungi file", "Add files"), apri),
     s.ordinabile && pulsante(t("Ordina per nome", "Sort by name"), () => { file.sort((a, b) => naturale.compare(a.name, b.name)); cambiato(); }),
     pulsante(t("Svuota", "Clear"), () => { file = []; cambiato(); }));
   const avvisoFile = el("p.nota.attenzione", { hidden: true });
@@ -540,6 +565,7 @@ function mostraCorreggi(s) {
     dove = el("span", {});
     pannello = el("div.pannello", {});
     azioni = el("div.azioni", {});
+    const fondo = el("div.fondo", {}, pannello, azioni);
     corpo.replaceChildren(
       el("div.fila.barra", {},
         doc.pagine > 1 && el("div.fila", {}, indietro, dove, avanti),
@@ -547,7 +573,8 @@ function mostraCorreggi(s) {
           pulsante("+", () => ingrandisci(1.35), "icona", { ariaLabel: t("Ingrandisci", "Zoom in") })),
         el("small.nome", {}, doc.nome),
         pulsante(t("Altro PDF", "Other PDF"), () => scegli.click())),
-      cornice, el("div.fondo", {}, pannello, azioni));
+      cornice, fondo);
+    sopraTastiera(fondo, mostraRiga);
     guida(AIUTO);
     mostraSalva();
   }
@@ -621,6 +648,7 @@ function mostraCorreggi(s) {
     pannello.replaceChildren(el(`p.guida${attenzione ? ".attenzione" : ""}`, { role: "status" }, testo));
   }
 
+  const mostraRiga = () => portaInVista(sopra.querySelector(".scelta"));
   const scritto = () => pannello.querySelector("input");
 
   /* La correzione lasciata a metà non va persa. False se non è riuscita. */
@@ -636,7 +664,7 @@ function mostraCorreggi(s) {
     const lontana = ([x0, y0, x1, y1]) => Math.max(x0 - x, x - x1, 0) + Math.max(y0 - y, y - y1, 0);
     const area = vista.righe[i].area;
     lavora(async () => {
-      if (scelta === i) return;
+      if (scelta === i) return scritto().focus({ preventScroll: true });  // col tocco la tastiera si sta chiudendo
       if (scelta != null) {
         const prima = scelta;
         if (!await tieni()) return;
@@ -678,6 +706,7 @@ function mostraCorreggi(s) {
       campo.setSelectionRange(da, da + parole[parola].testo.length);
     }
     if (azioni.querySelector(".esito")) mostraSalva();
+    if (window.visualViewport && tastieraAperta()) mostraRiga();  // il pannello è cresciuto e può coprirla
   }
 
   function lascia() {
@@ -910,12 +939,14 @@ function mostraPagine(s, crea) {
     griglie = el("div.pagine", {});
     pannello = el("div.pannello", {});
     azioni = el("div.azioni", {});
+    const fondo = el("div.fondo.fisso", {}, pannello, azioni);
     corpo.replaceChildren(
       el("div.fila.barra.gira", {},
         ...tipo.comandi(),
         el("div.fila.zoom", {}, pulsante("−", () => ingrandisci(-1), "icona", { ariaLabel: t("Miniature più piccole", "Smaller thumbnails") }),
           pulsante("+", () => ingrandisci(1), "icona", { ariaLabel: t("Miniature più grandi", "Larger thumbnails") }))),
-      griglie, el("div.fondo.fisso", {}, pannello, azioni));
+      griglie, fondo);
+    sopraTastiera(fondo, mostraCampo);
     ingrandisci(0);
   }
 
@@ -1005,7 +1036,7 @@ function mostraPagine(s, crea) {
     const spazio = foglio.cornice.clientWidth - 2 * parseFloat(getComputedStyle(foglio.cornice).paddingLeft) - 2;
     // sul computer si vede la pagina intera, o larga abbastanza da leggerla se ci si lavora sopra; sul telefono riempie la larghezza, ma lascia posto alle opzioni se ci sono
     const altezza = !matchMedia("(max-width: 760px)").matches && !tipo.larga ? Math.max(innerHeight - 370, 280)
-      : tipo.fianco ? Math.max(innerHeight * 0.38, 200) : Infinity;
+      : tipo.fianco ? Math.max(altezzaPiena() * 0.38, 200) : Infinity;
     const base = Math.min(spazio, altezza * larga / alta, larga * (tipo.larga && !TELEFONO ? 1.4 : 3));
     foglio.carta.style.width = `${Math.round(base * zoom)}px`;
     foglio.carta.style.aspectRatio = `${larga} / ${alta}`;
@@ -1038,6 +1069,12 @@ function mostraPagine(s, crea) {
       azzera || pulsante(t("Svuota", "Clear"), () => { if (vaBene()) inizio(); }),
       pulsante(t("Aggiungi PDF", "Add PDFs"), () => scegli.click()),
       pulsante(scritta, () => salva(), "principale", { disabled: !pronto }));
+    if (window.visualViewport && tastieraAperta()) mostraCampo();  // con un pulsante in più la parte in basso cresce e può coprirlo
+  }
+
+  /* Il campo delle pagine, o quello del peso, mentre ci si scrive. */
+  function mostraCampo() {
+    if (document.activeElement.matches(".quali, .mb")) portaInVista(document.activeElement);
   }
 
   async function salva(quelli = documenti) {
@@ -1384,8 +1421,11 @@ function dividi(g) {
       "You'll see every page and tap the ones to keep, or the ones where another PDF should start. The original is never changed.")
       : t("Vedrai tutte le pagine: cliccherai quelle da tenere, o quelle da cui deve cominciare un altro PDF. L'originale non viene mai modificato.",
         "You'll see every page and click the ones to keep, or the ones where another PDF should start. The original is never changed."),
-    continua: TELEFONO ? t("Puoi continuare con lo stesso PDF: tocca un'altra pagina.", "You can keep going with the same PDF: tap another page.")
-      : t("Puoi continuare con lo stesso PDF: clicca un'altra pagina.", "You can keep going with the same PDF: click another page."),
+    get continua() {
+      if (modo === "peso") return t("Puoi dividere di nuovo lo stesso PDF: scrivi un altro peso.", "You can split the same PDF again: enter a different size.");
+      return TELEFONO ? t("Puoi continuare con lo stesso PDF: tocca un'altra pagina.", "You can keep going with the same PDF: tap another page.")
+      : t("Puoi continuare con lo stesso PDF: clicca un'altra pagina.", "You can keep going with the same PDF: click another page.");
+    },
     altri: t("Lavora su altri PDF", "Work on other PDFs"),
     aperti(documenti) {
       for (const d of documenti) {

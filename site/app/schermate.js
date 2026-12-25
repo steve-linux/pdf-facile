@@ -408,8 +408,30 @@ function ritaglia(g) {
   };
 }
 
-/* La tastiera del telefono copre la pagina senza rimpicciolirla: la parte che si vede la dice visualViewport */
-const tastieraAperta = () => visualViewport.scale < 1.05 && visualViewport.height < innerHeight - 100;
+/* La tastiera del telefono: Chrome rimpicciolisce la pagina (interactive-widget in index.html), e quello che sta
+   in basso finisce da solo sopra la tastiera. Non si usa visualViewport.height: con le barre di Chrome in alto e in
+   basso sbaglia di una barra. Safari invece copre la pagina, e la parte che si vede la dice solo visualViewport. */
+const tastieraCopre = () => !("virtualKeyboard" in navigator) && visualViewport.scale < 1.05 && visualViewport.height < innerHeight - 100;
+const tastieraAperta = () => tastieraCopre() || TELEFONO && visualViewport.scale < 1.05
+  && document.activeElement.matches("input,select,textarea") && innerHeight < altezzaPiena() - 160;  // più delle barre del browser
+
+/* L'altezza della finestra senza tastiera. app.js la chiama all'inizio e a ogni resize. */
+let piena = 0, pienaLarga = 0;
+function altezzaPiena() {
+  if (!TELEFONO) return innerHeight;
+  piena = pienaLarga === innerWidth ? Math.max(piena, innerHeight) : innerHeight;
+  pienaLarga = innerWidth;
+  return piena;
+}
+
+/* Chiusa la tastiera col tasto Indietro il campo resterebbe attivo, e la parte in basso, che mentre ci si scrive
+   sta in fondo alla pagina (app.css), tornerebbe al suo posto solo al tocco dopo, spostandosi sotto il dito. */
+let scriveva = 0;  // la larghezza della finestra con la tastiera aperta: girando il telefono cambia
+function lasciaCampo() {
+  const aperta = tastieraAperta(), attivo = document.activeElement;
+  if (!aperta && scriveva === innerWidth && attivo.matches(".quali, .mb, .cerca input, .accanto input")) attivo.blur();
+  scriveva = aperta ? innerWidth : 0;
+}
 
 /* ------------------------------------------------------------ "Filigrana" */
 function filigrana(g, s) {
@@ -428,7 +450,7 @@ function filigrana(g, s) {
       for (const e of ["resize", "scroll"]) visualViewport.removeEventListener(e, seguiTastiera);
       return;
     }
-    campi.previousElementSibling.style.top = tastieraAperta() ? `${visualViewport.offsetTop}px` : "";
+    campi.previousElementSibling.style.top = tastieraCopre() ? `${visualViewport.offsetTop}px` : "";
     if (evento.type === "resize") avvicina();
   }
 
@@ -466,7 +488,7 @@ function filigrana(g, s) {
           cambiato();
         },
       });
-      const apri = pulsante("", () => scegli.click(), "secondario", { id });
+      const apri = pulsante("", () => apriFoto(scegli), "secondario", { id });
       const mostraNome = () => {
         nome.textContent = nomeLogo || t("Scegli l'immagine", "Choose the image");
         via.hidden = !nomeLogo;
@@ -707,7 +729,7 @@ function finestraFirma() {
 
     function chiudi() { finestra.close(); }
     function sopraTastiera() {
-      const { height, offsetTop } = visualViewport, aperta = tastieraAperta();
+      const { height, offsetTop } = visualViewport, aperta = tastieraCopre();
       finestra.style.maxHeight = aperta ? `${height - 16}px` : "";
       finestra.style.marginTop = aperta ? `${offsetTop + 8}px` : "";
     }
@@ -849,7 +871,7 @@ function finestraFirma() {
       });
       togli = el("input", { type: "checkbox", checked: carta, onchange() { carta = this.checked; vediImmagine(); } });
       vista = el("div.vista", {});
-      dentro.replaceChildren(scegli, el("div.fila", {}, pulsante(t("Scegli l'immagine", "Choose the image"), () => scegli.click()),
+      dentro.replaceChildren(scegli, el("div.fila", {}, pulsante(t("Scegli l'immagine", "Choose the image"), () => apriFoto(scegli)),
         el("label.spunta", {}, togli, t("Togli lo sfondo del foglio", "Remove the paper background"))), vista);
       vediImmagine();
     }

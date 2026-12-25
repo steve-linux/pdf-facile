@@ -122,6 +122,8 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
   /* Avvia e Correggi sempre sotto il pollice */
   main>.azioni:not(:has(.esito)),.fondo{position:sticky;bottom:0;margin-inline:-16px;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:var(--sfondo);border-top:1px solid var(--bordo)}
   .azioni:has(.principale):not(:has(.esito)){flex-wrap:wrap}
+  /* Correggi testo: accanto a due pulsanti "1 correzione" non ci sta, e Salva va sotto */
+  .fondo:not(.fisso) .azioni:has(button+button)>:is(.guida,.principale){flex:1 0 auto}
   .esito{padding:14px}
   .simbolo{font-size:28px}
   .esito .principale{width:100%}
@@ -146,7 +148,7 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
 .miniatura.segnata{border-color:var(--blu);background:var(--sopra);color:var(--blu-scuro)}
 /* estrarre: un segno di spunta sulle pagine scelte */
 .miniatura{position:relative}
-.scelta::after{content:"✓";position:absolute;top:4px;right:4px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--blu);color:#fff;font-size:17px;font-weight:800;line-height:1}
+.miniatura.scelta::after{content:"✓";position:absolute;top:4px;right:4px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--blu);color:#fff;font-size:17px;font-weight:800;line-height:1}
 /* dividere: lo sfondo dice quali pagine finiscono nello stesso PDF */
 .miniature.tagliabile{column-gap:0}
 .tagliabile .miniatura{border-radius:0;border-width:2px 5px}
@@ -201,7 +203,6 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
 .firma{position:absolute;cursor:move;touch-action:none}
 .firma img{display:block;width:100%;height:100%;pointer-events:none}
 .firma.scelta{outline:2px dashed var(--blu);outline-offset:2px}
-.firma.scelta::after{content:none}
 .firma::before{content:"";position:absolute;inset:-8px}
 .angolo{position:absolute;right:-18px;bottom:-18px;width:36px;height:36px;display:grid;place-items:center;cursor:nwse-resize;touch-action:none}
 .angolo::after{content:"";width:16px;height:16px;border:2px solid #fff;border-radius:3px;background:var(--blu)}
@@ -220,7 +221,6 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
 .oggetto::before{content:"";position:absolute;inset:-3px}
 .oggetto>img,.oggetto>div{display:block;width:100%;height:100%;pointer-events:none}
 .oggetto.scelta{outline:2px dashed var(--blu);outline-offset:2px;touch-action:none;z-index:1}  /* col dito si sposta solo quello scelto */
-.oggetto.scelta::after{content:none}
 .oggetto.scelta::before{inset:-10px}
 .oggetto .angolo{right:-36px;bottom:-36px}  /* fuori: una spunta è più piccola del dito */
 .oggetto.vuoto{border-left:2px solid var(--blu)}
@@ -231,7 +231,6 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
 .campo-pdf::after{content:"";position:absolute;inset:-4px}
 .campo-pdf:hover:not(:disabled){background:rgb(43 108 176/.16)}
 .campo-pdf.scelta{border:2px solid #dd6b20;background:none}
-.campo-pdf.scelta::after{all:unset}
 .cerca input{flex:1 1 200px;width:200px}
 .scrivere{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px}
 .scrivere:empty{display:none}
@@ -292,7 +291,7 @@ textarea{font:inherit;color:inherit;padding:8px 12px;border:1px solid #9aa5b4;bo
   .gira>select{order:1;flex:1 1 140px}
 }
 @media(pointer:coarse){.riquadro-taglio{touch-action:auto}}  /* col dito si tirano i bordi, il resto scorre la pagina */
-@media(max-height:480px){  /* telefono in orizzontale: si firma vedendo tutto il foglio */
+@media(max-height:480px) and (min-width:500px){  /* telefono in orizzontale: si firma vedendo tutto il foglio */
   .prepara-firma{width:min(820px,calc(100vw - 24px));padding-top:8px}
   .prepara-firma .dentro{margin:8px 0 0}
   .prepara-firma canvas{width:auto;max-width:100%;height:max(120px,calc(100dvh - 210px));margin-inline:auto}
@@ -307,8 +306,15 @@ textarea{font:inherit;color:inherit;padding:8px 12px;border:1px solid #9aa5b4;bo
 .fondo.fisso{z-index:2}  /* quello che si sposta sulla pagina passa sotto */
 @media(pointer:coarse){
   .barra:has(.cerca input:focus)~.fondo{position:static}  /* la tastiera lascia poco spazio */
+  .barra:has(:is(.quali,.mb):focus)~.fondo:has(.esito){position:static}  /* "Fatto!" da solo riempirebbe lo schermo */
+  /* Filigrana: con la tastiera aperta ci stanno solo l'anteprima, piccola, e il campo dove si scrive */
+  .accanto:has(input[type=text]:focus)~.fondo{position:static}
+  .accanto:has(input[type=text]:focus)>.pagina{max-height:max(90px,calc(100dvh - 130px))}
+  .scrivere textarea{resize:none}  /* chi scorre partendo dall'angolo la rimpicciolirebbe */
+  main:has(.fondo :is(input,select,textarea):focus){padding-bottom:0}  /* niente sotto la casella dove si scrive */
+  main:has(.fondo :is(input,select,textarea):focus)~footer{display:none}
 }
-@media(max-height:480px) and (pointer:coarse){  /* telefono in orizzontale: una riga sola, il resto alla pagina */
+@media(max-height:480px) and (min-width:500px) and (pointer:coarse){  /* telefono in orizzontale: una riga sola, il resto alla pagina */
   .fondo:has(.scrivere :is(input,select,textarea)){padding-block:4px}
   .fondo:has(.scrivere :is(input,select,textarea))>:not(.scrivere){display:none}
   .scrivere:has(:is(input,select,textarea)){flex-wrap:nowrap;margin:0}

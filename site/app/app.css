@@ -24,6 +24,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px 20p
 .marchio{display:flex;align-items:center;gap:10px;min-height:44px;font-size:20px;font-weight:800;color:inherit;text-decoration:none;white-space:nowrap}
 .marchio img{border-radius:8px;flex:none}
 .destra{display:flex;align-items:center;gap:8px 16px}
+#lingua{flex:none}
 .strumento #lingua{display:none}
 .sito{display:flex;align-items:center;min-height:44px;font-size:16px;text-align:right}
 main{flex:1;width:100%;padding:24px var(--lato) 32px}
@@ -37,7 +38,7 @@ footer{padding:16px var(--lato) 20px;border-top:1px solid var(--bordo);font-size
 .riquadro:hover{background:var(--sopra);border-color:var(--blu)}
 
 button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--bordo);background:#fff;font-weight:600;cursor:pointer;touch-action:manipulation}
-button:hover:not(:disabled){background:var(--sopra);border-color:var(--blu)}
+@media(hover:hover){button:hover:not(:disabled){background:var(--sopra);border-color:var(--blu)}}  /* dopo un tocco resterebbe acceso */
 button:disabled{cursor:default;opacity:.5}
 .principale,.ferma{min-height:48px;padding:10px 28px;border-color:transparent;background:var(--blu);color:#fff;font-weight:700}
 .principale:hover:not(:disabled){background:var(--blu-scuro)}
@@ -143,7 +144,7 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
 .miniature{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--lato-pagina)),1fr));gap:10px;padding:10px;background:#dde3ea;border-radius:8px}
 .miniatura{display:grid;gap:4px;padding:6px 6px 4px;border:2px solid transparent;background:none;font-size:16px;font-weight:600;color:var(--grigio);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .quadro{display:grid;place-items:center;aspect-ratio:1;overflow:hidden}
-.quadro img{display:block;background:#fff;box-shadow:0 0 0 1px #9aa5b4;transition:transform .18s}
+.quadro img{display:block;pointer-events:none;background:#fff;box-shadow:0 0 0 1px #9aa5b4;transition:transform .18s}
 .miniatura.segnata{border-color:var(--blu);background:var(--sopra);color:var(--blu-scuro)}
 /* estrarre: un segno di spunta sulle pagine scelte */
 .miniatura{position:relative}
@@ -159,6 +160,7 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
 .tagliabile .fascia.altra:hover:not(:disabled){background:#f5dcbc}
 .modi{display:flex}
 .modo{border-color:var(--blu);color:var(--blu-scuro)}
+.modo:not(:first-child):not(:last-child){border-radius:0;border-left:0}
 .modo:first-child{border-radius:8px 0 0 8px}
 .modo:last-child{border-radius:0 8px 8px 0;border-left:0}
 .modo[aria-pressed=true],.modo[aria-pressed=true]:hover{background:var(--blu);color:#fff}
@@ -182,4 +184,79 @@ progress{width:100%;height:10px;accent-color:var(--blu)}
   .fisso .azioni{flex-wrap:wrap}
   .fisso .azioni>button{flex:1;padding-inline:10px}
   .fisso .azioni>.principale{flex:1 0 100%}
+}
+
+/* "Organizza pagine": dove andranno le pagine che si spostano */
+.miniatura.prima::before,.miniatura.dopo::before{content:"";position:absolute;top:0;bottom:0;left:-9px;width:4px;border-radius:2px;background:#c05621}
+.miniatura.dopo::before{left:auto;right:-9px}
+.trascinando,.trascinando *{cursor:grabbing!important}
+.gira [aria-pressed=true]:not(.modo){background:var(--blu);color:#fff}
+
+/* "Firma PDF", "Filigrana" e "Ritaglia PDF": una pagina alla volta */
+.foglio>img{display:block;width:100%;height:100%;background:#fff;user-select:none;-webkit-user-select:none}
+.segni{position:absolute;inset:0}
+.segni.taglia{cursor:crosshair;clip-path:inset(-8px)}
+.pagina:has(.taglia){padding:9px 0;max-height:max(298px,calc(100dvh - 352px))}
+.riquadro-taglio{position:absolute;outline:2px solid var(--blu);outline-offset:-1px;box-shadow:0 0 0 100vmax rgb(26 32 44/.5);cursor:move;touch-action:none}
+.maniglia{position:absolute;width:32px;height:32px;margin:-16px;display:grid;place-items:center;touch-action:none}
+.maniglia::after{content:"";width:12px;height:12px;border:2px solid var(--blu);background:#fff}
+.firma{position:absolute;cursor:move;touch-action:none}
+.firma img{display:block;width:100%;height:100%;pointer-events:none}
+.firma.scelta{outline:2px dashed var(--blu);outline-offset:2px}
+.firma.scelta::after{content:none}
+.firma::before{content:"";position:absolute;inset:-8px}
+.angolo{position:absolute;right:-18px;bottom:-18px;width:36px;height:36px;display:grid;place-items:center;cursor:nwse-resize;touch-action:none}
+.angolo::after{content:"";width:16px;height:16px;border:2px solid #fff;border-radius:3px;background:var(--blu)}
+.accanto{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.filigrana{grid-template-columns:1fr 1fr;gap:10px 12px}
+.filigrana .campo{grid-column:span 2}
+.filigrana .campo:nth-child(n+4):nth-child(-n+7){grid-column:span 1}
+.filigrana .campo label{font-size:15px}
+.logo{flex-wrap:nowrap}
+.logo .secondario{flex:1}
+.logo .secondario span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.prepara-firma{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;border:0;border-radius:10px;background:var(--sfondo);color:inherit}
+.prepara-firma::backdrop{background:rgb(26 32 44/.55)}
+.prepara-firma .dentro{display:grid;gap:10px;margin:14px 0 10px}
+.prepara-firma canvas{display:block;width:100%;aspect-ratio:5/2;background:#fff;border:1px solid #9aa5b4;border-radius:8px;cursor:crosshair;touch-action:none}
+.sotto-tela{justify-content:space-between;flex-wrap:nowrap}
+.sotto-tela button{flex:none}
+.prepara-firma .dentro .fila input[type=text]{flex:1 1 200px;width:auto}
+.colori label{display:flex;align-items:center;gap:6px;min-height:44px;padding-right:8px;font-weight:700}
+.colori input,.stili input{width:20px;height:20px;margin:0;flex:none}
+.stili{display:grid;gap:2px;border-radius:8px;overflow:hidden}
+.stili label{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 12px;background:#fff}
+.stili label:has(:checked){background:var(--sopra)}
+.stili img{height:34px;min-width:0;object-fit:contain;object-position:left}
+.stili small{margin-left:auto;flex:none}
+.vista{display:grid;place-items:center;min-height:200px;padding:12px;background:#fff;border:1px solid #9aa5b4;border-radius:8px;text-align:center}
+.vista img{max-width:100%;max-height:220px}
+.prepara-firma .errore{min-height:24px;color:#9b2c2c}
+.fine{justify-content:flex-end;margin-top:6px}
+.prepara-firma .fine{position:sticky;bottom:-18px;margin:6px -18px -18px;padding:8px 18px 18px;background:var(--sfondo)}
+@media(max-width:760px){
+  .accanto{grid-template-columns:minmax(0,1fr)}
+  .fine>button{flex:1}
+  header,.destra{column-gap:8px}
+  .marchio{flex:none}
+  .sito{font-size:15px}
+  .accanto>.pagina{position:sticky;top:0;z-index:1}
+  .pagina:has(.taglia){padding-inline:28px;max-height:none}  /* più vicino al bordo dello schermo il telefono torna indietro */
+  .prepara-firma{padding:12px}
+  .prepara-firma .fine{bottom:-12px;margin:6px -12px -12px;padding:8px 12px 12px}
+  .gira>.fila.giro:not(.zoom){order:0;flex:1 1 200px}
+  .gira>.fila.firme:not(.zoom)>button{flex:1 1 40%}
+  .gira>.fila.sposta:not(.zoom){flex-wrap:wrap}
+  .gira>.fila.sposta:not(.zoom)>button{flex:1 0 auto}
+  .gira>button{order:1;flex:1 0 auto}
+  .gira>select{order:1;flex:1 1 140px}
+}
+@media(pointer:coarse){.riquadro-taglio{touch-action:auto}}  /* col dito si tirano i bordi, il resto scorre la pagina */
+@media(max-height:480px){  /* telefono in orizzontale: si firma vedendo tutto il foglio */
+  .prepara-firma{width:min(820px,calc(100vw - 24px));padding-top:8px}
+  .prepara-firma .dentro{margin:8px 0 0}
+  .prepara-firma canvas{width:auto;max-width:100%;height:max(120px,calc(100dvh - 210px));margin-inline:auto}
+  .sotto-tela small{display:none}
+  .prepara-firma .errore{min-height:0;margin:0}
 }

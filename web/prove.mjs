@@ -59,5 +59,5 @@ ponte.attiva_ocr(leggi)
 finestra = "test_clic_riscrivi_salva or test_uscire_senza_salvare_chiede or test_errori_della_schermata"
 finestra += " or test_clicca_le_storte or test_molte_pagine or test_gira_insieme or test_piu_file or test_se_un_file or test_tutto_visibile"
 int(pytest.main(["-q", "-rs", "-p", "no:cacheprovider", "-k", f"not ({finestra})",
-                 "tests/test_strumenti.py", "tests/test_correggi.py", "tests/test_ruota.py", "tests/test_lingua.py", *opzioni]))
+                 "tests/test_strumenti.py", "tests/test_correggi.py", "tests/test_ruota.py", "tests/test_lingua.py", "tests/test_pagine.py", *opzioni]))
 `);

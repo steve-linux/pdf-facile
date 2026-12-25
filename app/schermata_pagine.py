@@ -1,4 +1,5 @@
-"""Base delle schermate che mostrano tutte le pagine in piccolo: Ruota pagine e Dividi / estrai pagine."""
+"""Base delle schermate che mostrano tutte le pagine in piccolo: Ruota, Dividi / estrai e Organizza pagine.
+Quelle che ne mostrano una alla volta partono da qui, vedi schermata_foglio.py."""
 import sys
 import tkinter as tk
 import traceback
@@ -235,7 +236,9 @@ class SchermataPagine:
         self.tela.bind("<Home>", lambda e: self.tela.yview_moveto(0))
         self.tela.bind("<End>", lambda e: self.tela.yview_moveto(1))
         self.tela.focus_set()
+        self.costruisci_fondo()
 
+    def costruisci_fondo(self):
         self.guida = tk.Label(self.fondo, font=(FONT, 10, "bold"), bg=SFONDO, anchor="w", justify="left")
         self.guida.pack(fill="x")
         self.guida.bind("<Configure>", lambda e: e.widget.configure(wraplength=max(e.width - 8, 200)))
@@ -256,17 +259,16 @@ class SchermataPagine:
         self.tela.delete("all")
         self.visibili = {}
         self.sopra = None
-        y, i = SPAZIO, 0
+        y = SPAZIO
         for d in self.documenti:
             if len(self.documenti) > 1:
                 self.tela.create_text(margine, y + 4, text=d.file.name, anchor="nw", font=(FONT, 10, "bold"),
                                       fill="#1a202c")
                 y += TITOLO
-            for n in range(len(d.misure)):
-                r = self.riquadri[i]
+            suoi = [r for r in self.riquadri if r.documento is d]
+            for n, r in enumerate(suoi):
                 r.x, r.y = margine + n % colonne * passo, y + n // colonne * (passo + SCRITTA)
-                i += 1
-            y += (len(d.misure) + colonne - 1) // colonne * (passo + SCRITTA)
+            y += (len(suoi) + colonne - 1) // colonne * (passo + SCRITTA)
         self.tela.configure(scrollregion=(0, 0, larga, max(y, self.tela.winfo_height())))
         if in_alto:
             self.mostra_riquadro(in_alto)

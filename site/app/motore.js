@@ -149,7 +149,7 @@ function ritira(percorso) {
 
 function tipo(nome) {
   return {
-    pdf: "application/pdf", zip: "application/zip", txt: "text/plain",
+    pdf: "application/pdf", zip: "application/zip", txt: "text/plain", md: "text/markdown",
     docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   }[nome.split(".").pop()] || "application/octet-stream";
@@ -211,12 +211,27 @@ const azioni = {
     return esito;
   },
   miniatura: ({ percorso, n, lato }) => new Blob([rotazione("miniatura", percorso, n, lato)], { type: "image/jpeg" }),
+  cornicePagina: ({ percorso, n }) => rotazione("cornice", percorso, n),
+  async anteprima({ percorso, n, lato, opzioni }) {
+    const esito = rotazione("anteprima", percorso, n, lato, py.toPy(opzioni));
+    return esito.errore ? esito : new Blob([esito.dati], { type: "image/jpeg" });
+  },
+  firma({ firma, larga, alta }) {
+    const esito = rotazione("firma", py.toPy(firma), larga, alta);
+    return esito.errore ? esito : { ...esito, dati: new Blob([esito.dati], { type: "image/png" }) };
+  },
+  /* Un logo o la foto di una firma: resta a disposizione finché la pagina è aperta. */
+  async mettiImmagine({ file }) {
+    if (/\.hei[cf]$/i.test(file.name)) await serve("heic");
+    return metti(file);
+  },
   scegliPagine: ({ gruppo, testo, totale }) => rotazione("scegli", gruppo, testo, totale),
   salvaPagine({ chiave, percorso, opzioni }) {
     const esito = senzaProxy(ponte.esegui(chiave, py.toPy([percorso]), py.toPy(opzioni), manda));
     return { ...esito, creati: esito.creati.map(ritira) };
   },
   lasciaPagine() {
+    if (!ponte) return;  // si è usciti prima che il programma fosse caricato
     for (const p of rotazione("chiudi")) ponte.pulisci(p.slice(0, p.lastIndexOf("/")));
   },
 };

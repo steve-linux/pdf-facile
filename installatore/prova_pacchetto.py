@@ -16,6 +16,8 @@ import ocr
 import strumenti
 from comune import apri_pdf
 from strumenti.correggi_testo import Documento
+from strumenti.firma import STILI
+from strumenti.ripara import esegui as ripara
 
 
 class Ctx:
@@ -106,6 +108,23 @@ def main():
         assert d.needs_pass
     with apri_pdf(usa("sblocca", protetto, password="prova")) as d:
         assert "Fattura" in d[0].get_text()
+
+    with apri_pdf(usa("organizza", unito, pagine=[1])) as d:
+        assert len(d) == 1
+    with apri_pdf(usa("ritaglia", pdf, riquadri=[[0, 0, 1, .5]])) as d:
+        assert d[0].rect.height < 500
+    with apri_pdf(usa("filigrana", pdf)) as d:
+        assert "BOZZA" in d[0].get_text()
+    for stile in STILI:  # ognuno ha il suo carattere
+        firma = {"tipo": "scritta", "testo": "Mario Rossi", "stile": stile, "colore": "Blu"}
+        usa("firma", pdf, firme=[firma], posti=[{"firma": 0, "pagina": 0, "area": [.6, .8, .9, .9]}])
+    testo = usa("pdf_markdown", pdf).read_text(encoding="utf-8")
+    assert "| Carta" in testo, testo
+    rotto = cartella / "rotto.pdf"
+    rotto.write_bytes(b"xx" + unito.read_bytes()[:-200])
+    ctx = Ctx()  # qui gli avvisi ci devono essere
+    with apri_pdf(ripara([rotto], {}, ctx)[0]) as d:
+        assert len(d) == 2
 
     print("- correggi_testo: tabella.pdf", flush=True)
     d = Documento(pdf)

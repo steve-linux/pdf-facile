@@ -111,6 +111,7 @@ def codice():
     """Il programma e il ponte con la pagina, in uno zip sempre uguale a parità di contenuto."""
     file = sorted(f for f in (RADICE / "app").rglob("*.py")
                   if f.name not in ("app.py", "stile.py") and not f.name.startswith("schermata_"))
+    file += sorted((RADICE / "app" / "firme").glob("*"))  # i caratteri di "Firma PDF"
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
         for f in [*file, RADICE / "web" / "ponte.py"]:
@@ -138,7 +139,8 @@ def strumenti():
             "estensioni": sorted(s.estensioni), "ordinabile": s.ordinabile, "minimo": s.minimo_file, "nota": lingue(s.nota),
             "schermata": bool(s.schermata),
             "opzioni": [{"chiave": o.chiave, "etichetta": lingue(o.etichetta), "scelte": o.scelte and [lingue(v) for v in o.scelte],
-                         "predefinito": o.predefinito, "aiuto": lingue(o.aiuto), "segreto": o.segreto} for o in s.opzioni],
+                         "predefinito": o.predefinito if o.scelte else lingue(o.predefinito), "aiuto": lingue(o.aiuto),
+                          "segreto": o.segreto, "immagine": o.immagine} for o in s.opzioni],
         })
     return elenco
 

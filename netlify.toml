@@ -27,11 +27,12 @@
     Content-Security-Policy = "default-src 'none'; script-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 # connect-src 'self' è la garanzia che i file dell'utente non possono andare a un altro sito.
-# 'unsafe-eval' serve a Pyodide (Python nel browser)
+# Le stesse regole sono scritte anche nelle pagine, perché GitHub Pages non manda intestazioni.
+# 'wasm-unsafe-eval' serve a Pyodide (Python nel browser)
 [[headers]]
   for = "/app/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 [[headers]]
   for = "/app/motore/*"

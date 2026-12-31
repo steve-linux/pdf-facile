@@ -3,7 +3,7 @@
 **Strumenti PDF per computer, telefono e tablet. I file restano sul tuo dispositivo.**
 
 *English: PDF Facile is a free, offline PDF toolbox for Windows and Linux, in English and Italian.
-See [pdffacile.netlify.app/en](https://pdffacile.netlify.app/en/).*
+See [steve-linux.github.io/pdf-facile/en](https://steve-linux.github.io/pdf-facile/en/).*
 
 PDF Facile è un'alternativa locale e open source ai servizi online come iLovePDF:
 unisce, converte, comprime e legge i PDF senza caricare niente su internet.
@@ -131,7 +131,7 @@ viene tolto davvero dal PDF, non solo coperto.
 ## Versione web
 
 Gli stessi 27 strumenti si usano anche dal browser, su computer e telefono, senza
-installare niente: [pdffacile.netlify.app/app](https://pdffacile.netlify.app/app/).
+installare niente: [steve-linux.github.io/pdf-facile/app](https://steve-linux.github.io/pdf-facile/app/).
 I file non vengono caricati: il programma gira dentro il browser. La prima volta
 scarica circa 23 MB di componenti, che diventano fino a 60 con Word e OCR; poi il browser li tiene.
 I file molto grandi possono non entrare nella memoria di un telefono.

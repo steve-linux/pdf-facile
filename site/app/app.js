@@ -66,7 +66,11 @@ const motore = {
   worker: null, richieste: new Map(), prossima: 0, ascolta: null, carico: null,
 
   avvia() {
-    this.worker = new Worker("motore.js");
+    // Un worker preso dal sito non segue le regole di sicurezza scritte nella pagina, uno creato dalla pagina sì:
+    // connect-src 'self' vale così anche per il motore, e i file non possono andare a un altro sito
+    const qui = JSON.stringify(new URL(".", location.href).href);
+    const inizio = URL.createObjectURL(new Blob([`self.SITO = ${qui}; importScripts(SITO + "motore.js");`], { type: "text/javascript" }));
+    this.worker = new Worker(inizio);
     this.worker.onmessage = ({ data }) => {
       if (data.evento) {
         if (data.evento === "carico") {
@@ -138,7 +142,7 @@ function segno(chiave) {
   svg.setAttribute("class", "segno");
   svg.setAttribute("aria-hidden", "true");
   svg.append(document.createElementNS(svg.namespaceURI, "use"));
-  svg.firstChild.setAttribute("href", `/img/strumenti.svg#${chiave}`);
+  svg.firstChild.setAttribute("href", `../img/strumenti.svg#${chiave}`);
   return svg;
 }
 

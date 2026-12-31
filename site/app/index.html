@@ -2,16 +2,18 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>PDF Facile nel browser</title>
 <meta name="description" content="Unisci, converti, comprimi e correggi i PDF dal browser, su telefono, tablet, Mac e PC. I file restano sul tuo dispositivo: non vengono caricati su internet.">
 <meta name="theme-color" content="#d9000d">
-<link rel="canonical" href="https://pdffacile.netlify.app/app/">
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" href="/img/icona.png" type="image/png">
-<link rel="apple-touch-icon" href="/img/icona-180.png">
-<link rel="preload" href="/font/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/strumenti.css">
+<link rel="canonical" href="https://steve-linux.github.io/pdf-facile/app/">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../img/icona.png" type="image/png">
+<link rel="apple-touch-icon" href="../img/icona-180.png">
+<link rel="preload" href="../font/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../strumenti.css">
 <link rel="stylesheet" href="app.css">
 <script src="schermate.js" defer></script>
 <script src="scrivere.js" defer></script>
@@ -19,15 +21,15 @@
 </head>
 <body>
 <header>
-  <a class="marchio" href="#"><img src="/img/icona.png" alt="" width="36" height="36">PDF Facile</a>
+  <a class="marchio" href="#"><img src="../img/icona.png" alt="" width="36" height="36">PDF Facile</a>
   <div class="destra">
-    <a class="sito" lang="it" href="/?it#scarica">Scarica il programma</a><a class="sito" lang="en" href="/en/#scarica">Download the program</a>
+    <a class="sito" lang="it" href="../?it#scarica">Scarica il programma</a><a class="sito" lang="en" href="../en/#scarica">Download the program</a>
     <button type="button" id="lingua"><span lang="it"><span lang="en-GB">English</span></span><span lang="en"><span lang="it-IT">Italiano</span></span></button>
   </div>
 </header>
 <main id="contenuto">
-  <noscript><p>Per usare PDF Facile nel browser serve JavaScript. In alternativa puoi <a href="/?it">scaricare il programma</a>.</p>
-  <p>PDF Facile needs JavaScript to run in the browser. You can also <a href="/en/">download the program</a>.</p></noscript>
+  <noscript><p>Per usare PDF Facile nel browser serve JavaScript. In alternativa puoi <a href="../?it">scaricare il programma</a>.</p>
+  <p>PDF Facile needs JavaScript to run in the browser. You can also <a href="../en/">download the program</a>.</p></noscript>
 </main>
 <footer>
   <p><span lang="it">I tuoi file restano su questo dispositivo: il lavoro si fa dentro il browser.</span><span lang="en">Your files stay on this device: the work is done inside your browser.</span></p>

@@ -1,6 +1,7 @@
 /* Il motore di PDF Facile: Python nel browser (Pyodide), in un worker separato dalla pagina.
    Riceve i file dalla pagina e li elabora in memoria: non li manda da nessuna parte. */
 "use strict";
+/* global SITO: l'indirizzo della cartella di questo file, lo scrive app.js quando avvia il worker */
 let QUI;  // cartella dei componenti, vedi elenco.json
 let py, ponte, elenco, avvio, lingua;
 let tesseract;
@@ -65,7 +66,7 @@ async function librerie(gruppo) {
 const carica = {
   async base() {
     annuncia("base");
-    const codice = prendi(elenco.codice, "");
+    const codice = prendi(elenco.codice, SITO);
     codice.catch(() => {});
     importScripts(QUI + "pyodide.js");
     py = await loadPyodide({ indexURL: QUI, stdout() {}, stderr: (t) => console.debug(t) });
@@ -259,9 +260,9 @@ onmessage = async ({ data: { id, azione, lingua: scelta, ...dati } }) => {
   }
   try {
     if (!elenco) {
-      avvio ||= fetchVero("elenco.json", { cache: "no-cache" }).then((r) => r.json());
+      avvio ||= fetchVero(SITO + "elenco.json", { cache: "no-cache" }).then((r) => r.json());
       elenco = await avvio.finally(() => (avvio = null));
-      QUI = new URL(elenco.cartella, self.location.href).href;
+      QUI = SITO + elenco.cartella;
     }
     postMessage({ id, valore: await azioni[azione](dati) });
   } catch (e) {

@@ -1,4 +1,4 @@
-@font-face{font-family:Figtree;src:url(/font/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:Figtree;src:url(../font/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 :root{
   color-scheme:light;
   /* i colori della finestra del programma, vedi app/stile.py */

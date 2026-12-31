@@ -1,0 +1,33 @@
+# Pubblica il sito e la versione web su GitHub Pages (steve-linux.github.io/pdf-facile).
+# Parte solo a mano: Actions > Pubblica il sito > Run workflow
+name: Pubblica il sito
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  sito:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblica.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pdf-facile-web
+          key: componenti-web-${{ hashFiles('web/prepara.py') }}
+          restore-keys: componenti-web-
+      - run: python web/prepara.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: pubblica
+        uses: actions/deploy-pages@v5
